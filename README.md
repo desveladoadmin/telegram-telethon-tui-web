@@ -38,15 +38,20 @@ python telegram_tui.py
 
 The TUI now includes:
 
-- terminal-styled interactive UI with rich panels/tables
+- OpenClaw-style terminal workspace with split dashboard panels
 - login mode selector:
-  - saved session mode
-  - phone OTP full login mode
-  - pasted StringSession mode
-  - clear local saved session mode
-- message preview before export
-- guided "next actions" help panel after each action
-- account switch/login-mode switch without restarting
+  - full phone OTP mode
+  - API/hash + saved session mode
+  - API/hash + pasted StringSession mode
+  - local session reset mode
+- command palette (`:help`, `:chats`, `:open`, `:preview`, `:export`, `:search`, `:action`, `:jobs`, `:wait`)
+- background job queue support via `--bg` + job monitor
+- persistent workspace state (theme/chat/offset/limits)
+- cached chat viewer + search over fetched messages
+- plugin-style actions (`summarize`, `links`, `export_range`, `pipeline`)
+- telemetry/health counters + private logs panel
+- navigation shortcuts (`j`, `k`, `gg`, `g`)
+- robust error handling: command errors do not exit the app; options remain available
 
 Exports are written to `tui/exports`.
 
