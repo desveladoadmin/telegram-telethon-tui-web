@@ -1,0 +1,83 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 text-primary">Create New Editor</h5>
+            </div>
+            <div class="card-body">
+                <form method="POST">
+                    <input type="hidden" name="action" value="add_editor">
+                    <div class="mb-3">
+                        <label class="form-label small">Username</label>
+                        <input type="text" name="username" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small">Password</label>
+                        <input type="password" name="password" class="form-control" required>
+                    </div>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" name="can_auto_approve" value="1" id="autoApproveCheck">
+                        <label class="form-check-label small" for="autoApproveCheck">
+                            Grant Auto-Approve Right
+                        </label>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Create Editor</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 text-primary">Manage Editor Access</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead class="table-light text-muted">
+                            <tr>
+                                <th class="ps-4">Username</th>
+                                <th>Role</th>
+                                <th>Auto-Approve</th>
+                                <th class="text-end pe-4">Reset Password</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in editors %}
+                            <tr>
+                                <td class="ps-4 fw-bold">{{ user.username }}</td>
+                                <td><span class="badge bg-secondary">{{ user.role }}</span></td>
+                                <td>
+                                    <form method="POST" class="d-flex align-items-center gap-2">
+                                        <input type="hidden" name="action" value="update_editor">
+                                        <input type="hidden" name="user_id" value="{{ user.id }}">
+                                        
+                                        <div class="form-check form-switch">
+                                            <input class="form-check-input" type="checkbox" name="can_auto_approve" value="1" {% if user.can_auto_approve %}checked{% endif %} onchange="this.form.submit()">
+                                        </div>
+                                    </form>
+                                </td>
+                                <td class="text-end pe-4">
+                                    <form method="POST" class="d-flex gap-2 justify-content-end">
+                                        <input type="hidden" name="action" value="update_editor">
+                                        <input type="hidden" name="user_id" value="{{ user.id }}">
+                                        <input type="hidden" name="can_auto_approve" value="{{ user.can_auto_approve }}">
+                                        <input type="password" name="password" class="form-control form-control-sm w-50" placeholder="New pass" required>
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Reset</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="4" class="text-center py-4">No editors found.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

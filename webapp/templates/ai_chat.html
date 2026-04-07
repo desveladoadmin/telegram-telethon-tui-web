@@ -1,0 +1,618 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+    .ai-chat-shell {
+        --ai-bg: linear-gradient(180deg, #eef4f8 0%, #f7fafc 52%, #eef3f8 100%);
+        --ai-panel: rgba(255,255,255,0.82);
+        --ai-border: rgba(117, 136, 156, 0.22);
+        --ai-text: #1f2d3d;
+        --ai-muted: #667788;
+        --ai-user: linear-gradient(135deg, #0f9d58 0%, #12804a 100%);
+        --ai-assistant: #ffffff;
+        --ai-accent: #0b6efd;
+        background: var(--ai-bg);
+        border: 1px solid var(--ai-border);
+        border-radius: 24px;
+        min-height: calc(100vh - 110px);
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+    .ai-chat-topbar,
+    .ai-chat-composer,
+    .ai-chat-context {
+        background: var(--ai-panel);
+        border: 1px solid var(--ai-border);
+        border-radius: 20px;
+        backdrop-filter: blur(14px);
+    }
+    .ai-chat-topbar {
+        padding: 1rem 1.1rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+    .ai-chat-title {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+    }
+    .ai-chat-title h1 {
+        margin: 0;
+        font-size: 1.15rem;
+        font-weight: 700;
+        color: var(--ai-text);
+    }
+    .ai-chat-title p,
+    .ai-chat-empty p {
+        margin: 0;
+        color: var(--ai-muted);
+    }
+    .ai-chat-controls {
+        display: flex;
+        gap: 0.75rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+    .ai-chat-controls .form-select,
+    .ai-chat-controls .btn,
+    .ai-chat-composer textarea {
+        border-radius: 14px;
+    }
+    .ai-chat-thread {
+        flex: 1;
+        overflow-y: auto;
+        padding: 0.25rem 0.2rem 0.1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.9rem;
+    }
+    .ai-chat-empty {
+        margin: auto;
+        max-width: 620px;
+        text-align: center;
+        background: rgba(255,255,255,0.74);
+        border: 1px dashed rgba(117, 136, 156, 0.4);
+        border-radius: 24px;
+        padding: 2rem 1.5rem;
+    }
+    .ai-chat-empty h2 {
+        margin-bottom: 0.55rem;
+        font-size: 1.35rem;
+        color: var(--ai-text);
+    }
+    .ai-chat-row {
+        display: flex;
+    }
+    .ai-chat-row.user {
+        justify-content: flex-end;
+    }
+    .ai-chat-row.assistant {
+        justify-content: flex-start;
+    }
+    .ai-chat-bubble {
+        max-width: min(860px, 84%);
+        border-radius: 24px;
+        padding: 0.95rem 1rem;
+        box-shadow: 0 16px 40px rgba(17, 32, 55, 0.08);
+        border: 1px solid transparent;
+    }
+    .ai-chat-row.assistant .ai-chat-bubble {
+        background: var(--ai-assistant);
+        color: var(--ai-text);
+        border-color: rgba(160, 174, 192, 0.26);
+        border-top-left-radius: 8px;
+    }
+    .ai-chat-row.user .ai-chat-bubble {
+        background: var(--ai-user);
+        color: #fff;
+        border-top-right-radius: 8px;
+    }
+    .ai-chat-bubble-meta {
+        display: flex;
+        gap: 0.6rem;
+        align-items: center;
+        margin-bottom: 0.5rem;
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        opacity: 0.8;
+    }
+    .ai-chat-bubble pre {
+        margin: 0;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-family: inherit;
+        font-size: 0.95rem;
+        line-height: 1.55;
+    }
+    .ai-chat-composer {
+        padding: 0.9rem;
+    }
+    .ai-chat-composer textarea {
+        min-height: 92px;
+        max-height: 200px;
+        resize: vertical;
+        border: 1px solid rgba(149, 166, 185, 0.42);
+        padding: 0.95rem 1rem;
+    }
+    .ai-chat-composer-actions {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        margin-top: 0.8rem;
+        flex-wrap: wrap;
+    }
+    .ai-chat-status {
+        min-height: 1.2rem;
+        font-size: 0.8rem;
+        color: var(--ai-muted);
+    }
+    .ai-chat-status.is-error {
+        color: #b42318;
+    }
+    .ai-chat-context {
+        padding: 0.9rem 1rem;
+    }
+    .ai-chat-context summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: var(--ai-text);
+    }
+    .ai-chat-context pre {
+        white-space: pre-wrap;
+        margin: 0.8rem 0 0;
+        font-size: 0.82rem;
+        color: #415367;
+    }
+    .ai-chat-spinner {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+    }
+    .ai-chat-spinner::before,
+    .ai-chat-caret::after {
+        content: "";
+        width: 0.95rem;
+        height: 0.95rem;
+        border-radius: 999px;
+        border: 2px solid rgba(11, 110, 253, 0.18);
+        border-top-color: var(--ai-accent);
+        animation: ai-chat-spin .8s linear infinite;
+        display: inline-block;
+        vertical-align: middle;
+    }
+    .ai-chat-caret::after {
+        width: 0.7rem;
+        height: 0.7rem;
+        margin-left: 0.4rem;
+    }
+    @keyframes ai-chat-spin {
+        to { transform: rotate(360deg); }
+    }
+    @media (max-width: 991.98px) {
+        .ai-chat-shell {
+            min-height: calc(100vh - 86px);
+            border-radius: 18px;
+            padding: 0.75rem;
+        }
+        .ai-chat-bubble {
+            max-width: 100%;
+        }
+        .ai-chat-controls,
+        .ai-chat-composer-actions {
+            width: 100%;
+        }
+        .ai-chat-controls > * {
+            flex: 1 1 160px;
+        }
+    }
+
+/* ── Dark mode overrides ── */
+[data-zpl-theme="dark"] .ai-chat-shell {
+    --ai-bg: var(--zpl-bg);
+    --ai-panel: var(--zpl-surface);
+    --ai-border: var(--zpl-line);
+    --ai-text: var(--zpl-ink);
+    --ai-muted: var(--zpl-muted);
+    --ai-assistant: var(--zpl-surface);
+    background: var(--zpl-bg) !important;
+    border-color: var(--zpl-line) !important;
+}
+[data-zpl-theme="dark"] .ai-chat-topbar,
+[data-zpl-theme="dark"] .ai-chat-composer,
+[data-zpl-theme="dark"] .ai-chat-context {
+    background: var(--zpl-surface) !important;
+    border-color: var(--zpl-line) !important;
+}
+[data-zpl-theme="dark"] .ai-chat-empty {
+    background: var(--zpl-surface) !important;
+    border-color: var(--zpl-line) !important;
+}
+[data-zpl-theme="dark"] .ai-chat-row.assistant .ai-chat-bubble {
+    background: var(--zpl-surface) !important;
+    color: var(--zpl-ink) !important;
+    border-color: var(--zpl-line) !important;
+}
+[data-zpl-theme="dark"] .ai-chat-composer textarea {
+    background: var(--zpl-surface2) !important;
+    color: var(--zpl-ink) !important;
+    border-color: var(--zpl-line) !important;
+}
+</style>
+
+<div class="ai-chat-shell zpl-page">
+    <div class="ai-chat-topbar">
+        <div class="ai-chat-title">
+            <h1>AI Chat</h1>
+            <p>Streaming Ollama assistant with optional app-data context and persistent server-side history.</p>
+        </div>
+        <div class="ai-chat-controls">
+            <select class="form-select form-select-sm" name="model_name" id="aiModelSelect" form="aiChatForm">
+                {% for m in models %}
+                <option value="{{ m }}" {% if m == selected_model %}selected{% endif %}>{{ m }}</option>
+                {% endfor %}
+            </select>
+            <div class="form-check form-switch">
+                <input class="form-check-input" type="checkbox" value="1" name="include_data_context" id="includeDataCtx" form="aiChatForm" {% if include_data_context %}checked{% endif %}>
+                <label class="form-check-label small" for="includeDataCtx">Use saved-data context</label>
+            </div>
+            <a class="btn btn-sm btn-outline-primary" href="{{ url_for('ai_chat_page', refresh_models=1) }}">Refresh Models</a>
+            <button class="btn btn-sm btn-outline-secondary" type="submit" form="aiClearForm">Clear Chat</button>
+        </div>
+    </div>
+
+    {% if models_error %}
+    <div class="alert alert-warning py-2 px-3 mb-0 small">
+        {{ models_error }}
+    </div>
+    {% endif %}
+
+    <div class="ai-chat-thread" id="aiChatThread">
+        {% if ai_history %}
+            {% for h in ai_history %}
+            <div class="ai-chat-row {{ h.role }}">
+                <div class="ai-chat-bubble">
+                    <div class="ai-chat-bubble-meta">
+                        <span>{{ 'You' if h.role == 'user' else 'Assistant' }}</span>
+                        {% if h.model %}<span>{{ h.model }}</span>{% endif %}
+                        {% if h.at %}<span>{{ h.at }}</span>{% endif %}
+                    </div>
+                    <pre>{{ h.content }}</pre>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+        <div class="ai-chat-empty" id="aiChatEmptyState">
+            <h2>Ask anything about your saved trading data</h2>
+            <p>Replies now stream token-by-token. If something fails, the detailed error is pushed to the fixed status bar and written into Logs.</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="ai-chat-composer">
+        <form method="POST" id="aiChatForm">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="action" value="send">
+            <label class="form-label small mb-2" for="aiPrompt">Message</label>
+            <textarea class="form-control" name="prompt" id="aiPrompt" placeholder="Ask about instruments, OHLC data, combos, requirements, or a specific token.">{{ user_prompt or '' }}</textarea>
+            <div class="ai-chat-composer-actions">
+                <div class="ai-chat-status" id="aiChatStatus">
+                    {% if response_text %}Last reply received.{% else %}Ready.{% endif %}
+                </div>
+                <button class="btn btn-primary px-4" id="aiChatSendBtn" type="submit" {% if not models %}disabled{% endif %}>Send</button>
+            </div>
+        </form>
+    </div>
+
+    <form method="POST" id="aiClearForm" class="d-none">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+        <input type="hidden" name="action" value="clear_history">
+    </form>
+
+    {% if used_context %}
+    <details class="ai-chat-context" id="aiChatContextBox">
+        <summary>Last context sent to the model</summary>
+        <pre id="aiChatContextText">{{ used_context }}</pre>
+    </details>
+    {% else %}
+    <details class="ai-chat-context d-none" id="aiChatContextBox">
+        <summary>Last context sent to the model</summary>
+        <pre id="aiChatContextText"></pre>
+    </details>
+    {% endif %}
+</div>
+
+<script>
+(() => {
+    const chatForm = document.getElementById('aiChatForm');
+    const clearForm = document.getElementById('aiClearForm');
+    const thread = document.getElementById('aiChatThread');
+    const sendBtn = document.getElementById('aiChatSendBtn');
+    const promptEl = document.getElementById('aiPrompt');
+    const statusEl = document.getElementById('aiChatStatus');
+    const contextBox = document.getElementById('aiChatContextBox');
+    const contextText = document.getElementById('aiChatContextText');
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    const streamUrl = {{ url_for('ai_chat_stream')|tojson }};
+    let activeAssistantPre = null;
+
+    function escapeHtml(text) {
+        return (text || '')
+            .replaceAll('&', '&amp;')
+            .replaceAll('<', '&lt;')
+            .replaceAll('>', '&gt;');
+    }
+
+    function scrollThread() {
+        thread.scrollTop = thread.scrollHeight;
+    }
+
+    function removeEmptyState() {
+        const empty = document.getElementById('aiChatEmptyState');
+        if (empty) empty.remove();
+    }
+
+    function buildMessageRow(role, content, meta) {
+        const row = document.createElement('div');
+        row.className = `ai-chat-row ${role}`;
+        const bubble = document.createElement('div');
+        bubble.className = 'ai-chat-bubble';
+        const metaDiv = document.createElement('div');
+        metaDiv.className = 'ai-chat-bubble-meta';
+        const who = document.createElement('span');
+        who.textContent = role === 'user' ? 'You' : 'Assistant';
+        metaDiv.appendChild(who);
+        if (meta && meta.model) {
+            const model = document.createElement('span');
+            model.textContent = meta.model;
+            metaDiv.appendChild(model);
+        }
+        if (meta && meta.at) {
+            const at = document.createElement('span');
+            at.textContent = meta.at;
+            metaDiv.appendChild(at);
+        }
+        const pre = document.createElement('pre');
+        pre.textContent = content || '';
+        bubble.appendChild(metaDiv);
+        bubble.appendChild(pre);
+        row.appendChild(bubble);
+        return { row, pre };
+    }
+
+    function appendMessage(role, content, meta) {
+        removeEmptyState();
+        const built = buildMessageRow(role, content, meta || {});
+        thread.appendChild(built.row);
+        scrollThread();
+        return built.pre;
+    }
+
+    function renderHistory(history) {
+        activeAssistantPre = null;
+        if (!Array.isArray(history) || !history.length) {
+            thread.innerHTML = '<div class="ai-chat-empty" id="aiChatEmptyState"><h2>Ask anything about your saved trading data</h2><p>Replies now stream token-by-token. If something fails, the detailed error is pushed to the fixed status bar and written into Logs.</p></div>';
+            return;
+        }
+        thread.innerHTML = history.map((item) => {
+            const role = item.role === 'user' ? 'user' : 'assistant';
+            const who = role === 'user' ? 'You' : 'Assistant';
+            const model = item.model ? `<span>${escapeHtml(item.model)}</span>` : '';
+            const at = item.at ? `<span>${escapeHtml(item.at)}</span>` : '';
+            return `
+                <div class="ai-chat-row ${role}">
+                    <div class="ai-chat-bubble">
+                        <div class="ai-chat-bubble-meta">
+                            <span>${who}</span>
+                            ${model}
+                            ${at}
+                        </div>
+                        <pre>${escapeHtml(item.content || '')}</pre>
+                    </div>
+                </div>
+            `;
+        }).join('');
+        scrollThread();
+    }
+
+    function setStatus(message, isError) {
+        statusEl.textContent = message || '';
+        statusEl.classList.toggle('is-error', !!isError);
+    }
+
+    function setBusy(isBusy, message) {
+        sendBtn.disabled = isBusy;
+        sendBtn.textContent = isBusy ? 'Streaming...' : 'Send';
+        if (isBusy) {
+            statusEl.innerHTML = `<span class="ai-chat-spinner">${message || 'Opening stream...'}</span>`;
+            statusEl.classList.remove('is-error');
+        }
+    }
+
+    async function parseErrorResponse(response) {
+        const rawText = await response.text().catch(() => '');
+        let payload = {};
+        try {
+            payload = rawText ? JSON.parse(rawText) : {};
+        } catch (error) {}
+        const detail = [
+            `HTTP ${response.status}`,
+            payload.error || rawText || response.statusText || 'Request failed.'
+        ].filter(Boolean).join('\n');
+        const err = new Error(detail);
+        err.rawText = rawText || '';
+        err.status = response.status;
+        return err;
+    }
+
+    async function postForm(form) {
+        const formData = new FormData(form);
+        const response = await fetch(form.action || window.location.href, {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-Token': csrfToken
+            },
+            body: formData
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || data.ok === false) {
+            throw new Error(data.error || `HTTP ${response.status}`);
+        }
+        return data;
+    }
+
+    function reportChatIssue(message, details) {
+        if (typeof window.zplPushStatusIssue === 'function') {
+            window.zplPushStatusIssue('ERROR', 'client:ai_chat_page', message, details);
+        } else if (typeof window.zplSetStatusMessage === 'function') {
+            window.zplSetStatusMessage('ERROR', `${message}\n${details || ''}`, 15000);
+        }
+    }
+
+    async function consumeStream(response) {
+        if (!response.ok) {
+            throw await parseErrorResponse(response);
+        }
+        if (!response.body || !response.body.getReader) {
+            throw new Error('Streaming is not supported in this browser.');
+        }
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let finalPayload = null;
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+            for (const line of lines) {
+                if (!line.trim()) continue;
+                let payload;
+                try {
+                    payload = JSON.parse(line);
+                } catch (error) {
+                    throw new Error(`Invalid stream payload: ${line.slice(0, 200)}`);
+                }
+                if (payload.type === 'meta') {
+                    if (payload.used_context) {
+                        contextText.textContent = payload.used_context;
+                        contextBox.classList.remove('d-none');
+                    }
+                    continue;
+                }
+                if (payload.type === 'chunk') {
+                    if (!activeAssistantPre) {
+                        activeAssistantPre = appendMessage('assistant', '', { model: document.getElementById('aiModelSelect')?.value || '' });
+                        activeAssistantPre.classList.add('ai-chat-caret');
+                    }
+                    activeAssistantPre.textContent += payload.content || '';
+                    scrollThread();
+                    continue;
+                }
+                if (payload.type === 'done') {
+                    if (activeAssistantPre) {
+                        activeAssistantPre.textContent = payload.response_text || activeAssistantPre.textContent || '';
+                    }
+                    continue;
+                }
+                if (payload.type === 'complete') {
+                    finalPayload = payload;
+                    continue;
+                }
+                if (payload.type === 'error') {
+                    throw new Error(payload.error || 'Streaming request failed.');
+                }
+            }
+        }
+        if (!finalPayload) {
+            throw new Error('Stream closed before completion payload was received.');
+        }
+        return finalPayload;
+    }
+
+    async function sendChat() {
+        const prompt = promptEl.value.trim();
+        if (!prompt) {
+            setStatus('Enter a prompt first.', true);
+            promptEl.focus();
+            return;
+        }
+        const modelName = document.getElementById('aiModelSelect')?.value || '';
+        appendMessage('user', prompt, { model: modelName, at: new Date().toLocaleTimeString() });
+        activeAssistantPre = appendMessage('assistant', '', { model: modelName });
+        activeAssistantPre.classList.add('ai-chat-caret');
+        setBusy(true, 'Opening stream...');
+        if (typeof window.zplSetStatusMessage === 'function') {
+            window.zplSetStatusMessage('INFO', `AI Chat request started\nmodel=${modelName}\nprompt=${prompt.slice(0, 180)}`, 5000);
+        }
+        const formData = new FormData(chatForm);
+        const response = await fetch(streamUrl, {
+            method: 'POST',
+            headers: {
+                'X-CSRF-Token': csrfToken
+            },
+            body: formData,
+            credentials: 'same-origin'
+        });
+        const data = await consumeStream(response);
+        renderHistory(data.history || []);
+        promptEl.value = '';
+        const elapsed = typeof data.elapsed_ms === 'number' ? `Reply streamed in ${data.elapsed_ms} ms.` : 'Reply streamed.';
+        setStatus(elapsed, false);
+        if (typeof window.zplSetStatusMessage === 'function') {
+            window.zplSetStatusMessage('SUCCESS', `AI Chat completed\n${elapsed}`, 5000);
+        }
+    }
+
+    if (chatForm) {
+        chatForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            try {
+                await sendChat();
+            } catch (error) {
+                const detail = (error && error.message) ? error.message : 'Request failed.';
+                setStatus(detail, true);
+                reportChatIssue('AI Chat request failed', detail);
+                if (activeAssistantPre) {
+                    activeAssistantPre.classList.remove('ai-chat-caret');
+                    activeAssistantPre.textContent = `[Request failed]\n${detail}`;
+                }
+            } finally {
+                if (activeAssistantPre) activeAssistantPre.classList.remove('ai-chat-caret');
+                setBusy(false);
+                scrollThread();
+            }
+        });
+    }
+
+    if (clearForm) {
+        clearForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            setBusy(true, 'Clearing chat...');
+            try {
+                const data = await postForm(clearForm);
+                renderHistory(data.history || []);
+                contextText.textContent = '';
+                contextBox.classList.add('d-none');
+                setStatus('Chat cleared.', false);
+            } catch (error) {
+                const detail = error.message || 'Could not clear chat.';
+                setStatus(detail, true);
+                reportChatIssue('AI Chat clear failed', detail);
+            } finally {
+                setBusy(false);
+            }
+        });
+    }
+
+    scrollThread();
+})();
+</script>
+{% endblock %}

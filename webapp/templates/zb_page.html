@@ -1,0 +1,68 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+.zb-shell{display:flex;flex-direction:column;gap:14px}
+.zb-hero{background:linear-gradient(135deg,#102033 0%,#173b55 55%,#1f5f7f 100%);border-radius:16px;padding:18px 20px;color:#eef6ff;box-shadow:0 14px 40px rgba(10,25,47,.18)}
+.zb-hero-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.zb-title{font-size:1.25rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;margin:0}
+.zb-sub{margin:4px 0 0;color:rgba(238,246,255,.78);max-width:920px}
+.zb-hero-note{font-size:.82rem;color:#b9d7f4;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);padding:8px 10px;border-radius:10px}
+.zb-tabs{display:flex;gap:8px;flex-wrap:wrap}
+.zb-tab{display:inline-flex;align-items:center;gap:8px;border:1px solid #d8e2ef;background:#fff;color:#274158;text-decoration:none;border-radius:999px;padding:8px 14px;font-size:.9rem;font-weight:700;transition:.15s ease}
+.zb-tab:hover{border-color:#8fb4d6;background:#f6fbff;color:#173b55}
+.zb-tab.active{background:#173b55;border-color:#173b55;color:#fff;box-shadow:0 8px 20px rgba(23,59,85,.18)}
+.zb-tab small{font-size:.72rem;font-weight:600;opacity:.8}
+.zb-panel{background:#fff;border:1px solid #dbe6f3;border-radius:16px;box-shadow:0 10px 28px rgba(15,23,42,.06);overflow:hidden}
+.zb-panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid #e6edf5;background:linear-gradient(180deg,#f8fbff 0%,#f1f7ff 100%);flex-wrap:wrap}
+.zb-panel-head h2{margin:0;font-size:1rem;font-weight:800;color:#173b55}
+.zb-panel-head p{margin:4px 0 0;color:#557086;font-size:.88rem}
+.zb-panel-actions{display:flex;gap:8px;flex-wrap:wrap}
+.zb-btn{display:inline-flex;align-items:center;gap:6px;border-radius:10px;padding:7px 12px;text-decoration:none;font-size:.84rem;font-weight:700;border:1px solid #cfdceb;background:#fff;color:#24435d}
+.zb-btn:hover{background:#f5faff;color:#173b55;border-color:#9ebad7}
+.zb-btn.primary{background:#173b55;border-color:#173b55;color:#fff}
+.zb-frame-wrap{height:calc(100vh - 255px);min-height:720px;background:#eaf1f8}
+.zb-frame{width:100%;height:100%;border:0;background:#fff}
+@media (max-width: 900px){
+  .zb-frame-wrap{height:calc(100vh - 300px);min-height:620px}
+}
+</style>
+
+<div class="zb-shell zpl-page">
+  <section class="zb-hero">
+    <div class="zb-hero-top">
+      <div>
+        <h1 class="zb-title">ZB Workspace</h1>
+        <p class="zb-sub">Qt `Zb` tab layout brought into the web app as one place for Watchlist, Straddles, Strangles, Auto Spreads, and Strategy. Each tab uses the existing live web module behind it, so the behavior stays aligned with the working engines already in the app.</p>
+      </div>
+      <div class="zb-hero-note">Qt parity path: `Watchlist` → `Straddles` → `Strangles` → `Auto Spreads` → `Strategy`.</div>
+    </div>
+  </section>
+
+  <nav class="zb-tabs" aria-label="ZB Tabs">
+    {% for key, tab in zb_tabs.items() %}
+      <a class="zb-tab {% if active_tab == key %}active{% endif %}" href="{{ url_for('zb_page', zt=key) }}">
+        <span>{{ tab.label }}</span>
+        <small>{{ loop.index }}</small>
+      </a>
+    {% endfor %}
+  </nav>
+
+  {% set active_info = zb_tabs[active_tab] %}
+  <section class="zb-panel">
+    <div class="zb-panel-head">
+      <div>
+        <h2>{{ active_info.label }}</h2>
+        <p>{{ active_info.desc }}</p>
+      </div>
+      <div class="zb-panel-actions">
+        <a class="zb-btn" href="{{ active_info.src }}" target="_blank" rel="noopener noreferrer">Open Full Page</a>
+        <a class="zb-btn primary" href="{{ url_for('zerodha_connect', mt='live') }}" target="_blank" rel="noopener noreferrer">Options Live</a>
+        <a class="zb-btn" href="{{ url_for('zerodha_connect', mt='engine') }}" target="_blank" rel="noopener noreferrer">Tick Engine</a>
+      </div>
+    </div>
+    <div class="zb-frame-wrap">
+      <iframe class="zb-frame" id="zbFrame" src="{{ zb_active_src }}" loading="eager" referrerpolicy="same-origin"></iframe>
+    </div>
+  </section>
+</div>
+{% endblock %}

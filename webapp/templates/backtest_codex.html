@@ -1,0 +1,2427 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+/* ═══════════════════ BACKTEST TERMINAL ═══════════════════ */
+:root{
+  --t-bg:#ffffff; --t-s1:#f8f9fa; --t-s2:#f1f3f5; --t-s3:#e9ecef;
+  --t-border:#dee2e6; --t-line:#e9ecef;
+  --t-text:#212529; --t-text2:#495057; --t-text3:#6c757d;
+  --t-accent:#0073e1; --t-accent-bg:rgba(0,115,225,.07); --t-accent-bdr:rgba(0,115,225,.25);
+  --t-ok:#198754; --t-ok-bg:rgba(25,135,84,.08); --t-ok-bdr:rgba(25,135,84,.3);
+  --t-err:#dc3545; --t-err-bg:rgba(220,53,69,.08); --t-err-bdr:rgba(220,53,69,.3);
+  --t-warn:#f0ad4e; --t-warn-bg:rgba(240,173,78,.1); --t-warn-bdr:rgba(240,173,78,.3);
+  --t-header:#003a70;
+  --t-mono:'JetBrains Mono','Fira Code','Consolas',monospace;
+  --toolbar-h:46px; --metrics-h:50px; --log-h:28px;
+}
+
+[data-zpl-theme="dark"] {
+  --t-bg:#0f141c; --t-s1:#151d28; --t-s2:#1a2431; --t-s3:#202c3d;
+  --t-border:#2e3d52; --t-line:#253347;
+  --t-text:#e5eef9; --t-text2:#b8c8dd; --t-text3:#8fa4bf;
+  --t-accent:#2997ff; --t-accent-bg:rgba(41,151,255,.18); --t-accent-bdr:rgba(41,151,255,.35);
+  --t-ok:#3ddc97; --t-ok-bg:rgba(61,220,151,.14); --t-ok-bdr:rgba(61,220,151,.35);
+  --t-err:#ff6b6b; --t-err-bg:rgba(255,107,107,.15); --t-err-bdr:rgba(255,107,107,.34);
+  --t-warn:#ffbe55; --t-warn-bg:rgba(255,190,85,.15); --t-warn-bdr:rgba(255,190,85,.32);
+}
+
+
+/* escape main-content padding */
+.bt-root{ margin:-1rem; height:calc(100vh - 48px); display:flex; flex-direction:column; overflow:hidden; background:var(--t-bg); color:var(--t-text); font-size:.78rem; font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif; }
+
+/* ── TOOLBAR ── */
+.bt-toolbar{
+  flex-shrink:0; height:var(--toolbar-h); display:flex; align-items:center; gap:4px;
+  padding:0 10px; background:var(--zpl-hdr); border-bottom:1px solid #002d5a;
+  overflow-x:auto; overflow-y:hidden; scrollbar-width:none;
+}
+.bt-toolbar::-webkit-scrollbar{display:none}
+.bt-toolbar-logo{
+  font-family:var(--t-mono); font-size:.65rem; font-weight:700; letter-spacing:.15em;
+  color:#fff; background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.3);
+  padding:.2rem .5rem; border-radius:4px; flex-shrink:0; white-space:nowrap;
+}
+.bt-tb-sep{ width:1px; height:22px; background:rgba(255,255,255,.2); flex-shrink:0; margin:0 4px; }
+.bt-tb-label{ font-size:.57rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:rgba(255,255,255,.55); flex-shrink:0; white-space:nowrap; }
+.bt-tb-input{
+  height:28px; padding:0 6px; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.22);
+  border-radius:4px; color:#fff; font-size:.72rem; outline:none; flex-shrink:0;
+}
+.bt-tb-input::placeholder{ color:rgba(255,255,255,.35); }
+.bt-tb-input:focus{ border-color:rgba(255,255,255,.55); box-shadow:0 0 0 2px rgba(255,255,255,.1); }
+.bt-tb-input.w-strat{ width:160px; }
+.bt-tb-input.w-date{ width:108px; }
+.bt-tb-input.w-time{ width:58px; text-align:center; }
+.bt-tb-input.w-cap{ width:90px; }
+.bt-tb-select{
+  height:28px; padding:0 20px 0 6px; background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.22);
+  border-radius:4px; color:#fff; font-size:.72rem; outline:none; flex-shrink:0;
+  -webkit-appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='rgba(255,255,255,0.6)'/%3E%3C/svg%3E");
+  background-repeat:no-repeat; background-position:right 6px center;
+}
+.bt-tb-select option{ background:#003a70; color:#fff; }
+.bt-tb-select:focus{ border-color:rgba(255,255,255,.55); }
+.bt-tb-btn{
+  height:28px; padding:0 10px; border-radius:4px; border:1px solid rgba(255,255,255,.22);
+  background:rgba(255,255,255,.12); color:rgba(255,255,255,.85); font-size:.72rem; font-weight:700;
+  cursor:pointer; flex-shrink:0; white-space:nowrap; transition:all .12s;
+}
+.bt-tb-btn:hover{ background:rgba(255,255,255,.22); color:#fff; }
+.bt-tb-btn.run{ background:rgba(25,135,84,.85); color:#fff; border-color:rgba(25,135,84,.5); }
+.bt-tb-btn.run:hover{ background:#198754; }
+.bt-tb-btn.pause{ background:rgba(240,173,78,.25); color:#ffc107; border-color:rgba(240,173,78,.4); }
+.bt-tb-btn.stop{ background:rgba(220,53,69,.25); color:#ff6b6b; border-color:rgba(220,53,69,.4); }
+.bt-tb-btn.save{ background:rgba(0,115,225,.35); color:#66b2ff; border-color:rgba(0,115,225,.5); }
+.bt-status-pill{
+  display:flex; align-items:center; gap:5px; flex-shrink:0;
+  padding:0 8px; height:28px; background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.2); border-radius:4px;
+}
+.bt-status-dot{ width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,.35); flex-shrink:0; }
+.bt-status-dot.running{ background:#ffc107; box-shadow:0 0 5px #ffc107; animation:pulse .9s infinite; }
+.bt-status-dot.completed{ background:#198754; }
+.bt-status-dot.error{ background:#dc3545; }
+@keyframes pulse{ 0%,100%{opacity:1;} 50%{opacity:.4;} }
+.bt-status-text{ font-family:var(--t-mono); font-size:.62rem; color:rgba(255,255,255,.65); }
+.bt-prog-wrap{ flex-shrink:0; display:flex; align-items:center; gap:5px; }
+.bt-prog-bar-outer{ width:80px; height:4px; background:rgba(255,255,255,.2); border-radius:2px; overflow:hidden; }
+.bt-prog-bar-inner{ height:100%; background:#66b2ff; border-radius:2px; width:0%; transition:width .3s; }
+.bt-elapsed{ font-family:var(--t-mono); font-size:.68rem; color:rgba(255,255,255,.5); flex-shrink:0; white-space:nowrap; }
+
+/* ── BODY ── */
+.bt-body{
+  flex:1; display:flex; overflow:hidden; min-height:0;
+}
+
+/* ── LEFT PANEL ── */
+.bt-left{ width:340px; flex-shrink:0; display:flex; flex-direction:column; overflow:hidden; border-right:1px solid var(--t-border); background:var(--t-bg); }
+/* ── LEFT PANEL TABS ── */
+.bt-ptabs{ display:flex; border-bottom:1px solid var(--t-border); background:var(--t-s2); flex-shrink:0; }
+.bt-ptab{ flex:1; height:30px; border:none; background:none; font-size:.65rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--t-text3); cursor:pointer; border-bottom:2px solid transparent; transition:all .1s; }
+.bt-ptab:hover{ color:var(--t-text); }
+.bt-ptab.active{ color:#003a70; border-bottom-color:#0073e1; }
+.bt-ptab-content{ display:none; flex:1; flex-direction:column; overflow:hidden; min-height:0; }
+.bt-ptab-content.active{ display:flex; }
+/* ── CHAIN BAR ── */
+.bt-chain-bar{ flex-shrink:0; padding:7px 8px 5px; background:var(--t-s1); border-bottom:1px solid var(--t-border); }
+.bt-cb-row{ display:flex; gap:5px; align-items:flex-end; }
+.bt-cb-field{ display:flex; flex-direction:column; gap:2px; flex:1; min-width:0; }
+.bt-cb-label{ font-size:.55rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--t-text3); }
+.bt-cb-inp,.bt-cb-sel{ height:26px; padding:0 6px; background:#fff; border:1px solid var(--t-border); border-radius:4px; color:var(--t-text); font-size:.72rem; outline:none; width:100%; box-sizing:border-box; }
+.bt-cb-inp:focus,.bt-cb-sel:focus{ border-color:var(--t-accent); box-shadow:0 0 0 2px var(--t-accent-bg); }
+.bt-chain-status{ font-size:.63rem; color:var(--t-text3); margin-top:4px; padding:0 1px; }
+.bt-chain-status.ok{ color:var(--t-ok); font-weight:700; }
+.bt-chain-status.err{ color:var(--t-err); font-weight:700; }
+/* ── LEG TABLE ── */
+.bt-ltable-wrap{ flex:1; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--t-border) transparent; min-height:0; }
+.bt-ltable-wrap::-webkit-scrollbar{ width:4px; height:4px; }
+.bt-ltable-wrap::-webkit-scrollbar-thumb{ background:var(--t-border); border-radius:2px; }
+.bt-ltable{ width:100%; border-collapse:collapse; font-size:.7rem; }
+.bt-ltable thead th{ position:sticky; top:0; z-index:1; background:#f1f3f5; color:#495057; font-size:.58rem; font-weight:700; letter-spacing:.07em; text-transform:uppercase; padding:4px 4px; border-bottom:1px solid var(--t-border); white-space:nowrap; text-align:center; }
+.bt-ltable tbody td{ padding:2px 3px; border-bottom:1px solid var(--t-line); vertical-align:middle; }
+.bt-ltable tbody tr:hover td{ background:#f8f9fa; }
+.lt-inp{ height:23px; padding:0 4px; background:#fff; border:1px solid var(--t-border); border-radius:3px; color:var(--t-text); font-size:.69rem; outline:none; box-sizing:border-box; width:100%; }
+.lt-inp:focus{ border-color:var(--t-accent); }
+.lt-sel{ height:23px; padding:0 2px; background:#fff; border:1px solid var(--t-border); border-radius:3px; color:var(--t-text); font-size:.68rem; outline:none; width:100%; }
+.lt-sel:focus{ border-color:var(--t-accent); }
+.lt-bs-btn{ height:23px; padding:0 5px; border-radius:3px; border:1px solid var(--t-border); background:var(--t-s2); color:var(--t-text2); font-size:.65rem; font-weight:700; cursor:pointer; white-space:nowrap; transition:all .1s; width:100%; }
+.lt-bs-btn.buy{ background:var(--t-ok-bg); color:var(--t-ok); border-color:var(--t-ok-bdr); }
+.lt-bs-btn.sell{ background:var(--t-err-bg); color:var(--t-err); border-color:var(--t-err-bdr); }
+.lt-rm-btn{ width:20px; height:20px; border:none; background:transparent; color:var(--t-text3); font-size:.8rem; cursor:pointer; border-radius:3px; display:flex; align-items:center; justify-content:center; padding:0; }
+.lt-rm-btn:hover{ background:var(--t-err-bg); color:var(--t-err); }
+/* ── PRESET BAR ── */
+.bt-preset-bar{ flex-shrink:0; padding:5px 8px; border-top:1px solid var(--t-border); display:flex; gap:3px; flex-wrap:wrap; background:var(--t-s1); }
+.bt-preset-btn{ height:23px; padding:0 7px; border-radius:4px; border:1px solid var(--t-border); background:#fff; color:var(--t-text2); font-size:.64rem; font-weight:700; cursor:pointer; white-space:nowrap; transition:all .1s; }
+.bt-preset-btn:hover{ background:var(--t-accent-bg); color:var(--t-accent); border-color:var(--t-accent-bdr); }
+.bt-preset-btn.add{ background:var(--t-accent-bg); color:var(--t-accent); border-color:var(--t-accent-bdr); }
+/* ── SAVE BAR ── */
+.bt-save-bar{ flex-shrink:0; padding:5px 8px; border-top:1px solid var(--t-border); display:flex; gap:4px; background:var(--t-s2); }
+.bt-save-bar input{ flex:1; height:26px; padding:0 6px; background:#fff; border:1px solid var(--t-border); border-radius:4px; color:var(--t-text); font-size:.72rem; outline:none; min-width:0; }
+.bt-save-bar input:focus{ border-color:var(--t-accent); }
+.bt-save-bar .sbar-btn{ height:26px; padding:0 8px; border-radius:4px; border:1px solid var(--t-border); background:var(--t-s3); color:var(--t-text2); font-size:.67rem; font-weight:700; cursor:pointer; white-space:nowrap; }
+.bt-save-bar .sbar-btn.save{ background:var(--t-accent-bg); color:var(--t-accent); border-color:var(--t-accent-bdr); }
+
+/* ── SAVED LIST ── */
+.bt-strat-row{
+  display:flex; align-items:center; justify-content:space-between; gap:6px;
+  padding:5px 10px; border-bottom:1px solid var(--t-line); cursor:pointer; transition:background .1s;
+}
+.bt-strat-row:hover{ background:var(--t-s2); }
+.bt-strat-row.active{ background:var(--t-accent-bg); border-left:2px solid var(--t-accent); }
+.bt-strat-name{ font-size:.74rem; font-weight:600; color:var(--t-text); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bt-strat-meta{ font-size:.6rem; color:var(--t-text3); }
+.bt-icon-btn{ height:22px; width:22px; border-radius:3px; border:1px solid var(--t-border); background:transparent; color:var(--t-text3); font-size:.72rem; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; }
+.bt-icon-btn:hover{ background:var(--t-s3); color:var(--t-text); }
+.bt-icon-btn.run-sm:hover{ background:var(--t-ok-bg); color:var(--t-ok); border-color:var(--t-ok-bdr); }
+.bt-icon-btn.del-sm:hover{ background:var(--t-err-bg); color:var(--t-err); border-color:var(--t-err-bdr); }
+
+/* ── CENTER PANEL (metrics + chart) ── */
+.bt-center{ flex:1; display:flex; flex-direction:column; overflow:hidden; min-width:0; border-right:1px solid var(--t-border); }
+
+/* ── RIGHT PANEL (trade log / summary) ── */
+.bt-right{ width:380px; flex-shrink:0; display:flex; flex-direction:column; overflow:hidden; min-width:0; }
+
+/* ── METRICS STRIP ── */
+.bt-metrics{
+  flex-shrink:0; height:var(--metrics-h); display:flex; align-items:stretch;
+  background:var(--t-s2); border-bottom:1px solid var(--t-border); overflow-x:auto; scrollbar-width:none;
+}
+.bt-metrics::-webkit-scrollbar{display:none}
+.bt-metric{
+  flex:1; min-width:90px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:0 10px; border-right:1px solid var(--t-border); gap:1px;
+}
+.bt-metric:last-child{ border-right:none; }
+.bt-metric-label{ font-size:.54rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--t-text3); white-space:nowrap; }
+.bt-metric-val{ font-family:var(--t-mono); font-size:.92rem; font-weight:700; color:var(--t-text2); white-space:nowrap; }
+.bt-metric-val.pos{ color:var(--t-ok); }
+.bt-metric-val.neg{ color:var(--t-err); }
+
+/* ── CHART ZONE ── */
+.bt-chart-zone{
+  flex:1; overflow:hidden; background:var(--t-bg); min-height:0;
+  display:flex; flex-direction:column;
+}
+.bt-chart-tabs{ display:flex; gap:0; height:26px; flex-shrink:0; border-bottom:1px solid var(--t-border); background:var(--t-s2); }
+.bt-chart-tab{ display:flex; align-items:center; padding:0 11px; cursor:pointer; font-size:.62rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase; color:var(--t-text3); border-bottom:2px solid transparent; height:100%; user-select:none; }
+.bt-chart-tab.active{ color:#003a70; border-bottom-color:#0073e1; font-weight:800; }
+.bt-chart-tab:hover:not(.active){ color:var(--t-text); }
+.bt-chart-pane{ flex:1; position:relative; overflow:hidden; display:none; padding:8px 12px 4px; }
+.bt-chart-pane.active{ display:block; }
+.bt-chart-pane#cpane-replay{ flex-direction:column; padding:0; }
+.bt-chart-pane#cpane-replay.active{ display:flex; }
+.bt-chart-pane canvas{ width:100%!important; height:100%!important; }
+.bt-rc-half{ flex:1; position:relative; overflow:hidden; padding:4px 10px 2px; min-height:0; }
+.bt-rc-label{ position:absolute; top:3px; left:10px; font-size:.55rem; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--t-text3); z-index:1; pointer-events:none; }
+.bt-chart-empty{
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font-size:.82rem; color:var(--t-text3); font-family:var(--t-mono); letter-spacing:.05em;
+  pointer-events:none;
+}
+
+/* ── TRADE LOG ── */
+.bt-tradelog{ flex:1; display:flex; flex-direction:column; overflow:hidden; min-height:0; height:100%; }
+.bt-tradelog-hdr{
+  flex-shrink:0; display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:0 12px; height:30px; background:var(--t-s2); border-bottom:1px solid var(--t-border);
+}
+.bt-tradelog-tabs{ display:flex; gap:0; height:100%; }
+.bt-tl-tab{
+  display:flex; align-items:center; gap:5px; padding:0 12px; height:100%;
+  font-size:.62rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--t-text3); cursor:pointer; border-bottom:2px solid transparent; transition:all .1s;
+}
+.bt-tl-tab.active{ color:#003a70; border-bottom-color:#0073e1; font-weight:800; }
+.bt-tl-tab:hover:not(.active){ color:var(--t-text); }
+.bt-tl-badge{ font-family:var(--t-mono); font-size:.56rem; padding:.05rem .25rem; border-radius:2px; background:var(--t-s3); }
+.bt-tl-actions{ display:flex; gap:5px; align-items:center; }
+.bt-tl-content{ flex:1; overflow:hidden; min-height:0; position:relative; }
+.bt-tl-pane{ position:absolute; inset:0; overflow-y:auto; display:none; scrollbar-width:thin; scrollbar-color:var(--t-border) transparent; }
+.bt-tl-pane::-webkit-scrollbar{ width:4px; }
+.bt-tl-pane::-webkit-scrollbar-thumb{ background:var(--t-border); border-radius:2px; }
+.bt-tl-pane.active{ display:block; }
+
+/* tables */
+.bt-table{ width:100%; border-collapse:collapse; font-size:.72rem; }
+.bt-table thead th{ position:sticky; top:0; z-index:1; background:#f1f3f5; color:#495057; font-size:.58rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:5px 8px; border-bottom:1px solid var(--t-border); text-align:left; white-space:nowrap; }
+.bt-table td{ padding:4px 8px; border-bottom:1px solid var(--t-line); color:var(--t-text); vertical-align:middle; }
+.bt-table tr:hover td{ background:#f8f9fa; }
+.bt-mono{ font-family:var(--t-mono); }
+.bt-pnl-pos{ color:var(--t-ok); font-weight:700; font-family:var(--t-mono); }
+.bt-pnl-neg{ color:var(--t-err); font-weight:700; font-family:var(--t-mono); }
+.bt-badge{ display:inline-block; padding:.08rem .3rem; border-radius:3px; font-size:.6rem; font-weight:700; }
+.bt-badge.sl{ background:var(--t-err-bg); color:var(--t-err); border:1px solid var(--t-err-bdr); }
+.bt-badge.tgt{ background:var(--t-ok-bg); color:var(--t-ok); border:1px solid var(--t-ok-bdr); }
+.bt-badge.eod,.bt-badge.time{ background:var(--t-s3); color:var(--t-text3); border:1px solid var(--t-border); }
+.bt-badge.buy{ background:var(--t-ok-bg); color:var(--t-ok); }
+.bt-badge.sell{ background:var(--t-err-bg); color:var(--t-err); }
+
+/* summary grid */
+.bt-sum-grid{ display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--t-border); }
+.bt-sum-card{ background:var(--t-s1); padding:12px 14px; }
+.bt-sum-label{ font-size:.56rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--t-text3); margin-bottom:4px; }
+.bt-sum-val{ font-family:var(--t-mono); font-size:1.1rem; font-weight:700; color:var(--t-text); }
+.bt-sum-note{ font-size:.62rem; color:var(--t-text3); margin-top:2px; }
+
+/* ── DATA STATUS STRIP ── */
+.bt-datastatus{
+  flex-shrink:0; display:flex; align-items:center; gap:6px; padding:0 10px;
+  height:26px; background:#fff8e6; border-bottom:1px solid #f0d080;
+  font-size:.65rem; color:#7a5b00; overflow-x:auto; scrollbar-width:none;
+}
+.bt-datastatus::-webkit-scrollbar{display:none}
+.bt-datastatus.hidden{display:none}
+.bt-ds-label{font-weight:700;letter-spacing:.06em;text-transform:uppercase;flex-shrink:0;}
+.bt-ds-chip{
+  display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:3px;
+  font-size:.62rem;font-weight:700;white-space:nowrap;flex-shrink:0;
+}
+.bt-ds-chip.local{background:#d1fae5;color:#065f46;border:1px solid #a7f3d0;}
+.bt-ds-chip.fetched{background:#dbeafe;color:#1e40af;border:1px solid #93c5fd;}
+.bt-ds-chip.fetching{background:#fef3c7;color:#92400e;border:1px solid #fcd34d;}
+.bt-ds-chip.error{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;}
+
+/* ── LOG DOCK ── */
+.bt-logdock{
+  flex-shrink:0; background:var(--t-s2); border-top:1px solid var(--t-border);
+  display:flex; align-items:center; gap:8px; padding:0 10px;
+  height:var(--log-h); transition:height .15s; overflow:hidden;
+}
+.bt-logdock.expanded{ height:120px; flex-direction:column; align-items:stretch; padding:0; }
+.bt-logdock-label{ font-size:.57rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--t-text3); flex-shrink:0; cursor:pointer; }
+.bt-logdock-msg{ font-family:var(--t-mono); font-size:.67rem; color:var(--t-text2); flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bt-logdock-expand{ font-size:.65rem; cursor:pointer; color:var(--t-text3); flex-shrink:0; padding:0 4px; }
+.bt-logdock.expanded .bt-logdock-row{ display:flex; align-items:center; gap:8px; padding:4px 10px; background:var(--t-s2); border-bottom:1px solid var(--t-border); flex-shrink:0; }
+.bt-logdock.expanded .bt-logdock-inner{ flex:1; overflow-y:auto; scrollbar-width:thin; scrollbar-color:var(--t-border) transparent; }
+.bt-logdock-entry{ display:flex; gap:8px; padding:3px 10px; border-bottom:1px solid var(--t-line); font-family:var(--t-mono); font-size:.66rem; }
+.bt-logdock-entry .ts{ color:var(--t-text3); flex-shrink:0; }
+.bt-logdock-entry .lvl-info{ color:var(--t-text3); }
+.bt-logdock-entry .lvl-warn{ color:var(--t-warn); }
+.bt-logdock-entry .lvl-error{ color:var(--t-err); }
+
+/* ── TIMELINE / REPLAY BAR ── */
+.bt-timeline{
+  flex-shrink:0; height:36px; display:flex; align-items:center; gap:4px;
+  padding:0 10px; background:#00316a; border-bottom:1px solid #002456;
+  overflow-x:auto; overflow-y:hidden; scrollbar-width:none;
+}
+.bt-timeline::-webkit-scrollbar{display:none}
+.bt-tl-total{
+  font-family:var(--t-mono); font-size:.78rem; font-weight:800;
+  color:rgba(255,255,255,.9); flex-shrink:0; min-width:90px;
+  padding:0 6px; background:rgba(255,255,255,.1); border-radius:3px;
+  text-align:center;
+}
+.bt-tl-total.pos{color:#66ffaa;}
+.bt-tl-total.neg{color:#ff6b6b;}
+.bt-pxt-cell{ font-family:var(--t-mono); font-size:.68rem; font-weight:700; color:var(--t-accent); text-align:right; }
+
+/* ── Index Map Modal ── */
+.idxmap-overlay{ position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;display:none;align-items:center;justify-content:center; }
+.idxmap-overlay.open{ display:flex; }
+.idxmap-modal{ background:#fff;border-radius:8px;box-shadow:0 8px 40px rgba(0,0,0,.28);width:680px;max-width:95vw;max-height:80vh;display:flex;flex-direction:column;overflow:hidden; }
+.idxmap-header{ background:#00316a;color:#fff;padding:10px 16px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0; }
+.idxmap-header h3{ margin:0;font-size:.82rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase; }
+.idxmap-close{ background:none;border:none;color:rgba(255,255,255,.7);font-size:1.1rem;cursor:pointer;padding:0 4px;line-height:1; }
+.idxmap-close:hover{ color:#fff; }
+.idxmap-body{ padding:14px 16px;overflow-y:auto;flex:1; }
+.idxmap-hint{ font-size:.68rem;color:#6c757d;margin-bottom:10px;line-height:1.5; }
+.idxmap-table{ width:100%;border-collapse:collapse;font-size:.72rem; }
+.idxmap-table th{ background:#f8f9fa;padding:5px 8px;text-align:left;font-weight:700;font-size:.64rem;letter-spacing:.06em;text-transform:uppercase;color:#495057;border-bottom:2px solid #dee2e6; }
+.idxmap-table td{ padding:5px 6px;border-bottom:1px solid #f1f3f5;vertical-align:middle; }
+.idxmap-inp{ height:26px;padding:0 6px;border:1px solid #dee2e6;border-radius:4px;font-size:.72rem;width:100%;box-sizing:border-box; }
+.idxmap-sel{ height:26px;padding:0 4px;border:1px solid #dee2e6;border-radius:4px;font-size:.7rem;width:100%;box-sizing:border-box; }
+.idxmap-tok{ font-family:monospace;font-size:.68rem;color:#0073e1;font-weight:700; }
+input.idxmap-tok{ background:#eef5ff;border-color:#b3d1ff; }
+.idxmap-del{ background:none;border:none;color:#dc3545;cursor:pointer;font-size:.85rem;padding:0 4px; }
+.idxmap-del:hover{ color:#a71d2a; }
+.idxmap-footer{ padding:10px 16px;border-top:1px solid #dee2e6;display:flex;align-items:center;gap:8px;flex-shrink:0; }
+.idxmap-add{ height:28px;padding:0 12px;border-radius:4px;border:1px solid #0073e1;background:#e8f2ff;color:#0073e1;font-size:.7rem;font-weight:700;cursor:pointer; }
+.idxmap-add:hover{ background:#0073e1;color:#fff; }
+.idxmap-save{ height:28px;padding:0 16px;border-radius:4px;border:none;background:#198754;color:#fff;font-size:.7rem;font-weight:700;cursor:pointer;margin-left:auto; }
+.idxmap-save:hover{ background:#146c43; }
+.idxmap-saved-msg{ font-size:.68rem;color:#198754;font-weight:700;display:none; }
+.idxmap-hint code{ background:#f1f3f5;padding:1px 4px;border-radius:3px;font-size:.7rem;color:#0073e1; }
+
+/* ── Dark mode selector overrides ── */
+[data-zpl-theme="dark"] .zpl-subtabs .nav-link { color: var(--t-text2); border-bottom-color: transparent; background: none; }
+[data-zpl-theme="dark"] .zpl-subtabs .nav-link.active { color: var(--t-accent); border-bottom-color: var(--t-accent); background: var(--t-accent-bg); }
+[data-zpl-theme="dark"] .zpl-subtabs .nav-link:hover { color: var(--t-text); background: var(--t-s2); }
+[data-zpl-theme="dark"] .zpl-table tbody tr:hover td { background: var(--t-accent-bg); }
+[data-zpl-theme="dark"] .idxmap-hint code { background: var(--t-s3) !important; color: var(--t-accent) !important; }
+[data-zpl-theme="dark"] [style*="background: #f8f9fa"],[data-zpl-theme="dark"] [style*="background:#f8f9fa"],[data-zpl-theme="dark"] [style*="background: #fff"],[data-zpl-theme="dark"] [style*="background:#fff"] { background: var(--t-s2) !important; }
+[data-zpl-theme="dark"] [style*="color: #333"],[data-zpl-theme="dark"] [style*="color:#333"] { color: var(--t-text) !important; }
+[data-zpl-theme="dark"] .table { color: var(--t-text); border-color: var(--t-border); }
+[data-zpl-theme="dark"] .table thead th { background: var(--t-s3); color: var(--t-text2); border-color: var(--t-border); }
+[data-zpl-theme="dark"] .table td,[data-zpl-theme="dark"] .table th { border-color: var(--t-border); color: var(--t-text); }
+[data-zpl-theme="dark"] .tab-content,[data-zpl-theme="dark"] .tab-pane { background: var(--t-s2); border-color: var(--t-border); }
+[data-zpl-theme="dark"] .card { background: var(--t-s2); border-color: var(--t-border); }
+[data-zpl-theme="dark"] .card-header { background: var(--t-s3); border-bottom-color: var(--t-border); color: var(--t-text2); }
+[data-zpl-theme="dark"] .badge.bg-light { background: var(--t-s3) !important; color: var(--t-text) !important; }
+[data-zpl-theme="dark"] .text-muted { color: var(--t-text3) !important; }
+[data-zpl-theme="dark"] .bg-white,[data-zpl-theme="dark"] .bg-light { background: var(--t-s2) !important; }
+[data-zpl-theme="dark"] .border { border-color: var(--t-border) !important; }
+[data-zpl-theme="dark"] .dropdown-menu { background: var(--t-s2); border-color: var(--t-border); }
+[data-zpl-theme="dark"] .dropdown-item { color: var(--t-text); }
+[data-zpl-theme="dark"] .dropdown-item:hover { background: var(--t-accent-bg); color: var(--t-accent); }
+</style>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+:root{
+  --cx-bg:#f8f8f8;
+  --cx-surface:#ffffff;
+  --cx-surface-2:#fafafa;
+  --cx-ink:#303030;
+  --cx-ink-2:#555555;
+  --cx-muted:#999999;
+  --cx-line:#e2e2e2;
+  --cx-blue:#387ed1;
+  --cx-cyan:#387ed1;
+  --cx-green:#178a44;
+  --cx-red:#d43725;
+}
+[data-zpl-theme="dark"]{
+  --cx-bg:#070d17;
+  --cx-surface:#0f1725;
+  --cx-surface-2:#172133;
+  --cx-ink:#e6edf9;
+  --cx-ink-2:#c2d1e9;
+  --cx-muted:#95a8c7;
+  --cx-line:#24314a;
+  --cx-blue:#3f8cff;
+  --cx-cyan:#2ec8d0;
+  --cx-green:#36d291;
+  --cx-red:#ff7b8a;
+}
+.bt-root{
+  background:var(--cx-bg);
+  color:var(--cx-ink);
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+}
+.bt-codex-head{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:8px 10px; background:var(--cx-surface);
+  border-bottom:1px solid var(--cx-line);
+}
+.bt-codex-title{font-size:.88rem; font-weight:700; letter-spacing:.01em; color:var(--cx-ink);}
+.bt-codex-sub{font-size:.66rem; color:var(--cx-muted);}
+.bt-codex-chip{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:.6rem; font-weight:600;
+  border:1px solid var(--cx-line); border-radius:12px; padding:.2rem .5rem;
+  background:var(--cx-surface);
+}
+.bt-codex-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.bt-codex-btn{
+  border:1px solid var(--cx-line); background:var(--cx-surface); color:var(--cx-ink-2);
+  border-radius:4px; font-size:.66rem; font-weight:600; padding:.3rem .55rem; cursor:pointer;
+}
+.bt-codex-btn:hover{border-color:var(--cx-blue); color:var(--cx-blue);}
+.bt-codex-btn.is-on{background:var(--cx-blue); color:#fff; border-color:var(--cx-blue);}
+.bt-codex-deck{
+  display:grid;
+  grid-template-columns:1.2fr 1fr 1fr 1fr;
+  gap:10px;
+  padding:10px;
+  border-bottom:1px solid var(--cx-line);
+  background:linear-gradient(180deg, rgba(11,87,208,.06), rgba(11,87,208,0));
+}
+.cx-card{
+  background:var(--cx-surface);
+  border:1px solid var(--cx-line);
+  border-radius:14px;
+  box-shadow:0 8px 20px rgba(7,13,23,.06);
+  padding:10px 12px;
+}
+.cx-card .k{font-size:.58rem; letter-spacing:.08em; text-transform:uppercase; color:var(--cx-muted); font-weight:700;}
+.cx-card .v{font-size:1rem; font-weight:700; color:var(--cx-ink); margin-top:2px;}
+.cx-run-row{display:flex; gap:8px; flex-wrap:wrap; align-items:center;}
+.cx-run-btn{
+  border:none; border-radius:12px; padding:.45rem .78rem; font-size:.72rem; font-weight:700; cursor:pointer;
+}
+.cx-run-btn.go{background:linear-gradient(130deg,#0f9f66,#0b8f5b); color:#fff;}
+.cx-run-btn.stop{background:#feecef; color:var(--cx-red); border:1px solid #f7c0c8;}
+.cx-run-btn.alt{background:var(--cx-surface-2); color:var(--cx-ink-2); border:1px solid var(--cx-line);}
+.cx-deck-mini{font-family:'IBM Plex Mono', monospace; font-size:.7rem; color:var(--cx-muted);}
+.cx-mono{font-family:'IBM Plex Mono', monospace;}
+.bt-toolbar,.bt-timeline{
+  background:var(--cx-surface);
+  border-bottom:1px solid var(--cx-line);
+  box-shadow:none;
+}
+.bt-toolbar-logo{
+  background:var(--cx-blue);
+  color:#fff; border:none; font-family:'IBM Plex Mono',monospace;
+}
+.bt-toolbar{
+  height:auto;
+  min-height:var(--toolbar-h);
+  gap:6px;
+  padding:6px 8px;
+  flex-wrap:wrap;
+}
+.bt-tb-label,.bt-status-text,.bt-elapsed{color:var(--cx-muted);}
+.bt-tb-sep{background:var(--cx-line);}
+.bt-tb-input,.bt-tb-select,.bt-status-pill{
+  background:var(--cx-surface-2); color:var(--cx-ink);
+  border:1px solid var(--cx-line);
+}
+.bt-tb-select option{background:var(--cx-surface); color:var(--cx-ink);}
+.bt-tb-btn{background:var(--cx-surface-2); color:var(--cx-ink-2); border:1px solid var(--cx-line);}
+.bt-tb-btn.run{background:var(--cx-green); border-color:var(--cx-green); color:#fff;}
+.bt-tb-btn.stop{background:#fff; color:var(--cx-red); border-color:var(--cx-red);}
+.bt-tb-btn.pause{background:#fff; color:#e09900; border-color:#e09900;}
+.bt-tl-total{background:var(--cx-surface-2); color:var(--cx-ink); border:1px solid var(--cx-line);}
+.bt-left,.bt-center,.bt-right{
+  background:var(--cx-surface);
+  border-color:var(--cx-line) !important;
+}
+.bt-ptabs,.bt-metrics,.bt-tradelog-hdr,.bt-chart-tabs{background:var(--cx-surface-2);}
+.bt-ptab.active,.bt-chart-tab.active,.bt-tl-tab.active{color:var(--cx-blue); border-bottom-color:var(--cx-blue);}
+.bt-chain-bar,.bt-preset-bar,.bt-save-bar{background:var(--cx-surface);}
+.bt-cb-inp,.bt-cb-sel,.lt-inp,.lt-sel,.bt-save-bar input{
+  border-color:var(--cx-line); background:var(--cx-surface); color:var(--cx-ink);
+}
+.bt-ltable thead th,.bt-table thead th{background:var(--cx-surface-2); color:var(--cx-muted);}
+.bt-ltable tbody tr:hover td,.bt-table tr:hover td{background:#f4f8ff;}
+.bt-metric-label,.bt-sum-label{color:var(--cx-muted);}
+.bt-metric-val,.bt-sum-val,.bt-mono,.bt-pxt-cell,.bt-logdock-msg,.bt-logdock-entry{font-family:'IBM Plex Mono', monospace;}
+.bt-metrics{height:42px;}
+.bt-metric{min-width:80px; padding:0 8px;}
+.bt-metric-label{font-size:.5rem;}
+.bt-metric-val{font-size:.82rem;}
+.bt-table thead th{padding:4px 6px;}
+.bt-table td{padding:3px 6px;}
+.bt-ltable thead th{padding:3px 3px;}
+.bt-ltable tbody td{padding:1px 2px;}
+.bt-tradelog,.bt-chart-zone{border-top:1px solid var(--cx-line);}
+.bt-logdock{
+  background:var(--cx-surface); border-top:1px solid var(--cx-line);
+}
+.bt-root{
+  margin:-1rem;
+  height:calc(100vh - 48px);
+}
+.bt-root{
+  display:grid;
+  grid-template-columns:300px minmax(0,1fr) 420px;
+  grid-template-rows:auto minmax(0,1fr) auto auto;
+  grid-template-areas:
+    "head head head"
+    "toolbar chart inspector"
+    "timeline chart inspector"
+    "data data data"
+    "log log log";
+  gap:8px;
+  padding:8px;
+  overflow:hidden;
+}
+.bt-codex-head{grid-area:head; border-radius:4px;}
+.bt-codex-deck{display:none;}
+.bt-body{
+  display:contents;
+}
+.bt-toolbar{
+  grid-area:toolbar;
+  border:1px solid var(--cx-line);
+  border-radius:4px;
+  max-height:240px;
+  overflow:auto;
+}
+.bt-timeline{
+  grid-area:timeline;
+  border:1px solid var(--cx-line);
+  border-radius:4px;
+  max-height:138px;
+  overflow:auto;
+  align-content:flex-start;
+}
+.bt-center,.bt-right{
+  width:auto;
+  border:1px solid var(--cx-line);
+  border-radius:4px;
+  overflow:hidden;
+  box-shadow:none;
+}
+.bt-right{box-shadow:none;}
+.bt-center{grid-area:chart; border-right:1px solid var(--cx-line) !important; min-height:0;}
+.bt-right{grid-area:inspector; min-height:0;}
+.bt-datastatus{grid-area:data; border-radius:4px;}
+.bt-logdock{grid-area:log; border-radius:4px;}
+.bt-right .bt-tradelog{height:100%; min-height:0;}
+.bt-right .bt-tl-content{height:100%; min-height:0;}
+.bt-right .bt-tl-pane{max-height:100%;}
+.bt-root.cx-hide-inspector{
+  grid-template-columns:300px minmax(0,1fr) 0px;
+}
+.bt-root.cx-hide-inspector .bt-right{display:none;}
+.bt-left{
+  position:fixed;
+  top:74px;
+  left:12px;
+  bottom:12px;
+  width:min(430px, calc(100vw - 24px));
+  z-index:1201;
+  border:1px solid var(--cx-line);
+  border-radius:4px;
+  box-shadow:0 24px 70px rgba(7,13,23,.32);
+  transform:translateX(-115%);
+  transition:transform .25s ease;
+}
+.bt-root.cx-builder-open .bt-left{ transform:translateX(0); }
+.cx-builder-overlay{
+  position:fixed; inset:0; background:rgba(8,14,26,.45); z-index:1200;
+  opacity:0; pointer-events:none; transition:opacity .2s ease;
+}
+.bt-root.cx-builder-open .cx-builder-overlay{ opacity:1; pointer-events:auto; }
+.cx-builder-top{
+  display:flex; align-items:center; justify-content:space-between; gap:8px;
+  padding:6px 8px; border-bottom:1px solid var(--cx-line); background:var(--cx-surface-2);
+}
+.cx-builder-title{font-size:.65rem; font-weight:800; letter-spacing:.08em; color:var(--cx-muted); text-transform:uppercase;}
+.cx-builder-close{
+  border:1px solid var(--cx-line); background:var(--cx-surface); color:var(--cx-ink-2);
+  border-radius:8px; width:26px; height:26px; cursor:pointer; font-size:.85rem; line-height:1;
+}
+.bt-root.cx-focus-chart .bt-right{display:none;}
+.bt-root.cx-focus-chart{
+  grid-template-columns:300px minmax(0,1fr) 0px;
+}
+.bt-datastatus{
+  background:#ecf6ff; border-bottom:1px solid #c7def5; color:#174c7a;
+}
+[data-zpl-theme="dark"] .bt-ltable tbody tr:hover td,
+[data-zpl-theme="dark"] .bt-table tr:hover td{background:#1a2740;}
+@media (max-width: 1080px){
+  .bt-root{
+    height:auto; min-height:calc(100vh - 48px);
+    grid-template-columns:1fr;
+    grid-template-rows:auto;
+    grid-template-areas:
+      "head"
+      "toolbar"
+      "timeline"
+      "chart"
+      "inspector"
+      "data"
+      "log";
+    overflow:visible;
+  }
+  .bt-toolbar,.bt-timeline{max-height:none;}
+  .bt-center,.bt-right{min-height:420px;}
+}
+</style>
+
+<div class="bt-root zpl-page">
+  <div class="bt-codex-head">
+    <div>
+      <div class="bt-codex-title">Backtest Engine by Codex</div>
+      <div class="bt-codex-sub">Fresh execution-first interface with full engine compatibility</div>
+    </div>
+    <div class="bt-codex-actions">
+      <span class="bt-codex-chip">UI Mode: CODEX</span>
+      <button class="bt-codex-btn" id="btOpenBuilderBtn" type="button">Strategy Builder</button>
+      <button class="bt-codex-btn" id="btFocusChartBtn" type="button">Focus Chart</button>
+      <button class="bt-codex-btn" id="btToggleInspectorBtn" type="button">Hide Inspector</button>
+    </div>
+  </div>
+  <div class="bt-codex-deck">
+    <div class="cx-card">
+      <div class="k">Mission Control</div>
+      <div class="cx-run-row" style="margin-top:8px;">
+        <button class="cx-run-btn go" type="button" onclick="runBacktest()">Run Backtest</button>
+        <button class="cx-run-btn stop" type="button" onclick="stopBacktest()">Stop</button>
+        <button class="cx-run-btn alt" type="button" id="cxOpenBuilderBtn">Builder Drawer</button>
+        <button class="cx-run-btn alt" type="button" id="cxToggleTradesBtn">Toggle Trades Panel</button>
+      </div>
+      <div class="cx-deck-mini" style="margin-top:8px;">
+        Status: <span id="cxStatusMirror">Idle</span> |
+        Progress: <span id="cxProgMirror">0%</span> |
+        Elapsed: <span id="cxElapsedMirror">00:00</span>
+      </div>
+    </div>
+    <div class="cx-card">
+      <div class="k">Capital</div>
+      <div class="v cx-mono" id="cxCapitalMirror">-</div>
+      <div class="cx-deck-mini">Entry <span id="cxEntryMirror">09:15</span> • Exit <span id="cxExitMirror">15:15</span></div>
+    </div>
+    <div class="cx-card">
+      <div class="k">Window</div>
+      <div class="v cx-mono"><span id="cxStartMirror">-</span> to <span id="cxEndMirror">-</span></div>
+      <div class="cx-deck-mini">Interval <span id="cxIntervalMirror">1m</span> • Source <span id="cxSourceMirror">OHLC</span></div>
+    </div>
+    <div class="cx-card">
+      <div class="k">Quick Jump</div>
+      <div class="cx-run-row" style="margin-top:8px;">
+        <button class="cx-run-btn alt" type="button" id="cxTabStrategyBtn">Strategy Chart</button>
+        <button class="cx-run-btn alt" type="button" id="cxTabReplayBtn">Replay</button>
+        <button class="cx-run-btn alt" type="button" id="cxTabLiveBtn">Live Tape</button>
+      </div>
+    </div>
+  </div>
+  <div class="cx-builder-overlay" id="cxBuilderOverlay"></div>
+
+  <!-- ── TOOLBAR ── -->
+  <div class="bt-toolbar">
+    <span class="bt-toolbar-logo">BACKTEST</span>
+    <div class="bt-tb-sep"></div>
+    <select id="cfgStrategy" class="bt-tb-select" style="width:180px;" title="Select saved combo to run"></select>
+    <div class="bt-tb-sep"></div>
+    <span class="bt-tb-label">SOURCE</span>
+    <select id="cfgDataSource" class="bt-tb-select" style="width:110px;">
+      <option value="ohlc">OHLC Master</option>
+      <option value="live_1m_ohlc">1min OHLC</option>
+      <option value="all">All Sources</option>
+    </select>
+    <span class="bt-tb-label">FROM</span>
+    <input type="date" id="cfgStartDate" class="bt-tb-input w-date">
+    <span class="bt-tb-label">TO</span>
+    <input type="date" id="cfgEndDate" class="bt-tb-input w-date">
+    <span class="bt-tb-label">ENTRY</span>
+    <input type="text" id="cfgEntryTime" class="bt-tb-input w-time" value="09:15">
+    <span class="bt-tb-label">EXIT</span>
+    <input type="text" id="cfgExitTime" class="bt-tb-input w-time" value="15:15">
+    <span class="bt-tb-label">INTV</span>
+    <select id="cfgInterval" class="bt-tb-select" style="width:70px;">
+      <option value="1" selected>1 min</option>
+      <option value="5">5 min</option>
+      <option value="15">15 min</option>
+      <option value="30">30 min</option>
+    </select>
+    <span class="bt-tb-label">CAPITAL &#8377;</span>
+    <input type="number" id="cfgCapital" class="bt-tb-input w-cap" placeholder="500000">
+    <div class="bt-tb-sep"></div>
+    <button class="bt-tb-btn run" id="btnRun" onclick="runBacktest()">&#9654; Run</button>
+    <button class="bt-tb-btn pause" id="btnPause" onclick="pauseResume()" style="display:none;">&#9646;&#9646; Pause</button>
+    <button class="bt-tb-btn stop" id="btnStop" onclick="stopBacktest()" style="display:none;">&#9632; Stop</button>
+    <div class="bt-status-pill">
+      <span class="bt-status-dot" id="statusDot"></span>
+      <span class="bt-status-text" id="statusText">Idle</span>
+    </div>
+    <div class="bt-prog-wrap">
+      <div class="bt-prog-bar-outer"><div class="bt-prog-bar-inner" id="progBar"></div></div>
+      <span class="bt-status-text" id="progText" style="font-size:.6rem;"></span>
+    </div>
+    <span class="bt-elapsed" id="elapsed">00:00</span>
+    <div class="bt-tb-sep"></div>
+    <button class="bt-tb-btn" onclick="openIdxMapModal()" title="Index Mappings — configure which index to show for each underlying">&#9881; Index Map</button>
+  </div>
+
+  <!-- ── TIMELINE / REPLAY BAR ── -->
+  <div class="bt-timeline">
+    <span class="bt-toolbar-logo" style="font-size:.58rem;letter-spacing:.1em;">&#128344; REPLAY</span>
+    <div class="bt-tb-sep"></div>
+    <span class="bt-tb-label">DATE</span>
+    <input type="date" id="tlDate" class="bt-tb-input w-date">
+    <span class="bt-tb-label">TIME</span>
+    <input type="time" id="tlTime" class="bt-tb-input w-time" value="09:15" step="60">
+    <button class="bt-tb-btn" onclick="btShowPrices()" title="Fetch prices for each leg at this date+time">&#128269; Prices</button>
+    <button class="bt-tb-btn" onclick="btUseAsEntry()" title="Copy shown prices into Entry Px fields" style="font-size:.65rem;">&#10140; Use as Entry</button>
+    <div class="bt-tb-sep"></div>
+    <span class="bt-tb-label">STEP</span>
+    <select id="tlStep" class="bt-tb-select" style="width:58px;">
+      <option value="1">1 min</option>
+      <option value="5" selected>5 min</option>
+      <option value="15">15 min</option>
+    </select>
+    <span class="bt-tb-label">EVERY</span>
+    <select id="tlSpeed" class="bt-tb-select" style="width:48px;">
+      <option value="2">2s</option>
+      <option value="5" selected>5s</option>
+      <option value="10">10s</option>
+    </select>
+    <button class="bt-tb-btn run" id="btnPlay" onclick="btPlayStart()" style="background:rgba(0,180,100,.75);">&#9654; Play</button>
+    <button class="bt-tb-btn stop" id="btnPlayStop" onclick="btPlayStop()" style="display:none;">&#9632; Stop</button>
+    <div class="bt-tb-sep"></div>
+    <span class="bt-tb-label">NOW</span>
+    <span id="tlCurrent" class="bt-tb-input" style="min-width:48px;display:inline-flex;align-items:center;justify-content:center;font-family:var(--t-mono);font-size:.72rem;cursor:default;">—</span>
+    <div class="bt-tb-sep"></div>
+    <span id="tlPnlTotal" class="bt-tl-total">P&amp;L: —</span>
+  </div>
+
+  <!-- ── BODY ── -->
+  <div class="bt-body">
+
+    <!-- LEFT: Strike Builder -->
+    <div class="bt-left">
+      <div class="cx-builder-top">
+        <span class="cx-builder-title">Strategy Builder</span>
+        <button class="cx-builder-close" id="btCloseBuilderBtn" type="button" title="Close">&#10005;</button>
+      </div>
+
+      <!-- Panel tabs: Build | Saved -->
+      <div class="bt-ptabs">
+        <button class="bt-ptab active" onclick="btSwitchPTab('build',this)">
+          &#9998; Build <span id="legCountBadge" style="font-family:var(--t-mono);font-size:.6rem;color:var(--t-accent);margin-left:2px;"></span>
+        </button>
+        <button class="bt-ptab" onclick="btSwitchPTab('saved',this)">&#9776; Saved Combos</button>
+      </div>
+
+      <!-- BUILD PANE -->
+      <div class="bt-ptab-content active" id="btBuildPane">
+
+        <!-- Chain bar: exchange → segment → underlying → expiry → load -->
+        <div class="bt-chain-bar">
+          <!-- Row 1: Exchange + Segment cascade -->
+          <div class="bt-cb-row" style="margin-bottom:4px;">
+            <div class="bt-cb-field">
+              <span class="bt-cb-label">Exchange</span>
+              <select id="btChainExchangeSel" class="bt-cb-sel" onchange="btOnExchangeChange(this.value)">
+                <option value="">All exchanges</option>
+              </select>
+            </div>
+            <div class="bt-cb-field">
+              <span class="bt-cb-label">Segment</span>
+              <select id="btChainSegmentSel" class="bt-cb-sel" onchange="btOnSegmentChange(this.value)">
+                <option value="">All segments</option>
+              </select>
+            </div>
+          </div>
+          <!-- Row 2: Underlying + Expiry + Load -->
+          <div class="bt-cb-row">
+            <div class="bt-cb-field" style="flex:1.1;">
+              <span class="bt-cb-label">Underlying</span>
+              <div style="position:relative;">
+                <input type="text" id="btChainName" class="bt-cb-inp" placeholder="NIFTY, SENSEX…" autocomplete="off">
+                <div id="btChainNameDD" style="position:absolute;z-index:9999;left:0;right:0;top:100%;background:#fff;border:1px solid var(--t-border);border-radius:5px;box-shadow:0 4px 16px rgba(0,0,0,.12);max-height:160px;overflow-y:auto;display:none;"></div>
+              </div>
+            </div>
+            <div class="bt-cb-field" style="flex:1.4;">
+              <span class="bt-cb-label">Expiry</span>
+              <select id="btChainExpiry" class="bt-cb-sel"><option value="">— select —</option></select>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:2px;flex-shrink:0;">
+              <span class="bt-cb-label">&nbsp;</span>
+              <button onclick="btLoadChain()" class="bt-preset-btn add" style="height:26px;border-radius:4px;">&#8635; Load</button>
+            </div>
+          </div>
+          <div id="btChainStatus" class="bt-chain-status">Select exchange → segment → underlying → expiry → Load</div>
+        </div>
+
+        <!-- Leg table -->
+        <div class="bt-ltable-wrap">
+          <table class="bt-ltable">
+            <thead>
+              <tr>
+                <th style="width:34px;">B/S</th>
+                <th style="width:36px;">Type</th>
+                <th>Strike / Instrument</th>
+                <th style="width:34px;">Lots</th>
+                <th style="width:52px;" title="Price at selected replay time (auto-fetched)">Px@T</th>
+                <th style="width:52px;" title="Override entry price (blank = market price at entry time)">Entry Px</th>
+                <th style="width:34px;">SL</th>
+                <th style="width:34px;">Tgt</th>
+                <th style="width:20px;"></th>
+              </tr>
+            </thead>
+            <tbody id="btLegsBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Preset buttons -->
+        <div class="bt-preset-bar">
+          <button class="bt-preset-btn add" onclick="btAddLegRow()">+ Leg</button>
+          <button class="bt-preset-btn" onclick="btPreset('straddle')" title="Sell CE + PE at ATM">Straddle</button>
+          <button class="bt-preset-btn" onclick="btPreset('strangle')" title="Sell CE OTM + PE OTM">Strangle</button>
+          <button class="bt-preset-btn" onclick="btPreset('ic')" title="Sell CE+PE OTM, Buy CE+PE further OTM">Iron Condor</button>
+          <button class="bt-preset-btn" onclick="btPreset('bcs')" title="Buy CE ATM + Sell CE OTM">Bull Call</button>
+          <button class="bt-preset-btn" onclick="btPreset('bps')" title="Buy PE ATM + Sell PE OTM">Bear Put</button>
+        </div>
+
+        <!-- Save / name bar -->
+        <div class="bt-save-bar">
+          <input type="text" id="stratName" placeholder="Combo name…">
+          <button class="sbar-btn save" onclick="saveStrategy()">&#128190; Save</button>
+          <button class="sbar-btn" onclick="newStrategy()">New</button>
+        </div>
+
+      </div><!-- /btBuildPane -->
+
+      <!-- SAVED PANE -->
+      <div class="bt-ptab-content" id="btSavedPane" style="overflow-y:auto;">
+        <div style="padding:5px 10px;border-bottom:1px solid var(--t-border);display:flex;justify-content:space-between;align-items:center;background:var(--t-s1);flex-shrink:0;">
+          <span style="font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--t-text3);">Saved Combos</span>
+          <span onclick="loadSavedStrategies()" style="font-size:.7rem;cursor:pointer;color:var(--t-accent);font-weight:700;" title="Refresh">&#8635;</span>
+        </div>
+        <div id="savedStratList">
+          <div style="padding:14px;text-align:center;font-size:.68rem;color:var(--t-text3);">No saved combos.</div>
+        </div>
+      </div><!-- /btSavedPane -->
+
+    </div><!-- /bt-left -->
+
+    <!-- CENTER: metrics strip + chart -->
+    <div class="bt-center">
+
+      <!-- metrics strip -->
+      <div class="bt-metrics">
+        <div class="bt-metric"><div class="bt-metric-label">Total P&amp;L</div><div class="bt-metric-val" id="mTotalPnl">—</div></div>
+        <div class="bt-metric"><div class="bt-metric-label">Win Rate</div><div class="bt-metric-val" id="mWinRate">—</div></div>
+        <div class="bt-metric"><div class="bt-metric-label">Max DD</div><div class="bt-metric-val" id="mMaxDD">—</div></div>
+        <div class="bt-metric"><div class="bt-metric-label">Sharpe</div><div class="bt-metric-val" id="mSharpe">—</div></div>
+        <div class="bt-metric"><div class="bt-metric-label">Best Day</div><div class="bt-metric-val" id="mBestDay">—</div></div>
+        <div class="bt-metric"><div class="bt-metric-label">Worst Day</div><div class="bt-metric-val" id="mWorstDay">—</div></div>
+        <div class="bt-metric"><div class="bt-metric-label">Avg/Day</div><div class="bt-metric-val" id="mAvgDay">—</div></div>
+        <div class="bt-metric"><div class="bt-metric-label">Trades</div><div class="bt-metric-val" id="mTrades">—</div></div>
+      </div>
+
+      <!-- chart fills remaining center height -->
+      <div class="bt-chart-zone">
+        <div class="bt-chart-tabs">
+          <div class="bt-chart-tab active" data-ct="strategy" onclick="switchChartTab(this,'strategy')">Strategy P&amp;L</div>
+          <div class="bt-chart-tab" data-ct="replay" onclick="switchChartTab(this,'replay')">&#128200; Replay Chart</div>
+        </div>
+        <div class="bt-chart-pane active" id="cpane-strategy">
+          <canvas id="pnlChart"></canvas>
+          <div class="bt-chart-empty" id="chartEmpty">Run a backtest to see P&amp;L chart</div>
+        </div>
+        <div class="bt-chart-pane" id="cpane-replay">
+          <!-- Top half: Index price -->
+          <div class="bt-rc-half" style="border-bottom:1px solid var(--t-border);">
+            <div class="bt-rc-label">Index Price</div>
+            <canvas id="replayIdxCanvas"></canvas>
+            <div class="bt-chart-empty" id="replayIdxEmpty">Index price will appear here</div>
+          </div>
+          <!-- Bottom half: Combo price + P&L -->
+          <div class="bt-rc-half">
+            <div class="bt-rc-label">Combo Price &amp; P&amp;L</div>
+            <canvas id="replayChartCanvas"></canvas>
+            <div class="bt-chart-empty" id="replayChartEmpty">Start replay (Play button) to see live chart</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /bt-center -->
+
+    <!-- RIGHT: trade log / summary / greeks -->
+    <div class="bt-right">
+      <div class="bt-tradelog" style="height:100%;">
+        <div class="bt-tradelog-hdr">
+          <div class="bt-tradelog-tabs">
+            <div class="bt-tl-tab active" data-tl="trades" onclick="switchTL(this,'trades')">
+              Trades <span class="bt-tl-badge" id="badgeTrades">0</span>
+            </div>
+            <div class="bt-tl-tab" data-tl="live" onclick="switchTL(this,'live')">
+              Live <span class="bt-tl-badge" id="badgeLive" style="color:var(--t-ok);">●</span>
+            </div>
+            <div class="bt-tl-tab" data-tl="summary" onclick="switchTL(this,'summary')">
+              Summary
+            </div>
+            <div class="bt-tl-tab" data-tl="greeks" onclick="switchTL(this,'greeks')">
+              Greeks
+            </div>
+          </div>
+          <div class="bt-tl-actions">
+            <button class="bt-icon-btn" onclick="exportCSV()" title="Export CSV">&#8595; CSV</button>
+          </div>
+        </div>
+        <div class="bt-tl-content">
+          <!-- Trade log pane -->
+          <div class="bt-tl-pane active" id="pane-trades">
+            <table class="bt-table">
+              <thead><tr>
+                <th>Date</th><th>Symbol</th><th>Dir</th>
+                <th>Entry</th><th>Exit</th><th>Qty</th>
+                <th>P&amp;L</th><th>Why</th><th>Day</th><th>Cum</th>
+              </tr></thead>
+              <tbody id="tradesBody"><tr><td colspan="10" style="text-align:center;color:var(--t-text3);padding:20px;font-family:var(--t-mono);font-size:.7rem;">No trades yet</td></tr></tbody>
+            </table>
+          </div>
+          <!-- Live backloop pane -->
+          <div class="bt-tl-pane" id="pane-live">
+            <div id="liveDayBar" style="position:sticky;top:0;z-index:2;background:var(--t-s2);border-bottom:1px solid var(--t-border);padding:3px 10px;font-size:.63rem;font-weight:700;color:var(--t-text3);letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;gap:8px;">
+              <span id="liveDayLabel">Waiting for backtest…</span>
+              <span id="liveCountLabel" style="font-family:var(--t-mono);color:var(--t-accent);"></span>
+            </div>
+            <table class="bt-table">
+              <thead><tr>
+                <th>Time</th><th>Symbol</th><th>B/S</th>
+                <th>Entry</th><th>Curr</th><th>H</th><th>L</th><th>P&amp;L</th>
+              </tr></thead>
+              <tbody id="liveBody"><tr><td colspan="8" style="text-align:center;color:var(--t-text3);padding:20px;font-family:var(--t-mono);font-size:.7rem;">Run a backtest to see live candles</td></tr></tbody>
+            </table>
+          </div>
+
+          <!-- Summary pane -->
+          <div class="bt-tl-pane" id="pane-summary">
+            <div class="bt-sum-grid">
+              <div class="bt-sum-card"><div class="bt-sum-label">Total P&amp;L</div><div class="bt-sum-val" id="ssTotalPnl">—</div></div>
+              <div class="bt-sum-card"><div class="bt-sum-label">Win Days</div><div class="bt-sum-val" id="ssWinDays">—</div><div class="bt-sum-note" id="ssWinDaysNote"></div></div>
+              <div class="bt-sum-card"><div class="bt-sum-label">Loss Days</div><div class="bt-sum-val" id="ssLossDays">—</div></div>
+              <div class="bt-sum-card"><div class="bt-sum-label">Win Rate</div><div class="bt-sum-val" id="ssWinRate">—</div></div>
+              <div class="bt-sum-card"><div class="bt-sum-label">Max Drawdown</div><div class="bt-sum-val" id="ssMaxDD">—</div></div>
+              <div class="bt-sum-card"><div class="bt-sum-label">Sharpe Ratio</div><div class="bt-sum-val" id="ssSharpe">—</div><div class="bt-sum-note">Annualised (daily)</div></div>
+              <div class="bt-sum-card"><div class="bt-sum-label">Best Day</div><div class="bt-sum-val" id="ssBestDay">—</div></div>
+              <div class="bt-sum-card"><div class="bt-sum-label">Worst Day</div><div class="bt-sum-val" id="ssWorstDay">—</div></div>
+              <div class="bt-sum-card"><div class="bt-sum-label">Avg Daily P&amp;L</div><div class="bt-sum-val" id="ssAvgDay">—</div></div>
+              <div class="bt-sum-card"><div class="bt-sum-label">Max Win Streak</div><div class="bt-sum-val" id="ssWinStreak">—</div><div class="bt-sum-note">Consecutive days</div></div>
+              <div class="bt-sum-card"><div class="bt-sum-label">Max Loss Streak</div><div class="bt-sum-val" id="ssLossStreak">—</div><div class="bt-sum-note">Consecutive days</div></div>
+              <div class="bt-sum-card"><div class="bt-sum-label">Total Trades</div><div class="bt-sum-val" id="ssTotalTrades">—</div></div>
+            </div>
+          </div>
+          <!-- Greeks pane -->
+          <div class="bt-tl-pane" id="pane-greeks">
+            <table class="bt-table">
+              <thead><tr><th>Date</th><th>Symbol</th><th>Delta</th><th>Gamma</th><th>Theta</th><th>Vega</th><th>IV %</th></tr></thead>
+              <tbody id="greeksBody"><tr><td colspan="7" style="text-align:center;color:var(--t-text3);padding:20px;font-family:var(--t-mono);font-size:.7rem;">No greek data</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div><!-- /bt-right -->
+
+  </div><!-- /bt-body -->
+
+  <!-- ── DATA STATUS STRIP ── -->
+  <div class="bt-datastatus hidden" id="dataStatusStrip">
+    <span class="bt-ds-label">Data</span>
+    <span id="dataStatusChips"></span>
+  </div>
+
+  <!-- ── LOG DOCK ── -->
+  <div class="bt-logdock" id="logDock">
+    <span class="bt-logdock-label" onclick="toggleLogDock()">LOG</span>
+    <span class="bt-logdock-msg" id="logDockMsg">Ready.</span>
+    <span class="bt-logdock-expand" onclick="toggleLogDock()" title="Expand logs">&#9650;</span>
+  </div>
+
+</div><!-- /.bt-root -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+<script>
+/* ══════════════════ BACKTEST TERMINAL JS ══════════════════ */
+var btState={bid:null,status:'idle',results:[],fetched:0,pollTimer:null,chart:null,replayChart:null,replayIdxChart:null,elapsed:0,elapsedTimer:null,activeStratId:null,liveDay:'',liveFetched:0};
+var savedStrategies=[];
+var legCount=0;
+var logEntries=[];
+var logExpanded=false;
+
+/* ── Chain state ── */
+var btChainData={};       // sk -> {CE:{token,sym,lot_size}, PE:{...}, FUT:{...}}
+var btChainStrikeList=[]; // sorted strike numbers
+var btChainLotSize=1;
+var btChainUnderlying='';
+var btChainExpiry='';
+var btChainExchange='';
+var btChainSegment='';
+var btLegRowCount=0;
+
+/* ── Panel tab switch ── */
+function btSwitchPTab(tab,el){
+  document.querySelectorAll('.bt-ptab').forEach(function(b){b.classList.remove('active');});
+  el.classList.add('active');
+  document.getElementById('btBuildPane').classList.toggle('active', tab==='build');
+  document.getElementById('btSavedPane').classList.toggle('active', tab==='saved');
+  if(tab==='saved') loadSavedStrategies();
+}
+
+/* ── Chain cascade: exchange → segment → name → expiry → load ── */
+var btNameDeb=null;
+
+function btLoadExchanges(){
+  fetch('/api/bt/chain/exchanges',{credentials:'same-origin'})
+    .then(function(r){return r.json();}).then(function(exs){
+      var sel=document.getElementById('btChainExchangeSel');
+      if(!sel) return;
+      sel.innerHTML='<option value="">All exchanges</option>';
+      exs.forEach(function(ex){var o=document.createElement('option');o.value=ex;o.textContent=ex;sel.appendChild(o);});
+    }).catch(function(){});
+}
+
+function btLoadSegments(ex){
+  fetch('/api/bt/chain/segments'+(ex?'?exchange='+encodeURIComponent(ex):''),{credentials:'same-origin'})
+    .then(function(r){return r.json();}).then(function(segs){
+      var sel=document.getElementById('btChainSegmentSel');
+      if(!sel) return;
+      sel.innerHTML='<option value="">All segments</option>';
+      segs.forEach(function(sg){var o=document.createElement('option');o.value=sg;o.textContent=sg;sel.appendChild(o);});
+    }).catch(function(){});
+}
+
+function btOnExchangeChange(ex){
+  btChainExchange=ex; btChainSegment='';
+  var segSel=document.getElementById('btChainSegmentSel');
+  if(segSel) segSel.value='';
+  document.getElementById('btChainName').value='';
+  document.getElementById('btChainExpiry').innerHTML='<option value="">— select —</option>';
+  btChainData={}; btChainStrikeList=[];
+  btLoadSegments(ex);
+  var s=document.getElementById('btChainStatus');
+  s.textContent='Select segment → type underlying name → pick expiry → Load';
+  s.className='bt-chain-status';
+}
+
+function btOnSegmentChange(seg){
+  btChainSegment=seg;
+  document.getElementById('btChainName').value='';
+  document.getElementById('btChainExpiry').innerHTML='<option value="">— select —</option>';
+  btChainData={}; btChainStrikeList=[];
+  var s=document.getElementById('btChainStatus');
+  s.textContent='Type underlying name → pick expiry → Load';
+  s.className='bt-chain-status';
+}
+
+function btWireNameInput(){
+  var inp=document.getElementById('btChainName');
+  var dd=document.getElementById('btChainNameDD');
+  if(!inp) return;
+  inp.addEventListener('input',function(){
+    clearTimeout(btNameDeb);
+    var q=inp.value.trim(); if(!q){dd.style.display='none';return;}
+    btNameDeb=setTimeout(function(){
+      var url='/api/bt/chain/names?q='+encodeURIComponent(q);
+      if(btChainExchange) url+='&exchange='+encodeURIComponent(btChainExchange);
+      if(btChainSegment)  url+='&segment='+encodeURIComponent(btChainSegment);
+      fetch(url,{credentials:'same-origin'})
+        .then(function(r){return r.json();}).then(function(names){
+          dd.innerHTML='';
+          if(!names.length){dd.style.display='none';return;}
+          names.forEach(function(nm){
+            var it=document.createElement('div');
+            it.style.cssText='padding:5px 9px;cursor:pointer;font-size:.74rem;border-bottom:1px solid #f1f3f5;';
+            it.textContent=nm;
+            it.addEventListener('mousedown',function(e){
+              e.preventDefault(); inp.value=nm; dd.style.display='none';
+              btLoadExpiries(nm);
+            });
+            dd.appendChild(it);
+          });
+          dd.style.display='block';
+        }).catch(function(){dd.style.display='none';});
+    },200);
+  });
+  inp.addEventListener('blur',function(){setTimeout(function(){dd.style.display='none';},200);});
+  document.getElementById('btChainExpiry').addEventListener('change',function(){
+    btChainData={}; btChainStrikeList=[];
+    var s=document.getElementById('btChainStatus');
+    s.textContent='Click ↻ Load to load chain for selected expiry.';
+    s.className='bt-chain-status';
+  });
+}
+
+function btLoadExpiries(name){
+  var exEl=document.getElementById('btChainExpiry');
+  var url='/api/bt/chain/expiries?name='+encodeURIComponent(name);
+  if(btChainExchange) url+='&exchange='+encodeURIComponent(btChainExchange);
+  if(btChainSegment)  url+='&segment='+encodeURIComponent(btChainSegment);
+  fetch(url,{credentials:'same-origin'})
+    .then(function(r){return r.json();}).then(function(expiries){
+      exEl.innerHTML='<option value="">— select —</option>';
+      expiries.forEach(function(e){var o=document.createElement('option');o.value=e;o.textContent=e;exEl.appendChild(o);});
+      if(expiries.length) exEl.value=expiries[0];
+      var s=document.getElementById('btChainStatus');
+      s.textContent=expiries.length?'Expiry loaded — click ↻ Load.':'No expiries found for this name/exchange/segment.';
+      s.className='bt-chain-status';
+    }).catch(function(){});
+}
+
+function btLoadChain(){
+  var name=document.getElementById('btChainName').value.trim();
+  var expiry=document.getElementById('btChainExpiry').value.trim();
+  var st=document.getElementById('btChainStatus');
+  if(!name||!expiry){st.textContent='Enter underlying name and select expiry first.';st.className='bt-chain-status err';return;}
+  st.textContent='Loading chain…'; st.className='bt-chain-status';
+  var url='/api/bt/chain/strikes?name='+encodeURIComponent(name)+'&expiry='+encodeURIComponent(expiry);
+  if(btChainExchange) url+='&exchange='+encodeURIComponent(btChainExchange);
+  if(btChainSegment)  url+='&segment='+encodeURIComponent(btChainSegment);
+  fetch(url,{credentials:'same-origin'})
+    .then(function(r){return r.json();}).then(function(rows){
+      btChainData={}; btChainStrikeList=[]; var lots=[];
+      rows.forEach(function(row){
+        var sk=Number(row.strike).toFixed(2);
+        if(!btChainData[sk]) btChainData[sk]={};
+        var ot=(row.instrument_type||'').toUpperCase();
+        btChainData[sk][ot]={token:row.instrument_token,sym:row.tradingsymbol,lot_size:row.lot_size||1};
+        if(btChainStrikeList.indexOf(Number(row.strike))<0) btChainStrikeList.push(Number(row.strike));
+        if(row.lot_size) lots.push(row.lot_size);
+      });
+      btChainStrikeList.sort(function(a,b){return a-b;});
+      if(lots.length) btChainLotSize=lots[0];
+      btChainUnderlying=name; btChainExpiry=expiry;
+      document.querySelectorAll('[data-bt-strike]').forEach(function(sel){btFillStrikes(sel,sel.dataset.btType||'CE');});
+      st.textContent='✓ '+btChainStrikeList.length+' strikes loaded ('+name+' '+expiry.slice(0,10)+')';
+      st.className='bt-chain-status ok';
+      btLog('info','Chain: '+btChainStrikeList.length+' strikes for '+name+' '+expiry.slice(0,10));
+      btFetchIndexToken(name, btChainExchange);
+    }).catch(function(e){st.textContent='Error: '+e;st.className='bt-chain-status err';});
+}
+
+function btFillStrikes(sel,preferType){
+  var cur=sel.value;
+  sel.innerHTML='<option value="">— strike —</option>';
+  btChainStrikeList.forEach(function(sk){
+    var skStr=Number(sk).toFixed(2);
+    if(!(btChainData[skStr]&&btChainData[skStr][preferType])) return;
+    var o=document.createElement('option');
+    o.value=skStr;
+    o.textContent=sk%1===0?String(Math.round(sk)):String(sk);
+    sel.appendChild(o);
+  });
+  if(cur) sel.value=cur;
+}
+
+/* ── Leg table ── */
+function btAddLegRow(def){
+  btLegRowCount++;
+  var rid='btr-'+btLegRowCount;
+  def=def||{};
+  var action=def.action||'BUY';
+  var otype=(def.instrument_type||def.option_type||'CE').toUpperCase();
+  var strike=def.strike?Number(def.strike).toFixed(2):'';
+  var qty=def.qty||def.lots||1;
+  var sl=def.sl||'';
+  var tgt=def.target||'';
+  var isBuy=action==='BUY';
+
+  var tr=document.createElement('tr'); tr.id=rid;
+  tr.innerHTML=
+    '<td><button class="lt-bs-btn '+(isBuy?'buy':'sell')+'" data-bs="'+(isBuy?'BUY':'SELL')+'" onclick="btToggleBS(this)">'+(isBuy?'B':'S')+'</button></td>'+
+    '<td><select class="lt-sel" data-role="btType" onchange="btTypeChanged(this)">'+
+      '<option value="CE"'+(otype==='CE'?' selected':'')+'>CE</option>'+
+      '<option value="PE"'+(otype==='PE'?' selected':'')+'>PE</option>'+
+      '<option value="FUT"'+(otype==='FUT'?' selected':'')+'>FUT</option>'+
+      '<option value="EQ"'+(otype==='EQ'?' selected':'')+'>EQ</option>'+
+    '</select></td>'+
+    '<td><select class="lt-sel" style="font-size:.63rem;" data-bt-strike="1" data-bt-type="'+otype+'" onchange="btStrikeChanged(this)">'+
+      '<option value="">— strike —</option>'+
+    '</select></td>'+
+    '<td><input type="number" class="lt-inp" value="'+qty+'" min="1" data-role="btQty"></td>'+
+    '<td class="bt-pxt-cell" data-role="btPxT" style="text-align:center;font-size:.67rem;">—</td>'+
+    '<td><input type="number" class="lt-inp" value="'+(def.entry_price||'')+'" placeholder="auto" step="0.05" data-role="btEntryPx" title="Leave blank = market price at entry time"></td>'+
+    '<td><input type="number" class="lt-inp" value="'+(sl||'')+'" placeholder="0" data-role="btSL"></td>'+
+    '<td><input type="number" class="lt-inp" value="'+(tgt||'')+'" placeholder="0" data-role="btTgt"></td>'+
+    '<td><button class="lt-rm-btn" onclick="btRemoveRow(\''+rid+'\')" title="Remove">&#10005;</button></td>';
+
+  document.getElementById('btLegsBody').appendChild(tr);
+  var strikeSel=tr.querySelector('[data-bt-strike]');
+  if(btChainStrikeList.length){
+    btFillStrikes(strikeSel,otype);
+    if(strike) strikeSel.value=strike;
+  }
+  // restore token from chain or from saved leg data
+  if(strike && btChainData[strike] && btChainData[strike][otype]){
+    var d=btChainData[strike][otype];
+    tr.dataset.btToken=d.token; tr.dataset.btSym=d.sym; tr.dataset.btLot=d.lot_size||1;
+  } else if(def.instrument_token){
+    tr.dataset.btToken=def.instrument_token;
+    tr.dataset.btSym=def.tradingsymbol||def.symbol||'';
+    tr.dataset.btLot=def.lot_size||1;
+    // add a display option if no chain loaded
+    if(strike){
+      var so=document.createElement('option'); so.value=strike;
+      so.textContent=def.tradingsymbol||strike; so.selected=true;
+      strikeSel.appendChild(so);
+    } else {
+      var so2=document.createElement('option');
+      so2.value='_t_'+def.instrument_token;
+      so2.textContent=def.tradingsymbol||def.symbol||String(def.instrument_token);
+      so2.selected=true; strikeSel.appendChild(so2);
+    }
+  }
+  updateLegCount();
+}
+
+function btToggleBS(btn){
+  var buy=btn.dataset.bs==='BUY';
+  btn.dataset.bs=buy?'SELL':'BUY';
+  btn.textContent=buy?'S':'B';
+  btn.className='lt-bs-btn '+(buy?'sell':'buy');
+}
+function btTypeChanged(sel){
+  var tr=sel.closest('tr');
+  var strikeSel=tr.querySelector('[data-bt-strike]');
+  strikeSel.dataset.btType=sel.value;
+  if(btChainStrikeList.length) btFillStrikes(strikeSel,sel.value);
+  tr.dataset.btToken=''; tr.dataset.btSym=''; tr.dataset.btLot=btChainLotSize;
+}
+function btStrikeChanged(sel){
+  var tr=sel.closest('tr');
+  var otype=tr.querySelector('[data-role="btType"]').value;
+  var sk=sel.value;
+  if(!sk||!btChainData[sk]){tr.dataset.btToken='';tr.dataset.btSym='';return;}
+  var d=btChainData[sk][otype];
+  if(!d){tr.dataset.btToken='';tr.dataset.btSym='';return;}
+  tr.dataset.btToken=d.token; tr.dataset.btSym=d.sym; tr.dataset.btLot=d.lot_size||1;
+}
+function btRemoveRow(id){var el=document.getElementById(id);if(el)el.remove();updateLegCount();}
+function updateLegCount(){
+  var n=document.querySelectorAll('#btLegsBody tr').length;
+  var b=document.getElementById('legCountBadge'); if(b) b.textContent=n?'('+n+')':'';
+}
+
+/* ── Presets ── */
+function btPreset(type){
+  if(!btChainStrikeList.length){btLog('warn','Load chain first to use presets.');return;}
+  var sk=btChainStrikeList; var mi=Math.floor(sk.length/2);
+  document.getElementById('btLegsBody').innerHTML='';
+  if(type==='straddle'){
+    btAddLegRow({action:'SELL',instrument_type:'CE',strike:sk[mi]});
+    btAddLegRow({action:'SELL',instrument_type:'PE',strike:sk[mi]});
+  } else if(type==='strangle'){
+    btAddLegRow({action:'SELL',instrument_type:'CE',strike:sk[Math.min(mi+1,sk.length-1)]});
+    btAddLegRow({action:'SELL',instrument_type:'PE',strike:sk[Math.max(mi-1,0)]});
+  } else if(type==='ic'){
+    btAddLegRow({action:'SELL',instrument_type:'CE',strike:sk[Math.min(mi+1,sk.length-1)]});
+    btAddLegRow({action:'BUY', instrument_type:'CE',strike:sk[Math.min(mi+2,sk.length-1)]});
+    btAddLegRow({action:'SELL',instrument_type:'PE',strike:sk[Math.max(mi-1,0)]});
+    btAddLegRow({action:'BUY', instrument_type:'PE',strike:sk[Math.max(mi-2,0)]});
+  } else if(type==='bcs'){
+    btAddLegRow({action:'BUY', instrument_type:'CE',strike:sk[mi]});
+    btAddLegRow({action:'SELL',instrument_type:'CE',strike:sk[Math.min(mi+1,sk.length-1)]});
+  } else if(type==='bps'){
+    btAddLegRow({action:'BUY', instrument_type:'PE',strike:sk[mi]});
+    btAddLegRow({action:'SELL',instrument_type:'PE',strike:sk[Math.max(mi-1,0)]});
+  }
+  updateLegCount();
+}
+
+/* ── Gather legs (called by runBacktest / saveStrategy) ── */
+function gatherLegs(){
+  var legs=[];
+  document.querySelectorAll('#btLegsBody tr').forEach(function(tr){
+    var bsBtn=tr.querySelector('[data-bs]');
+    var typeEl=tr.querySelector('[data-role="btType"]');
+    var strikeSel=tr.querySelector('[data-bt-strike]');
+    var qtyEl=tr.querySelector('[data-role="btQty"]');
+    var slEl=tr.querySelector('[data-role="btSL"]');
+    var tgtEl=tr.querySelector('[data-role="btTgt"]');
+    var action=bsBtn?bsBtn.dataset.bs:'BUY';
+    var otype=typeEl?typeEl.value:'CE';
+    var strikeVal=strikeSel?strikeSel.value:'';
+    var qty=parseInt((qtyEl||{}).value)||1;
+    var epEl=tr.querySelector('[data-role="btEntryPx"]');
+    var sl=parseFloat((slEl||{}).value)||0;
+    var tgt=parseFloat((tgtEl||{}).value)||0;
+    var entryPx=parseFloat((epEl||{}).value)||0;
+    var token=tr.dataset.btToken||'';
+    var sym=tr.dataset.btSym||'';
+    var lot=parseInt(tr.dataset.btLot)||btChainLotSize||1;
+    // try chain lookup if token missing
+    if(!token && strikeVal && btChainData[strikeVal] && btChainData[strikeVal][otype]){
+      var d=btChainData[strikeVal][otype]; token=d.token; sym=d.sym; lot=d.lot_size||1;
+    }
+    if(!token) return;
+    legs.push({instrument_token:token,tradingsymbol:sym,symbol:sym,action:action,qty:qty,lot_size:lot,sl:sl,target:tgt,entry_price:entryPx||undefined,strike:strikeVal?Number(strikeVal)||strikeVal:'',instrument_type:otype,expiry:btChainExpiry,name:btChainUnderlying});
+  });
+  return legs;
+}
+
+function newStrategy(){
+  document.getElementById('stratName').value='';
+  document.getElementById('btLegsBody').innerHTML='';
+  btChainData={}; btChainStrikeList=[]; btLegRowCount=0;
+  btChainUnderlying=''; btChainExpiry=''; btState.activeStratId=null;
+  document.getElementById('btChainName').value='';
+  document.getElementById('btChainExpiry').innerHTML='<option value="">— select —</option>';
+  document.getElementById('btChainStatus').textContent='Enter underlying → select expiry → Load chain';
+  document.getElementById('btChainStatus').className='bt-chain-status';
+  highlightSaved(null); updateLegCount();
+}
+
+function loadStrategy(id){
+  var strat=savedStrategies.find(function(s){return s.id===id;});
+  if(!strat){btLog('warn','Strategy not found.');return;}
+  document.getElementById('stratName').value=strat.name;
+  document.getElementById('btLegsBody').innerHTML='';
+  btLegRowCount=0; btState.activeStratId=id; highlightSaved(id);
+  // Restore chain context from first leg
+  var legs=strat.legs||[];
+  if(legs.length){
+    var fl=legs[0];
+    var nm=fl.name||fl.underlying||'';
+    if(nm&&nm!==btChainUnderlying){document.getElementById('btChainName').value=nm;btLoadExpiries(nm);}
+    btChainUnderlying=nm; btChainExpiry=fl.expiry||'';
+    if(fl.expiry){var exEl=document.getElementById('btChainExpiry');var eo=document.createElement('option');eo.value=fl.expiry;eo.textContent=fl.expiry;eo.selected=true;exEl.appendChild(eo);}
+  }
+  legs.forEach(function(leg){btAddLegRow(leg);});
+  var sel=document.getElementById('cfgStrategy');
+  for(var i=0;i<sel.options.length;i++){if(sel.options[i].value===id){sel.selectedIndex=i;break;}}
+  // switch to build tab
+  var buildTab=document.querySelector('.bt-ptab');
+  if(buildTab) btSwitchPTab('build',buildTab);
+  btLog('info','Loaded "'+strat.name+'" ('+legs.length+' legs). Click ↻ Load to refresh chain.');
+}
+
+/* ── Init ── */
+document.addEventListener('DOMContentLoaded',function(){
+  var fmt0=function(n){return String(n).padStart(2,'0');};
+  var today=new Date();
+  document.getElementById('cfgEndDate').value=today.getFullYear()+'-'+fmt0(today.getMonth()+1)+'-'+fmt0(today.getDate());
+  var s=new Date(today); s.setMonth(s.getMonth()-3);
+  document.getElementById('cfgStartDate').value=s.getFullYear()+'-'+fmt0(s.getMonth()+1)+'-'+fmt0(s.getDate());
+  document.getElementById('cfgStrategy').innerHTML='<option value="__current__">Current Legs</option>';
+  btLoadExchanges();
+  btWireNameInput();
+  loadSavedStrategies();
+  initChart();
+  btLoadIndexMappings();
+  btLog('info','Terminal ready.');
+});
+
+/* ── Log ── */
+function btLog(level,msg){
+  var now=new Date();
+  var ts=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0')+':'+String(now.getSeconds()).padStart(2,'0');
+  logEntries.push({ts:ts,level:level,msg:msg});
+  // Update dock collapsed msg
+  var dockMsg=document.getElementById('logDockMsg');
+  if(dockMsg) dockMsg.textContent=msg;
+  var dock=document.getElementById('logDock');
+  if(dock){
+    dock.style.borderTopColor=level==='error'?'var(--t-err)':level==='warn'?'var(--t-warn)':'var(--t-border)';
+  }
+  if(logExpanded) renderLogDockEntries();
+}
+
+function toggleLogDock(){
+  logExpanded=!logExpanded;
+  var dock=document.getElementById('logDock');
+  if(!dock) return;
+  if(logExpanded){
+    dock.classList.add('expanded');
+    dock.innerHTML='<div class="bt-logdock-row"><span class="bt-logdock-label" onclick="toggleLogDock()" style="cursor:pointer;">LOG</span><span style="flex:1;"></span><span class="bt-logdock-expand" onclick="toggleLogDock()">&#9660; Collapse</span></div><div class="bt-logdock-inner" id="logDockInner"></div>';
+    renderLogDockEntries();
+  } else {
+    dock.classList.remove('expanded');
+    dock.innerHTML='<span class="bt-logdock-label" onclick="toggleLogDock()">LOG</span><span class="bt-logdock-msg" id="logDockMsg">'+(logEntries.length?escHtml(logEntries[logEntries.length-1].msg):'Ready.')+'</span><span class="bt-logdock-expand" onclick="toggleLogDock()" title="Expand logs">&#9650;</span>';
+  }
+}
+
+function renderLogDockEntries(){
+  var inner=document.getElementById('logDockInner');
+  if(!inner) return;
+  inner.innerHTML=logEntries.slice(-100).reverse().map(function(e){
+    return '<div class="bt-logdock-entry"><span class="ts">'+escHtml(e.ts)+'</span><span class="lvl-'+e.level+'">'+escHtml(e.level.toUpperCase())+'</span><span>'+escHtml(e.msg)+'</span></div>';
+  }).join('');
+}
+
+/* ── Tab switching (trade log panes) ── */
+function switchTL(el, paneId){
+  document.querySelectorAll('.bt-tl-tab').forEach(function(t){ t.classList.remove('active'); });
+  document.querySelectorAll('.bt-tl-pane').forEach(function(p){ p.classList.remove('active'); });
+  el.classList.add('active');
+  var pane=document.getElementById('pane-'+paneId);
+  if(pane) pane.classList.add('active');
+  if(paneId==='summary'&&btState.results.length) renderSummary(btState.results);
+  if(paneId==='greeks'&&btState.results.length) renderGreeks(btState.results);
+}
+
+/* ── Save / Load ── */
+function saveStrategy(){
+  var name=document.getElementById('stratName').value.trim();
+  if(!name){btLog('warn','Enter a strategy name.');return;}
+  var legs=gatherLegs();
+  fetch('/api/bt/strategies',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name,legs:legs})})
+    .then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error('HTTP '+r.status+': '+t.slice(0,120));});return r.json();})
+    .then(function(resp){
+      if(resp.id){btLog('info','Saved "'+resp.name+'".');btState.activeStratId=resp.id;loadSavedStrategies();}
+      else btLog('error','Save failed: '+(resp.error||'unknown'));
+    }).catch(function(e){btLog('error','Save error: '+e);});
+}
+
+function loadSavedStrategies(){
+  fetch('/api/bt/strategies',{credentials:'same-origin'})
+    .then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error('HTTP '+r.status);});return r.json();})
+    .then(function(data){
+      savedStrategies=Array.isArray(data)?data:[];
+      renderSavedList();refreshStratSel();
+    }).catch(function(e){btLog('error','Load error: '+e);});
+}
+
+function renderSavedList(){
+  var c=document.getElementById('savedStratList');
+  if(!savedStrategies.length){c.innerHTML='<div style="padding:12px;text-align:center;font-size:.68rem;color:var(--t-text3);">No saved strategies.</div>';return;}
+  c.innerHTML=savedStrategies.map(function(s){
+    var active=btState.activeStratId===s.id;
+    return '<div class="bt-strat-row'+(active?' active':'')+'" id="sr-'+s.id+'">'
+      +'<div style="flex:1;min-width:0;" onclick="loadStrategy(\''+s.id+'\')" style="cursor:pointer;">'
+        +'<div class="bt-strat-name">'+escHtml(s.name)+'</div>'
+        +'<div class="bt-strat-meta">'+(s.legs?s.legs.length:0)+' legs · '+(s.created_at||'').slice(0,10)+'</div>'
+      +'</div>'
+      +'<div style="display:flex;gap:3px;flex-shrink:0;">'
+        +'<button class="bt-icon-btn run-sm" onclick="runStratById(\''+s.id+'\')" title="Run this strategy">&#9654;</button>'
+        +'<button class="bt-icon-btn" onclick="loadStrategy(\''+s.id+'\')" title="Load to editor">&#8593;</button>'
+        +'<button class="bt-icon-btn del-sm" onclick="deleteStrategy(\''+s.id+'\')" title="Delete">&#10005;</button>'
+      +'</div>'
+    +'</div>';
+  }).join('');
+}
+
+function highlightSaved(id){
+  document.querySelectorAll('.bt-strat-row').forEach(function(el){el.classList.remove('active');});
+  if(id){var el=document.getElementById('sr-'+id);if(el)el.classList.add('active');}
+}
+
+function refreshStratSel(){
+  var sel=document.getElementById('cfgStrategy');
+  sel.innerHTML='<option value="__current__">Current Legs</option>';
+  savedStrategies.forEach(function(s){
+    var o=document.createElement('option');o.value=s.id;o.textContent=s.name;
+    if(btState.activeStratId===s.id)o.selected=true;
+    sel.appendChild(o);
+  });
+}
+
+// loadStrategy is defined earlier (uses btLegsBody / Strike Builder)
+
+function deleteStrategy(id){
+  if(!confirm('Delete?')) return;
+  fetch('/api/bt/strategies/'+id,{method:'DELETE',credentials:'same-origin'})
+    .then(function(r){return r.json();})
+    .then(function(){btLog('info','Deleted.');if(btState.activeStratId===id)btState.activeStratId=null;loadSavedStrategies();})
+    .catch(function(e){btLog('error','Delete error: '+e);});
+}
+
+/* ── Run ── */
+function runStratById(id){
+  var sel=document.getElementById('cfgStrategy');
+  for(var i=0;i<sel.options.length;i++){if(sel.options[i].value===id){sel.selectedIndex=i;break;}}
+  runBacktest();
+}
+
+function runBacktest(){
+  var stratSel=document.getElementById('cfgStrategy').value;
+  var legs;
+  if(stratSel==='__current__'){
+    legs=gatherLegs();
+    if(!legs.some(function(l){return l.instrument_token;})){
+      btLog('error','No instrument resolved. Select exchange → segment → underlying → expiry → strike.');return;
+    }
+  } else {
+    var strat=savedStrategies.find(function(s){return s.id===stratSel;});
+    legs=strat?(strat.legs||[]):gatherLegs();
+  }
+  var sd=document.getElementById('cfgStartDate').value, ed=document.getElementById('cfgEndDate').value;
+  if(!sd||!ed){btLog('error','Set start and end date.');return;}
+
+  // Disable run button while prefetching
+  var btnRun=document.getElementById('btnRun');
+  btnRun.disabled=true;btnRun.textContent='Checking data…';
+  setDot('running','Checking data');
+  showDataStatus(legs.filter(function(l){return l.instrument_token;}), 'fetching');
+
+  // Step 1: prefetch missing OHLC data
+  fetch('/api/bt/prefetch',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({legs:legs,start_date:sd,end_date:ed})})
+  .then(function(r){return r.ok?r.json():r.text().then(function(t){throw new Error('HTTP '+r.status+': '+t.slice(0,100));});})
+  .then(function(pf){
+    var results=pf.results||[];
+    renderDataStatus(results);
+    var hasData=results.some(function(r){return r.status==='local'||r.status==='fetched';});
+    var errors=results.filter(function(r){return r.status==='error';});
+    results.forEach(function(r){
+      if(r.status==='local')  btLog('info','['+escHtml(r.symbol)+'] Local data: '+r.rows+' candles');
+      else if(r.status==='fetched') btLog('info','['+escHtml(r.symbol)+'] Fetched from Zerodha: '+r.rows+' candles');
+      else if(r.status==='error') btLog('error','['+escHtml(r.symbol)+'] Data error: '+escHtml(r.message||''));
+    });
+    if(!hasData){
+      btLog('error','No OHLC data available for any leg. Check Zerodha connection and instrument tokens.');
+      btnRun.disabled=false;btnRun.textContent='▶ Run';setDot('error','No data');return;
+    }
+    if(errors.length) btLog('warn',errors.length+' leg(s) could not fetch data — will be skipped.');
+
+    // Step 2: run backtest
+    btLog('info','Data ready. Starting backtest…');
+    var payload={
+      datasource:document.getElementById('cfgDataSource').value,
+      start_date:sd,end_date:ed,
+      entry_time:document.getElementById('cfgEntryTime').value||'09:15',
+      exit_time:document.getElementById('cfgExitTime').value||'15:15',
+      interval:parseInt(document.getElementById('cfgInterval').value)||1,
+      capital:parseFloat(document.getElementById('cfgCapital').value)||0,
+      legs:legs
+    };
+    if(stratSel!=='__current__')payload.strategy_id=stratSel;
+    return fetch('/api/bt/run',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+      .then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error('HTTP '+r.status+': '+t.slice(0,200));});return r.json();})
+      .then(function(resp){
+        btnRun.disabled=false;btnRun.innerHTML='&#9654; Run';
+        if(resp.backtest_id){
+          btLog('info','Backtest '+resp.backtest_id+' started.');
+          btState.bid=resp.backtest_id;btState.status='running';btState.results=[];btState.fetched=0;btState.elapsed=0;
+          resetResultsUI();setDot('running','Running');
+          btnRun.style.display='none';
+          document.getElementById('btnPause').style.display='';
+          document.getElementById('btnStop').style.display='';
+          startElapsed();startPolling();
+        } else {btLog('error','Run failed: '+(resp.error||JSON.stringify(resp)));setDot('error','Failed');}
+      });
+  }).catch(function(e){
+    btnRun.disabled=false;btnRun.innerHTML='&#9654; Run';
+    btLog('error','Prefetch error: '+e);setDot('error','Error');
+  });
+}
+
+function showDataStatus(legs, status){
+  var strip=document.getElementById('dataStatusStrip');
+  var chips=document.getElementById('dataStatusChips');
+  if(!strip||!chips) return;
+  strip.classList.remove('hidden');
+  chips.innerHTML=legs.map(function(l){
+    return '<span class="bt-ds-chip '+status+'">'+(l.tradingsymbol||l.symbol||l.instrument_token||'?')+'</span>';
+  }).join('');
+}
+
+function renderDataStatus(results){
+  var chips=document.getElementById('dataStatusChips');
+  var strip=document.getElementById('dataStatusStrip');
+  if(!chips||!strip) return;
+  if(!results.length){strip.classList.add('hidden');return;}
+  strip.classList.remove('hidden');
+  chips.innerHTML=results.map(function(r){
+    var cls=r.status==='local'?'local':r.status==='fetched'?'fetched':r.status==='error'?'error':'fetching';
+    var icon=r.status==='local'?'DB':r.status==='fetched'?'↓':r.status==='error'?'✗':'…';
+    return '<span class="bt-ds-chip '+cls+'" title="'+escHtml(r.message||'')+'">'+icon+' '+escHtml(r.symbol||String(r.token))+(r.rows?' ('+r.rows+')'+'':'')+'</span>';
+  }).join('');
+}
+
+function pauseResume(){
+  if(!btState.bid)return;
+  var btn=document.getElementById('btnPause');
+  if(btState.status==='running'){
+    fetch('/api/bt/'+btState.bid+'/pause',{method:'POST',credentials:'same-origin'});
+    btState.status='paused';btn.textContent='▶ Resume';setDot('warn','Paused');stopElapsed();btLog('warn','Paused.');
+  } else {
+    fetch('/api/bt/'+btState.bid+'/resume',{method:'POST',credentials:'same-origin'});
+    btState.status='running';btn.innerHTML='&#9646;&#9646; Pause';setDot('running','Running');startElapsed();btLog('info','Resumed.');
+  }
+}
+
+function stopBacktest(){
+  if(!btState.bid)return;
+  fetch('/api/bt/'+btState.bid+'/stop',{method:'POST',credentials:'same-origin'});
+  btState.status='stopped';stopPolling();stopElapsed();
+  document.getElementById('btnRun').style.display='';document.getElementById('btnPause').style.display='none';document.getElementById('btnStop').style.display='none';
+  setDot('','Stopped');btLog('warn','Stopped.');
+}
+
+/* ── Poll ── */
+function startPolling(){if(btState.pollTimer)clearInterval(btState.pollTimer);btState.pollTimer=setInterval(pollOnce,1500);}
+function stopPolling(){if(btState.pollTimer){clearInterval(btState.pollTimer);btState.pollTimer=null;}}
+
+function pollOnce(){
+  if(!btState.bid)return;
+  fetch('/api/bt/'+btState.bid+'/status',{credentials:'same-origin'})
+    .then(function(r){return r.json();}).then(function(st){
+      var status=st.status||btState.status;
+      var prog=st.progress||0,total=st.total_days||st.total||0;
+      document.getElementById('progBar').style.width=(total>0?Math.round(prog/total*100):0)+'%';
+      document.getElementById('progText').textContent=prog&&total?prog+'/'+total+'d':'';
+      if(status==='completed'||status==='error'){
+        stopPolling();stopElapsed();
+        btLog(status==='error'?'error':'info','Backtest '+status+(st.error?' — '+st.error:'.'));
+        document.getElementById('btnRun').style.display='';document.getElementById('btnPause').style.display='none';document.getElementById('btnStop').style.display='none';
+        setDot(status,status==='completed'?'Done':'Error');
+        if(status==='completed'&&btState.results.length){
+          updateMetrics(btState.results);
+          renderSummary(btState.results);
+          btLog('info','Complete — '+btState.results.length+' trading days.');
+        }
+      }
+      btState.status=status;
+    }).catch(function(){});
+
+  fetch('/api/bt/'+btState.bid+'/results?offset='+btState.fetched,{credentials:'same-origin'})
+    .then(function(r){return r.json();}).then(function(resp){
+      var rows=Array.isArray(resp)?resp:(resp.results||[]);
+      if(rows.length){
+        btState.fetched+=rows.length;btState.results=btState.results.concat(rows);
+        appendChart(rows);appendTrades(rows);
+        document.getElementById('badgeTrades').textContent=btState.results.length;
+      }
+    }).catch(function(){});
+
+  // Live candle stream
+  fetch('/api/bt/'+btState.bid+'/live',{credentials:'same-origin'})
+    .then(function(r){return r.json();}).then(function(resp){
+      var day=resp.day||'';
+      var candles=resp.candles||[];
+      if(day !== btState.liveDay){
+        // New day started — clear live table
+        btState.liveDay=day;
+        btState.liveFetched=0;
+        var lb=document.getElementById('liveBody');
+        if(lb) lb.innerHTML='';
+      }
+      var newCandles=candles.slice(btState.liveFetched);
+      if(newCandles.length){
+        btState.liveFetched=candles.length;
+        appendLiveRows(day, newCandles);
+      }
+    }).catch(function(){});
+}
+
+/* ── Elapsed ── */
+function startElapsed(){if(btState.elapsedTimer)clearInterval(btState.elapsedTimer);btState.elapsedTimer=setInterval(function(){btState.elapsed++;var m=String(Math.floor(btState.elapsed/60)).padStart(2,'0'),s=String(btState.elapsed%60).padStart(2,'0');document.getElementById('elapsed').textContent=m+':'+s;},1000);}
+function stopElapsed(){if(btState.elapsedTimer){clearInterval(btState.elapsedTimer);btState.elapsedTimer=null;}}
+
+function setDot(cls,text){
+  var dot=document.getElementById('statusDot');
+  dot.className='bt-status-dot '+(cls||'');
+  document.getElementById('statusText').textContent=text||'Idle';
+}
+
+/* ── Chart tabs ── */
+function switchChartTab(el,paneId){
+  document.querySelectorAll('.bt-chart-tab').forEach(function(t){t.classList.remove('active');});
+  document.querySelectorAll('.bt-chart-pane').forEach(function(p){p.classList.remove('active');});
+  el.classList.add('active');
+  var pane=document.getElementById('cpane-'+paneId);
+  if(pane) pane.classList.add('active');
+  // Trigger chart resize after display change
+  if(paneId==='strategy'&&btState.chart) btState.chart.resize();
+  if(paneId==='replay'){
+    if(btState.replayChart) btState.replayChart.resize();
+    if(btState.replayIdxChart) btState.replayIdxChart.resize();
+  }
+}
+
+/* ── Chart ── */
+function initChart(){
+  var ctx=document.getElementById('pnlChart').getContext('2d');
+  Chart.defaults.color='#495057';
+  btState.chart=new Chart(ctx,{
+    type:'bar',
+    data:{labels:[],datasets:[
+      {type:'bar',label:'Daily P&L',data:[],backgroundColor:[],yAxisID:'yL',order:2},
+      {type:'line',label:'Cumulative P&L',data:[],borderColor:'#0073e1',backgroundColor:'rgba(0,115,225,.08)',borderWidth:1.5,pointRadius:1.5,fill:true,yAxisID:'yR',order:1}
+    ]},
+    options:{responsive:true,maintainAspectRatio:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{legend:{labels:{font:{size:10},color:'#495057'}},tooltip:{backgroundColor:'#fff',borderColor:'#dee2e6',borderWidth:1,titleColor:'#212529',bodyColor:'#495057',callbacks:{label:function(ctx){return ctx.dataset.label+': '+fmt(ctx.parsed.y);}}}},
+      scales:{
+        x:{ticks:{font:{size:9},color:'#6c757d',maxRotation:45},grid:{color:'#f1f3f5'}},
+        yL:{type:'linear',position:'left',ticks:{font:{size:9},color:'#495057',callback:function(v){return fmt(v);}},grid:{color:'#f1f3f5'},title:{display:true,text:'Daily',color:'#6c757d',font:{size:9}}},
+        yR:{type:'linear',position:'right',ticks:{font:{size:9},color:'#0073e1',callback:function(v){return fmt(v);}},grid:{drawOnChartArea:false},title:{display:true,text:'Cumulative',color:'#0073e1',font:{size:9}}}
+      }
+    }
+  });
+  initReplayChart();
+}
+
+function initReplayChart(){
+  // ── TOP: Index price chart ──
+  var idxCanvas=document.getElementById('replayIdxCanvas');
+  if(idxCanvas){
+    btState.replayIdxChart=new Chart(idxCanvas.getContext('2d'),{
+      type:'line',
+      data:{labels:[],datasets:[
+        {label:'Index Price',data:[],borderColor:'#e67700',backgroundColor:'rgba(230,119,0,.10)',
+         borderWidth:2,pointRadius:2,fill:true,tension:0.25}
+      ]},
+      options:{responsive:true,maintainAspectRatio:false,
+        interaction:{mode:'index',intersect:false},
+        plugins:{
+          legend:{labels:{font:{size:10},color:'#495057'}},
+          tooltip:{backgroundColor:'#fff',borderColor:'#dee2e6',borderWidth:1,titleColor:'#212529',bodyColor:'#495057',
+            callbacks:{label:function(c){return 'Index: '+fmtP(c.parsed.y);}}}
+        },
+        scales:{
+          x:{ticks:{font:{size:8},color:'#6c757d',maxRotation:30},grid:{color:'#f1f3f5'}},
+          y:{ticks:{font:{size:9},color:'#e67700',callback:function(v){return fmtP(v);}},grid:{color:'#f1f3f5'}}
+        }
+      }
+    });
+  }
+  // ── BOTTOM: Combo price + P&L chart ──
+  var comboCanvas=document.getElementById('replayChartCanvas');
+  if(comboCanvas){
+    btState.replayChart=new Chart(comboCanvas.getContext('2d'),{
+      type:'line',
+      data:{labels:[],datasets:[
+        {label:'Combo Price',data:[],borderColor:'#2ca02c',backgroundColor:'rgba(44,160,44,.08)',
+         borderWidth:1.8,pointRadius:2,fill:false,yAxisID:'yCombo',tension:0.25},
+        {label:'Cumulative P&L',data:[],borderColor:'#0073e1',backgroundColor:'rgba(0,115,225,.10)',
+         borderWidth:1.8,pointRadius:2,fill:true,yAxisID:'yPnl',tension:0.25}
+      ]},
+      options:{responsive:true,maintainAspectRatio:false,
+        interaction:{mode:'index',intersect:false},
+        plugins:{
+          legend:{labels:{font:{size:10},color:'#495057'}},
+          tooltip:{backgroundColor:'#fff',borderColor:'#dee2e6',borderWidth:1,titleColor:'#212529',bodyColor:'#495057',
+            callbacks:{label:function(c){return c.dataset.label+': '+(c.datasetIndex===0?fmtP(c.parsed.y):fmt(c.parsed.y));}}}
+        },
+        scales:{
+          x:{ticks:{font:{size:8},color:'#6c757d',maxRotation:30},grid:{color:'#f1f3f5'}},
+          yCombo:{type:'linear',position:'left',ticks:{font:{size:9},color:'#2ca02c',callback:function(v){return fmtP(v);}},
+                  grid:{color:'#f1f3f5'},title:{display:true,text:'Combo ₹',color:'#2ca02c',font:{size:9}}},
+          yPnl:{type:'linear',position:'right',ticks:{font:{size:9},color:'#0073e1',callback:function(v){return fmt(v);}},
+                grid:{drawOnChartArea:false},title:{display:true,text:'P&L ₹',color:'#0073e1',font:{size:9}}}
+        }
+      }
+    });
+  }
+}
+
+function resetResultsUI(){
+  if(btState.chart){btState.chart.data.labels=[];btState.chart.data.datasets[0].data=[];btState.chart.data.datasets[0].backgroundColor=[];btState.chart.data.datasets[1].data=[];btState.chart.update('none');}
+  document.getElementById('chartEmpty').style.display='flex';
+  document.getElementById('tradesBody').innerHTML='<tr><td colspan="10" style="text-align:center;color:var(--t-text3);padding:16px;font-family:var(--t-mono);font-size:.7rem;">Running…</td></tr>';
+  document.getElementById('badgeTrades').textContent='0';
+  document.getElementById('liveBody').innerHTML='';
+  btState.liveDay=''; btState.liveFetched=0;
+  var dl=document.getElementById('liveDayLabel'); if(dl) dl.textContent='Running…';
+  var cl=document.getElementById('liveCountLabel'); if(cl) cl.textContent='';
+  ['mTotalPnl','mWinRate','mMaxDD','mSharpe','mBestDay','mWorstDay','mAvgDay','mTrades'].forEach(function(id){document.getElementById(id).textContent='—';document.getElementById(id).className='bt-metric-val';});
+}
+
+function appendLiveRows(day, candles){
+  var tbody=document.getElementById('liveBody');
+  if(!tbody) return;
+  if(tbody.querySelector('td[colspan]')) tbody.innerHTML='';
+  var dl=document.getElementById('liveDayLabel');
+  var cl=document.getElementById('liveCountLabel');
+  if(dl) dl.textContent=day||'';
+  candles.forEach(function(c){
+    var pnl=c.pnl||0;
+    var tr=document.createElement('tr');
+    tr.innerHTML=
+      '<td class="bt-mono" style="font-size:.65rem;">'+escHtml(c.time||'')+'</td>'+
+      '<td class="bt-mono" style="font-size:.65rem;">'+escHtml(c.symbol||'')+'</td>'+
+      '<td><span class="bt-badge '+(c.action==='BUY'?'buy':'sell')+'">'+escHtml(c.action||'')+'</span></td>'+
+      '<td class="bt-mono">'+fmtP(c.entry)+'</td>'+
+      '<td class="bt-mono" style="font-weight:600;">'+fmtP(c.current)+'</td>'+
+      '<td class="bt-mono" style="font-size:.63rem;color:var(--t-text3);">'+fmtP(c.high)+'</td>'+
+      '<td class="bt-mono" style="font-size:.63rem;color:var(--t-text3);">'+fmtP(c.low)+'</td>'+
+      '<td class="'+(pnl>=0?'bt-pnl-pos':'bt-pnl-neg')+'">'+fmt(pnl)+'</td>';
+    tbody.appendChild(tr);
+  });
+  if(cl) cl.textContent=tbody.querySelectorAll('tr').length+' rows';
+  // auto-scroll to bottom
+  var pane=document.getElementById('pane-live');
+  if(pane) pane.scrollTop=pane.scrollHeight;
+}
+
+function appendChart(rows){
+  if(!btState.chart)return;
+  rows.forEach(function(row){
+    var pnl=row.total_pnl||0,cum=row.cumulative_pnl||0;
+    btState.chart.data.labels.push(row.date||'');
+    btState.chart.data.datasets[0].data.push(pnl);
+    btState.chart.data.datasets[0].backgroundColor.push(pnl>=0?'rgba(25,135,84,.65)':'rgba(220,53,69,.65)');
+    btState.chart.data.datasets[1].data.push(cum);
+  });
+  btState.chart.update();
+  document.getElementById('chartEmpty').style.display='none';
+}
+
+function appendTrades(newRows){
+  var tbody=document.getElementById('tradesBody');
+  if(tbody.querySelector('td[colspan]'))tbody.innerHTML='';
+  newRows.forEach(function(dayRow){
+    var dayPnl=dayRow.total_pnl||0,cum=dayRow.cumulative_pnl||0;
+    var legs=dayRow.legs||[];
+    legs.forEach(function(leg,li){
+      var pnl=leg.pnl||0;
+      var tr=document.createElement('tr');
+      tr.innerHTML=(li===0?'<td class="bt-mono" rowspan="'+legs.length+'" style="vertical-align:middle;font-weight:600;">'+escHtml(dayRow.date||'')+'</td>':'')
+        +'<td class="bt-mono" style="font-size:.68rem;">'+escHtml(leg.symbol||'')+'</td>'
+        +'<td><span class="bt-badge '+(leg.action==='BUY'?'buy':'sell')+'">'+escHtml(leg.action||'')+'</span></td>'
+        +'<td class="bt-mono">'+fmtP(leg.entry_price)+'</td>'
+        +'<td class="bt-mono">'+fmtP(leg.exit_price)+'</td>'
+        +'<td class="bt-mono">'+escHtml(String(leg.quantity||1))+'</td>'
+        +'<td class="'+(pnl>=0?'bt-pnl-pos':'bt-pnl-neg')+'">'+fmt(pnl)+'</td>'
+        +'<td>'+exitBadge(leg.exit_reason)+'</td>'
+        +(li===0?'<td class="'+(dayPnl>=0?'bt-pnl-pos':'bt-pnl-neg')+'" rowspan="'+legs.length+'" style="vertical-align:middle;">'+fmt(dayPnl)+'</td>':'')
+        +(li===0?'<td class="'+(cum>=0?'bt-pnl-pos':'bt-pnl-neg')+'" rowspan="'+legs.length+'" style="vertical-align:middle;">'+fmt(cum)+'</td>':'');
+      tbody.appendChild(tr);
+    });
+    if(!legs.length){var tr=document.createElement('tr');tr.innerHTML='<td class="bt-mono">'+escHtml(dayRow.date||'')+'</td><td colspan="9" style="color:var(--t-text3);">No leg data</td>';tbody.appendChild(tr);}
+  });
+  // autoscroll to bottom
+  var pane=document.getElementById('pane-trades');
+  if(pane)pane.scrollTop=pane.scrollHeight;
+}
+
+function exitBadge(r){
+  if(!r)return '<span class="bt-badge eod">EOD</span>';
+  var t=String(r).toUpperCase();
+  if(t==='SL')return '<span class="bt-badge sl">SL</span>';
+  if(t==='TGT'||t==='TARGET')return '<span class="bt-badge tgt">TGT</span>';
+  if(t==='TIME')return '<span class="bt-badge time">TIME</span>';
+  return '<span class="bt-badge eod">'+escHtml(t)+'</span>';
+}
+
+/* ── Metrics ── */
+function updateMetrics(results){
+  var s=computeSummary(results);
+  function setM(id,val,pos){
+    var el=document.getElementById(id);
+    el.textContent=val;
+    el.className='bt-metric-val'+(pos===true?' pos':pos===false?' neg':'');
+  }
+  setM('mTotalPnl',fmt(s.totalPnl),s.totalPnl>=0);
+  setM('mWinRate',s.winRate.toFixed(1)+'%',s.winRate>=50);
+  setM('mMaxDD',fmt(-s.maxDrawdown),false);
+  setM('mSharpe',s.sharpe.toFixed(2),s.sharpe>=0);
+  setM('mBestDay',fmt(s.bestDay),true);
+  setM('mWorstDay',fmt(s.worstDay),false);
+  setM('mAvgDay',fmt(s.avgDaily),s.avgDaily>=0);
+  setM('mTrades',s.totalTrades,null);
+}
+
+function renderSummary(results){
+  var s=computeSummary(results);
+  function set(id,v,col){var el=document.getElementById(id);if(el){el.textContent=v;if(col)el.style.color=col;}}
+  set('ssTotalPnl',fmt(s.totalPnl),s.totalPnl>=0?'var(--t-ok)':'var(--t-err)');
+  set('ssWinDays',s.winDays);set('ssLossDays',s.lossDays);
+  set('ssWinRate',s.winRate.toFixed(1)+'%',s.winRate>=50?'var(--t-ok)':'var(--t-err)');
+  set('ssMaxDD',fmt(-s.maxDrawdown),'var(--t-err)');
+  set('ssSharpe',s.sharpe.toFixed(2),s.sharpe>=1?'var(--t-ok)':s.sharpe<0?'var(--t-err)':null);
+  set('ssBestDay',fmt(s.bestDay),'var(--t-ok)');set('ssWorstDay',fmt(s.worstDay),'var(--t-err)');
+  set('ssAvgDay',fmt(s.avgDaily),s.avgDaily>=0?'var(--t-ok)':'var(--t-err)');
+  set('ssWinStreak',s.maxWinStreak);set('ssLossStreak',s.maxLossStreak);
+  set('ssTotalTrades',s.totalTrades);
+}
+
+function computeSummary(results){
+  var totalPnl=0,winDays=0,lossDays=0,totalTrades=0,bestDay=-Infinity,worstDay=Infinity;
+  var daily=[],cumPeak=0,maxDD=0,curStreak=0,curDir=0,maxWin=0,maxLoss=0;
+  results.forEach(function(row){
+    var pnl=row.total_pnl||0,cum=row.cumulative_pnl||0;
+    totalPnl=cum;daily.push(pnl);
+    totalTrades+=(row.legs||[]).length;
+    if(pnl>0)winDays++;if(pnl<0)lossDays++;
+    if(pnl>bestDay)bestDay=pnl;if(pnl<worstDay)worstDay=pnl;
+    if(cum>cumPeak)cumPeak=cum;var dd=cumPeak-cum;if(dd>maxDD)maxDD=dd;
+    var dir=pnl>0?1:pnl<0?-1:0;
+    if(dir===curDir)curStreak++;else{curStreak=1;curDir=dir;}
+    if(dir===1&&curStreak>maxWin)maxWin=curStreak;
+    if(dir===-1&&curStreak>maxLoss)maxLoss=curStreak;
+  });
+  var n=daily.length,avg=n?daily.reduce(function(a,b){return a+b;},0)/n:0;
+  var variance=n?daily.reduce(function(a,b){return a+Math.pow(b-avg,2);},0)/n:0;
+  var sharpe=variance>0?(avg/Math.sqrt(variance))*Math.sqrt(252):0;
+  return{totalPnl:totalPnl,winDays:winDays,lossDays:lossDays,totalTrades:totalTrades,
+    winRate:n?winDays/n*100:0,maxDrawdown:maxDD,sharpe:sharpe,
+    bestDay:bestDay===-Infinity?0:bestDay,worstDay:worstDay===Infinity?0:worstDay,
+    avgDaily:avg,maxWinStreak:maxWin,maxLossStreak:maxLoss};
+}
+
+function renderGreeks(results){
+  var html='';
+  results.forEach(function(row){
+    (row.legs||[]).forEach(function(leg){
+      var g=leg.greeks;if(!g||!g.delta)return;
+      html+='<tr><td class="bt-mono">'+escHtml(row.date||'')+'</td>'
+        +'<td class="bt-mono" style="font-size:.68rem;">'+escHtml(leg.symbol||'')+'</td>'
+        +'<td style="color:'+(g.delta>=0?'var(--t-accent)':'var(--t-err)')+';font-weight:700;">'+fmtG(g.delta)+'</td>'
+        +'<td>'+fmtG(g.gamma)+'</td><td>'+fmtG(g.theta)+'</td><td>'+fmtG(g.vega)+'</td><td>'+fmtG(g.iv)+'%</td></tr>';
+    });
+  });
+  document.getElementById('greeksBody').innerHTML=html||'<tr><td colspan="7" style="text-align:center;color:var(--t-text3);padding:16px;font-family:var(--t-mono);font-size:.7rem;">No greek data</td></tr>';
+}
+
+/* ── CSV Export ── */
+function exportCSV(){
+  if(!btState.results.length){btLog('warn','No results to export.');return;}
+  var rows=[['Date','Symbol','Action','Entry','Exit','Qty','Leg P&L','Exit Reason','Day P&L','Cumulative P&L']];
+  btState.results.forEach(function(dayRow){
+    (dayRow.legs||[]).forEach(function(leg){
+      rows.push([dayRow.date||'',leg.symbol||'',leg.action||'',leg.entry_price||0,leg.exit_price||0,leg.quantity||1,leg.pnl||0,leg.exit_reason||'EOD',dayRow.total_pnl||0,dayRow.cumulative_pnl||0]);
+    });
+  });
+  var csv=rows.map(function(r){return r.map(function(c){return'"'+String(c).replace(/"/g,'""')+'"';}).join(',');}).join('\n');
+  var a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='bt_'+new Date().toISOString().slice(0,10)+'.csv';a.click();
+  btLog('info','CSV exported.');
+}
+
+/* ── Helpers ── */
+function fmt(v){if(v===null||v===undefined)return '—';var n=Number(v);if(isNaN(n))return '—';return(n>=0?'+':'')+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtP(v){if(v===null||v===undefined)return '—';var n=Number(v);if(isNaN(n))return '—';return n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmtG(v){if(v===null||v===undefined)return '—';var n=Number(v);if(isNaN(n))return '—';return n.toFixed(4);}
+function escHtml(str){return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+
+/* ══════════════════ REPLAY / MASTER TIME ══════════════════ */
+var btReplay={active:false,timer:null,date:'',time:'',step:5,speed:5,entryPrices:{},indexToken:null,cumPnl:0,entryComboPrice:0};
+
+function btShowPrices(){
+  var date=document.getElementById('tlDate').value;
+  var time=document.getElementById('tlTime').value;
+  if(!date||!time){btLog('warn','Set date and time in the Replay bar first.');return;}
+  var trs=document.querySelectorAll('#btLegsBody tr');
+  var tokens=[];
+  trs.forEach(function(tr){var t=tr.dataset.btToken;if(t)tokens.push(t);});
+  if(!tokens.length){btLog('warn','Load chain and add legs first.');return;}
+  var url='/api/bt/prices?date='+encodeURIComponent(date)+'&time='+encodeURIComponent(time);
+  tokens.forEach(function(t){url+='&token='+t;});
+  btLog('info','Fetching prices @ '+date+' '+time+'…');
+  fetch(url,{credentials:'same-origin'})
+    .then(function(r){return r.json();})
+    .then(function(prices){
+      trs.forEach(function(tr){
+        var tok=tr.dataset.btToken; if(!tok||!prices[tok]) return;
+        var px=prices[tok].close||0;
+        var pxEl=tr.querySelector('[data-role="btPxT"]');
+        if(pxEl) pxEl.textContent=fmtP(px);
+        tr.dataset.btPxT=String(px);
+      });
+      document.getElementById('tlCurrent').textContent=time;
+      btLog('info','Prices loaded for '+tokens.length+' legs @ '+date+' '+time+'.');
+    }).catch(function(e){btLog('error','Price fetch error: '+e);});
+}
+
+function btUseAsEntry(){
+  document.querySelectorAll('#btLegsBody tr').forEach(function(tr){
+    var px=tr.dataset.btPxT;
+    if(!px||parseFloat(px)<=0) return;
+    var epEl=tr.querySelector('[data-role="btEntryPx"]');
+    if(epEl) epEl.value=parseFloat(px).toFixed(2);
+  });
+  btLog('info','Entry prices set from Px@T column.');
+}
+
+function btPlayStart(){
+  var date=document.getElementById('tlDate').value;
+  var time=document.getElementById('tlTime').value;
+  if(!date||!time){btLog('warn','Set date and time first.');return;}
+  btReplay.date=date; btReplay.time=time;
+  btReplay.step=parseInt(document.getElementById('tlStep').value)||5;
+  btReplay.speed=parseInt(document.getElementById('tlSpeed').value)||5;
+  btReplay.active=true; btReplay.cumPnl=0; btReplay.entryComboPrice=0;
+  // Reset replay charts
+  if(btState.replayChart){
+    btState.replayChart.data.labels=[];
+    btState.replayChart.data.datasets[0].data=[];
+    btState.replayChart.data.datasets[1].data=[];
+    btState.replayChart.update('none');
+    document.getElementById('replayChartEmpty').style.display='flex';
+  }
+  if(btState.replayIdxChart){
+    btState.replayIdxChart.data.labels=[];
+    btState.replayIdxChart.data.datasets[0].data=[];
+    btState.replayIdxChart.update('none');
+    document.getElementById('replayIdxEmpty').style.display='flex';
+  }
+  // Auto-switch to Replay Chart tab
+  var rTab=document.querySelector('.bt-chart-tab[data-ct="replay"]');
+  if(rTab) switchChartTab(rTab,'replay');
+  // Collect per-leg entry prices and meta
+  btReplay.entryPrices={};
+  document.querySelectorAll('#btLegsBody tr').forEach(function(tr){
+    var tok=tr.dataset.btToken; if(!tok) return;
+    var epEl=tr.querySelector('[data-role="btEntryPx"]');
+    var ep=parseFloat(epEl?epEl.value:'')||0;
+    // If no entry price, use Px@T as entry
+    if(!ep && tr.dataset.btPxT) ep=parseFloat(tr.dataset.btPxT)||0;
+    var bsBtn=tr.querySelector('[data-bs]');
+    var qtyEl=tr.querySelector('[data-role="btQty"]');
+    btReplay.entryPrices[tok]={
+      ep:ep, action:bsBtn?bsBtn.dataset.bs:'BUY',
+      qty:(parseInt((qtyEl||{}).value)||1)*(parseInt(tr.dataset.btLot)||btChainLotSize||1),
+      sym:tr.dataset.btSym||tok
+    };
+  });
+  // Compute entry combo price (net unit premium: BUY positive, SELL negative)
+  btReplay.entryComboPrice=0;
+  Object.values(btReplay.entryPrices).forEach(function(info){
+    btReplay.entryComboPrice+=(info.action==='BUY'?1:-1)*info.ep;
+  });
+  document.getElementById('btnPlay').style.display='none';
+  document.getElementById('btnPlayStop').style.display='';
+  // Switch to Live tab
+  var lt=document.querySelector('[data-tl="live"]'); if(lt) switchTL(lt,'live');
+  // Clear live table for replay
+  var lb=document.getElementById('liveBody'); if(lb) lb.innerHTML='';
+  btState.liveDay=''; btState.liveFetched=0;
+  var dl=document.getElementById('liveDayLabel'); if(dl) dl.textContent=date+' (Replay)';
+  btLog('info','Replay started: '+date+' from '+time+' step='+btReplay.step+'min every '+btReplay.speed+'s');
+  btPlayStep();
+}
+
+function btPlayStop(){
+  btReplay.active=false;
+  if(btReplay.timer){clearTimeout(btReplay.timer);btReplay.timer=null;}
+  document.getElementById('btnPlay').style.display='';
+  document.getElementById('btnPlayStop').style.display='none';
+  btLog('info','Replay stopped @ '+btReplay.time+'.');
+}
+
+function btPlayStep(){
+  if(!btReplay.active) return;
+  var date=btReplay.date, time=btReplay.time;
+  var tokens=Object.keys(btReplay.entryPrices);
+  if(!tokens.length){btPlayStop();return;}
+  var url='/api/bt/prices?date='+encodeURIComponent(date)+'&time='+encodeURIComponent(time);
+  tokens.forEach(function(t){url+='&token='+t;});
+  if(btReplay.indexToken) url+='&token='+btReplay.indexToken;
+  fetch(url,{credentials:'same-origin'})
+    .then(function(r){return r.json();})
+    .then(function(prices){
+      // Update Px@T column
+      document.querySelectorAll('#btLegsBody tr').forEach(function(tr){
+        var tok=tr.dataset.btToken; if(!tok||!prices[tok]) return;
+        var pxEl=tr.querySelector('[data-role="btPxT"]');
+        if(pxEl) pxEl.textContent=fmtP(prices[tok].close||0);
+        tr.dataset.btPxT=String(prices[tok].close||0);
+      });
+      // Compute total P&L and build replay rows
+      var totalPnl=0; var rows=[];
+      tokens.forEach(function(tok){
+        var info=btReplay.entryPrices[tok]; if(!info) return;
+        var p=prices[tok]; if(!p) return;
+        var cur=p.close||0; var ep=info.ep;
+        if(ep<=0) return;
+        var pnl=info.action==='BUY'?(cur-ep)*info.qty:(ep-cur)*info.qty;
+        totalPnl+=pnl;
+        rows.push({sym:info.sym,action:info.action,ep:ep,cur:cur,h:p.high||0,l:p.low||0,pnl:pnl});
+      });
+      // Update toolbar P&L display
+      var tlp=document.getElementById('tlPnlTotal');
+      if(tlp){
+        tlp.textContent='P&L: '+fmt(totalPnl);
+        tlp.className='bt-tl-total '+(totalPnl>=0?'pos':'neg');
+      }
+      document.getElementById('tlCurrent').textContent=time;
+      // Append to Live table
+      var lb=document.getElementById('liveBody');
+      if(lb){
+        if(lb.querySelector('td[colspan]')) lb.innerHTML='';
+        rows.forEach(function(rw){
+          var tr=document.createElement('tr');
+          tr.innerHTML=
+            '<td class="bt-mono" style="font-size:.65rem;">'+escHtml(time)+'</td>'+
+            '<td class="bt-mono" style="font-size:.65rem;">'+escHtml(rw.sym)+'</td>'+
+            '<td><span class="bt-badge '+(rw.action==='BUY'?'buy':'sell')+'">'+rw.action+'</span></td>'+
+            '<td class="bt-mono">'+fmtP(rw.ep)+'</td>'+
+            '<td class="bt-mono" style="font-weight:600;">'+fmtP(rw.cur)+'</td>'+
+            '<td class="bt-mono" style="font-size:.63rem;color:var(--t-ok);">'+fmtP(rw.h)+'</td>'+
+            '<td class="bt-mono" style="font-size:.63rem;color:var(--t-err);">'+fmtP(rw.l)+'</td>'+
+            '<td class="'+(rw.pnl>=0?'bt-pnl-pos':'bt-pnl-neg')+'">'+fmt(rw.pnl)+'</td>';
+          lb.appendChild(tr);
+        });
+        // Add totals row if multiple legs
+        if(rows.length>1){
+          var tot=document.createElement('tr');
+          tot.style.cssText='background:var(--t-s2);border-top:1px solid var(--t-border);';
+          tot.innerHTML=
+            '<td class="bt-mono" style="font-size:.65rem;color:var(--t-text3);">'+escHtml(time)+'</td>'+
+            '<td colspan="6" style="text-align:right;font-size:.65rem;font-weight:700;color:var(--t-text3);">TOTAL</td>'+
+            '<td class="'+(totalPnl>=0?'bt-pnl-pos':'bt-pnl-neg')+'" style="font-weight:800;">'+fmt(totalPnl)+'</td>';
+          lb.appendChild(tot);
+        }
+        var pane=document.getElementById('pane-live');
+        if(pane) pane.scrollTop=pane.scrollHeight;
+        var cl=document.getElementById('liveCountLabel');
+        if(cl) cl.textContent=lb.querySelectorAll('tr').length+' rows';
+        var dl=document.getElementById('liveDayLabel');
+        if(dl) dl.textContent=date+' '+time;
+      }
+      // Push to replay charts
+      if(rows.length){
+        btReplay.cumPnl=Math.round((btReplay.cumPnl+totalPnl)*100)/100;
+        var idxTok=String(btReplay.indexToken||'');
+        var idxPrice=(idxTok&&prices[idxTok])?prices[idxTok].close:null;
+        // Compute current combo price (net unit premium)
+        var comboPrice=0;
+        tokens.forEach(function(tok){
+          var info=btReplay.entryPrices[tok]; var p=prices[tok]; if(!info||!p) return;
+          comboPrice+=(info.action==='BUY'?1:-1)*(p.close||0);
+        });
+        // Index chart (top)
+        if(btState.replayIdxChart && idxPrice!==null){
+          btState.replayIdxChart.data.labels.push(time);
+          btState.replayIdxChart.data.datasets[0].data.push(idxPrice);
+          btState.replayIdxChart.update();
+          document.getElementById('replayIdxEmpty').style.display='none';
+        }
+        // Combo + P&L chart (bottom)
+        if(btState.replayChart){
+          btState.replayChart.data.labels.push(time);
+          btState.replayChart.data.datasets[0].data.push(Math.round(comboPrice*100)/100);
+          btState.replayChart.data.datasets[1].data.push(btReplay.cumPnl);
+          btState.replayChart.update();
+          document.getElementById('replayChartEmpty').style.display='none';
+        }
+      }
+      // Advance time and schedule next
+      if(btReplay.active){
+        if(time>='15:30'){btPlayStop();return;}
+        btReplay.time=btAdvTime(time,btReplay.step);
+        btReplay.timer=setTimeout(btPlayStep,btReplay.speed*1000);
+      }
+    }).catch(function(e){btLog('error','Replay step error: '+e);btPlayStop();});
+}
+
+function btAdvTime(t,mins){
+  var p=t.split(':'),h=parseInt(p[0])||9,m=parseInt(p[1])||15;
+  m+=mins; while(m>=60){m-=60;h++;} return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+}
+
+/* ══════════════════ INDEX MAP SETTINGS ══════════════════ */
+var btIndexMappings={};       // { "SENSEX": {token:265, exchange:"BSE", tradingsymbol:"SENSEX"}, ... }
+var btIdxAllInstruments=[];   // [{instrument_token, tradingsymbol, name, exchange}, ...]
+
+function btLoadIndexMappings(){
+  fetch('/api/bt/settings/index_map',{credentials:'same-origin'})
+    .then(function(r){return r.json();}).then(function(data){
+      btIndexMappings=data||{};
+      btLog('info','Index mappings loaded: '+Object.keys(btIndexMappings).length+' entries.');
+    }).catch(function(){});
+}
+
+function btFetchAllIndexInstruments(cb){
+  if(btIdxAllInstruments.length){if(cb)cb(btIdxAllInstruments);return;}
+  fetch('/api/bt/chain/index_names',{credentials:'same-origin'})
+    .then(function(r){return r.json();}).then(function(rows){
+      btIdxAllInstruments=rows||[];
+      if(cb)cb(btIdxAllInstruments);
+    }).catch(function(){if(cb)cb([]);});
+}
+
+/* Updated btFetchIndexToken: auto-resolve first, fallback to saved mappings */
+function btFetchIndexToken(name, exchange){
+  btReplay.indexToken=null;
+  if(!name) return;
+  var url='/api/bt/chain/index_token?name='+encodeURIComponent(name);
+  if(exchange) url+='&exchange='+encodeURIComponent(exchange);
+  fetch(url,{credentials:'same-origin'})
+    .then(function(r){return r.json();}).then(function(resp){
+      if(resp.token){
+        btReplay.indexToken=resp.token;
+        btLog('info','Index auto-resolved: '+name+' → '+resp.tradingsymbol+' (token '+resp.token+')');
+      } else {
+        // Fallback: user-configured mapping
+        var mapped=btIndexMappings[name];
+        if(mapped&&mapped.token){
+          btReplay.indexToken=mapped.token;
+          btLog('info','Index from mapping: '+name+' → '+mapped.tradingsymbol+' (token '+mapped.token+')');
+        } else {
+          btLog('warn','No index mapping for "'+name+'" — index line will be skipped on replay chart.');
+        }
+      }
+    }).catch(function(e){btLog('error','Index token fetch error: '+e);});
+}
+
+/* ── Modal open/close ── */
+function openIdxMapModal(){
+  btFetchAllIndexInstruments(function(){
+    renderIdxMapTable();
+    document.getElementById('idxMapOverlay').classList.add('open');
+  });
+}
+function closeIdxMapModal(){
+  document.getElementById('idxMapOverlay').classList.remove('open');
+}
+
+// Default example mappings seeded from known INDICES instruments
+var _idxMapDefaults=[
+  {optName:'SENSEX',  token:265,    tradingsymbol:'SENSEX',   exchange:'BSE'},
+  {optName:'NIFTY',   token:256265, tradingsymbol:'NIFTY 50', exchange:'NSE'},
+  {optName:'BANKNIFTY',token:260105,tradingsymbol:'NIFTY BANK',exchange:'NSE'},
+  {optName:'FINNIFTY', token:257801,tradingsymbol:'NIFTY FIN SERVICE',exchange:'NSE'},
+];
+
+function renderIdxMapTable(){
+  var tbody=document.getElementById('idxMapBody');
+  tbody.innerHTML='';
+  var entries=Object.entries(btIndexMappings);
+  if(entries.length){
+    entries.forEach(function(kv){ idxMapAppendRow(kv[0], kv[1]); });
+    return;
+  }
+  // No saved mappings — show pre-filled examples so user understands the format
+  // Filter to only show defaults whose index token exists in our instruments list
+  var available=new Set(btIdxAllInstruments.map(function(r){return r.instrument_token;}));
+  var toShow=_idxMapDefaults.filter(function(d){return available.has(d.token);});
+  if(!toShow.length) toShow=_idxMapDefaults; // show all if list not loaded yet
+  toShow.forEach(function(d){
+    idxMapAppendRow(d.optName,{token:d.token,tradingsymbol:d.tradingsymbol,exchange:d.exchange});
+  });
+  // Mark rows as examples so user knows to review/save
+  var note=document.createElement('tr');
+  note.innerHTML='<td colspan="5" style="padding:6px 8px;font-size:.63rem;color:#856404;background:#fff3cd;border-radius:4px;">'+
+    '&#9432; These are example mappings — review, edit if needed, then click <strong>Save</strong> to activate them.</td>';
+  tbody.insertBefore(note, tbody.firstChild);
+}
+
+function idxMapAddRow(optName, mapping){
+  // Remove the empty-state row if present
+  var tbody=document.getElementById('idxMapBody');
+  if(tbody.querySelector('td[colspan]')) tbody.innerHTML='';
+  idxMapAppendRow(optName||'', mapping||null);
+}
+
+function idxMapAppendRow(optName, mapping){
+  var tbody=document.getElementById('idxMapBody');
+  var tr=document.createElement('tr');
+
+  // Build exchange options
+  var exchanges=[...new Set(btIdxAllInstruments.map(function(r){return r.exchange;}))].sort();
+  var exOpts='<option value="">All</option>'+exchanges.map(function(ex){
+    return '<option value="'+escHtml(ex)+'"'+(mapping&&mapping.exchange===ex?' selected':'')+'>'+escHtml(ex)+'</option>';
+  }).join('');
+
+  // Build instrument options for this exchange
+  var selEx=mapping?mapping.exchange:'';
+  var filtered=selEx?btIdxAllInstruments.filter(function(r){return r.exchange===selEx;}):btIdxAllInstruments;
+  var instrOpts='<option value="">— select —</option>'+filtered.map(function(r){
+    var sel=(mapping&&mapping.token===r.instrument_token)?' selected':'';
+    return '<option value="'+r.instrument_token+'" data-sym="'+escHtml(r.tradingsymbol)+'" data-exch="'+escHtml(r.exchange)+'"'+sel+'>'+escHtml(r.tradingsymbol)+'</option>';
+  }).join('');
+
+  var tokVal=mapping&&mapping.token?mapping.token:'';
+  tr.innerHTML=
+    '<td><input class="idxmap-inp" placeholder="e.g. SENSEX" value="'+escHtml(optName)+'" data-role="idxOptName"></td>'+
+    '<td><select class="idxmap-sel" data-role="idxExchange" onchange="idxMapExchangeChanged(this)">'+exOpts+'</select></td>'+
+    '<td><select class="idxmap-sel" data-role="idxInstr">'+instrOpts+'</select></td>'+
+    '<td><input class="idxmap-inp idxmap-tok" type="number" placeholder="token" value="'+escHtml(String(tokVal))+'" data-role="idxTokInput" title="Token auto-filled from dropdown — or type manually"></td>'+
+    '<td><button class="idxmap-del" onclick="this.closest(\'tr\').remove();idxMapCheckEmpty();" title="Remove">&#10005;</button></td>';
+
+  // Dropdown → auto-fill token input; token input does NOT override dropdown sym/exch for saving
+  tr.querySelector('[data-role="idxInstr"]').addEventListener('change', function(){
+    var opt=this.options[this.selectedIndex];
+    tr.querySelector('[data-role="idxTokInput"]').value=this.value||'';
+  });
+
+  tbody.appendChild(tr);
+}
+
+function idxMapExchangeChanged(sel){
+  var tr=sel.closest('tr');
+  var ex=sel.value;
+  var filtered=ex?btIdxAllInstruments.filter(function(r){return r.exchange===ex;}):btIdxAllInstruments;
+  var instrSel=tr.querySelector('[data-role="idxInstr"]');
+  instrSel.innerHTML='<option value="">— select —</option>'+filtered.map(function(r){
+    return '<option value="'+r.instrument_token+'" data-sym="'+escHtml(r.tradingsymbol)+'" data-exch="'+escHtml(r.exchange)+'">'+escHtml(r.tradingsymbol)+'</option>';
+  }).join('');
+  tr.querySelector('[data-role="idxTokInput"]').value='';
+}
+
+function idxMapCheckEmpty(){
+  var tbody=document.getElementById('idxMapBody');
+  if(!tbody.querySelectorAll('tr').length)
+    tbody.innerHTML='<tr><td colspan="5" style="text-align:center;color:#6c757d;padding:16px;font-size:.7rem;">No mappings yet. Click "+ Add Mapping" to create one.</td></tr>';
+}
+
+function idxMapSave(){
+  var newMap={};
+  document.querySelectorAll('#idxMapBody tr').forEach(function(tr){
+    var nameEl=tr.querySelector('[data-role="idxOptName"]');
+    var tokEl=tr.querySelector('[data-role="idxTokInput"]');
+    var instrEl=tr.querySelector('[data-role="idxInstr"]');
+    var exEl=tr.querySelector('[data-role="idxExchange"]');
+    if(!nameEl||!tokEl) return;
+    var optName=(nameEl.value||'').trim();
+    // Token: prefer the editable input (user may have typed manually), fallback to dropdown
+    var tok=parseInt(tokEl.value)||parseInt((instrEl||{}).value)||0;
+    if(!optName||!tok) return;
+    var opt=instrEl?(instrEl.options[instrEl.selectedIndex]):null;
+    // tradingsymbol: from dropdown if matched, else look up in instruments list, else blank
+    var sym=opt&&opt.dataset.sym?opt.dataset.sym:'';
+    if(!sym){var found=btIdxAllInstruments.find(function(r){return r.instrument_token===tok;});if(found)sym=found.tradingsymbol;}
+    var exch=opt&&opt.dataset.exch?opt.dataset.exch:(exEl?exEl.value:'');
+    if(!exch){var found2=btIdxAllInstruments.find(function(r){return r.instrument_token===tok;});if(found2)exch=found2.exchange;}
+    newMap[optName]={token:tok, tradingsymbol:sym, exchange:exch};
+  });
+  fetch('/api/bt/settings/index_map',{method:'POST',credentials:'same-origin',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify(newMap)})
+    .then(function(r){return r.json();}).then(function(){
+      btIndexMappings=newMap;
+      btLog('info','Index mappings saved: '+Object.keys(newMap).length+' entries.');
+      // Re-resolve for current chain if loaded
+      if(btChainUnderlying) btFetchIndexToken(btChainUnderlying, btChainExchange);
+      // Close modal after short delay so user sees the save happened
+      setTimeout(closeIdxMapModal, 400);
+    }).catch(function(e){btLog('error','Save index map failed: '+e);});
+}
+
+(function setupCodexLayout(){
+  var root = document.querySelector('.bt-root');
+  if(!root) return;
+  var openBtn = document.getElementById('btOpenBuilderBtn');
+  var closeBtn = document.getElementById('btCloseBuilderBtn');
+  var overlay = document.getElementById('cxBuilderOverlay');
+  var focusBtn = document.getElementById('btFocusChartBtn');
+  var inspectorBtn = document.getElementById('btToggleInspectorBtn');
+  var openBtn2 = document.getElementById('cxOpenBuilderBtn');
+  var toggleTradesBtn = document.getElementById('cxToggleTradesBtn');
+  var tabStrategyBtn = document.getElementById('cxTabStrategyBtn');
+  var tabReplayBtn = document.getElementById('cxTabReplayBtn');
+  var tabLiveBtn = document.getElementById('cxTabLiveBtn');
+
+  function setBuilder(open){
+    if(open) root.classList.add('cx-builder-open');
+    else root.classList.remove('cx-builder-open');
+  }
+  if(openBtn) openBtn.addEventListener('click', function(){
+    setBuilder(!root.classList.contains('cx-builder-open'));
+  });
+  if(openBtn2) openBtn2.addEventListener('click', function(){
+    setBuilder(!root.classList.contains('cx-builder-open'));
+  });
+  if(closeBtn) closeBtn.addEventListener('click', function(){ setBuilder(false); });
+  if(overlay) overlay.addEventListener('click', function(){ setBuilder(false); });
+
+  function toggleTradesPanel(){
+    root.classList.toggle('cx-focus-chart');
+    if(focusBtn) focusBtn.textContent = root.classList.contains('cx-focus-chart') ? 'Show Trades Panel' : 'Focus Chart';
+    if(toggleTradesBtn) toggleTradesBtn.textContent = root.classList.contains('cx-focus-chart') ? 'Show Trades Panel' : 'Hide Trades Panel';
+    if(inspectorBtn){
+      inspectorBtn.textContent = root.classList.contains('cx-focus-chart') ? 'Show Inspector' : 'Hide Inspector';
+      inspectorBtn.classList.toggle('is-on', root.classList.contains('cx-focus-chart'));
+    }
+  }
+  if(focusBtn){
+    focusBtn.addEventListener('click', function(){
+      toggleTradesPanel();
+    });
+  }
+  if(toggleTradesBtn) toggleTradesBtn.addEventListener('click', toggleTradesPanel);
+  if(inspectorBtn){
+    inspectorBtn.addEventListener('click', function(){
+      root.classList.toggle('cx-hide-inspector');
+      var hidden = root.classList.contains('cx-hide-inspector');
+      inspectorBtn.textContent = hidden ? 'Show Inspector' : 'Hide Inspector';
+      inspectorBtn.classList.toggle('is-on', hidden);
+      if(hidden) root.classList.remove('cx-focus-chart');
+    });
+  }
+  if(tabStrategyBtn) tabStrategyBtn.addEventListener('click', function(){
+    var el = document.querySelector('.bt-chart-tab[data-ct=\"strategy\"]');
+    if(el) el.click();
+  });
+  if(tabReplayBtn) tabReplayBtn.addEventListener('click', function(){
+    var el = document.querySelector('.bt-chart-tab[data-ct=\"replay\"]');
+    if(el) el.click();
+  });
+  if(tabLiveBtn) tabLiveBtn.addEventListener('click', function(){
+    var el = document.querySelector('.bt-tl-tab[data-tl=\"live\"]');
+    if(el) el.click();
+  });
+
+  function txt(id){ var e=document.getElementById(id); return e ? (e.value || e.textContent || '') : ''; }
+  function syncDeck(){
+    var s = document.getElementById('cxStatusMirror'); if(s) s.textContent = txt('statusText').trim() || 'Idle';
+    var p = document.getElementById('cxProgMirror'); if(p) p.textContent = (txt('progText').trim() || '0%');
+    var e = document.getElementById('cxElapsedMirror'); if(e) e.textContent = txt('elapsed').trim() || '00:00';
+    var c = document.getElementById('cxCapitalMirror'); if(c) c.textContent = txt('cfgCapital').trim() || '-';
+    var en = document.getElementById('cxEntryMirror'); if(en) en.textContent = txt('cfgEntryTime').trim() || '-';
+    var ex = document.getElementById('cxExitMirror'); if(ex) ex.textContent = txt('cfgExitTime').trim() || '-';
+    var sd = document.getElementById('cxStartMirror'); if(sd) sd.textContent = txt('cfgStartDate').trim() || '-';
+    var td = document.getElementById('cxEndMirror'); if(td) td.textContent = txt('cfgEndDate').trim() || '-';
+    var iv = document.getElementById('cxIntervalMirror'); if(iv) iv.textContent = (txt('cfgInterval').trim() || '-') + 'm';
+    var ds = document.getElementById('cxSourceMirror'); if(ds) ds.textContent = txt('cfgDataSource').trim() || '-';
+  }
+  syncDeck();
+  setInterval(syncDeck, 800);
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'Escape') setBuilder(false);
+  });
+})();
+</script>
+
+<!-- ── Index Map Modal ── -->
+<div class="idxmap-overlay" id="idxMapOverlay" onclick="if(event.target===this)closeIdxMapModal()">
+  <div class="idxmap-modal">
+    <div class="idxmap-header">
+      <h3>&#9881; Index Mappings</h3>
+      <button class="idxmap-close" onclick="closeIdxMapModal()">&#10005;</button>
+    </div>
+    <div class="idxmap-body">
+      <div class="idxmap-hint">
+        Links each <strong>options chain name</strong> to its <strong>spot index instrument</strong> for the Replay Chart index price line.<br>
+        <strong>Example:</strong> You build a straddle on <em>SENSEX options (BSE/BFO)</em> → map <code>SENSEX</code> to <em>BSE › SENSEX (token 265)</em>.<br>
+        When you load the SENSEX chain and hit Play, the top chart will show the SENSEX spot price in real-time alongside your strategy P&amp;L.<br>
+        Auto-resolve runs on every chain load. Only add a manual mapping if auto-resolve logs a warning.
+      </div>
+      <table class="idxmap-table">
+        <thead><tr>
+          <th style="width:22%;">Options Name</th>
+          <th style="width:22%;">Index Exchange</th>
+          <th style="width:30%;">Index Instrument</th>
+          <th style="width:16%;">Token</th>
+          <th style="width:10%;"></th>
+        </tr></thead>
+        <tbody id="idxMapBody"></tbody>
+      </table>
+    </div>
+    <div class="idxmap-footer">
+      <button class="idxmap-add" onclick="idxMapAddRow()">+ Add Mapping</button>
+      <button class="idxmap-save" onclick="idxMapSave()">Save &amp; Close</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

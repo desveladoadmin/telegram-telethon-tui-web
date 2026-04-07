@@ -1,0 +1,25 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+    .rd-shell { background: linear-gradient(180deg, #f8fbff 0%, #f3f7fc 100%); border: 1px solid #dbe7f4; border-radius: 10px; padding: 12px; }
+    .rd-top-card { border: 1px solid #d2e0ef; border-radius: 8px; background: linear-gradient(130deg, #08345f 0%, #0c4f8f 70%, #1f6fb2 100%); color: #fff; padding: 14px 16px; }
+    .rd-meta-card { border: 1px solid #dbe5ef; border-radius: 8px; background: #fff; padding: 10px 12px; }
+    .rd-console-card { border: 1px solid #dbe5ef; border-radius: 8px; overflow: hidden; background: #fff; }
+    .rd-console-head { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e6eef7; background: #f7fbff; padding: 8px 10px; }
+    .rd-iframe { width: 100%; height: calc(100vh - 290px); min-height: 560px; border: 0; background: #0e1a2f; }
+</style>
+
+<div class="rd-shell zpl-page">
+    <div class="rd-meta-card mb-2 d-flex justify-content-between align-items-center flex-wrap gap-2">
+        <div class="small text-muted">RustDesk Console | Endpoint: <code>/zplapp/rustdesk/</code> | Access: <strong>Master / Editor</strong></div>
+        <a class="btn btn-oracle btn-sm" href="/zplapp/rustdesk/" target="_blank" rel="noopener">Open in New Tab</a>
+    </div>
+    <div class="rd-console-card">
+        <div class="rd-console-head">
+            <div class="small text-primary fw-bold">IN-APP CONSOLE</div>
+            <div class="small text-muted">No extra login required after ZPL sign-in</div>
+        </div>
+        <iframe class="rd-iframe" src="/zplapp/rustdesk/" title="RustDesk Console"></iframe>
+    </div>
+</div>
+{% endblock %}

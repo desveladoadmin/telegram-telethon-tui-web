@@ -1,0 +1,452 @@
+﻿{% extends "layout.html" %}
+{% block content %}
+<style>
+:root{--zpl-hdr:#182230;--zpl-hdr2:#213247;--zpl-acc:#f68b1f;--zpl-acc:#2ea8ff;--mm-good:#18a957;--mm-warn:#d89b12;--zpl-ink:#17212f;--zpl-muted:#7f8ea3;--zpl-line:#dbe4ee;--mm-soft:#f4f8fc}
+
+[data-zpl-theme="dark"] {
+  --zpl-ink:#e5eef9; --zpl-muted:#8fa4bf; --zpl-line:#2e3d52;
+  --mm-soft:#151d28;
+}
+
+.mm-page{font-size:.81rem;color:var(--zpl-ink)}
+.mm-toolbar{background:linear-gradient(180deg,var(--zpl-hdr) 0%,var(--zpl-hdr2) 100%);color:#d8e3f2;display:flex;align-items:center;gap:.55rem;padding:.5rem .8rem;border-radius:12px 12px 0 0;flex-wrap:wrap;border:1px solid rgba(255,255,255,.04)}
+.mm-brand{font-weight:800;font-size:.78rem;color:#f4f8ff;letter-spacing:.12em;display:flex;align-items:center;gap:.45rem;white-space:nowrap}.mm-brand-dot{width:7px;height:7px;border-radius:50%;background:var(--zpl-acc);box-shadow:0 0 0 3px rgba(246,139,31,.25)}
+.mm-sep{width:1px;height:16px;background:rgba(255,255,255,.12);flex-shrink:0}.mm-kv{line-height:1.2}.mm-kv .k{display:block;font-size:.6rem;color:rgba(216,227,242,.48);text-transform:uppercase;letter-spacing:.08em}.mm-kv .v{display:block;font-size:.74rem;font-weight:700;color:#edf4ff}
+.mm-shell{background:#fff;border:1px solid var(--zpl-line);border-top:none;border-radius:0 0 12px 12px;padding:1rem;box-shadow:0 14px 30px rgba(17,24,39,.06)}
+.mm-hero{display:grid;grid-template-columns:1.45fr .95fr;gap:1rem;margin-bottom:1rem}.mm-panel,.mm-hero-main,.mm-hero-side{background:#fff;border:1px solid var(--zpl-line);border-radius:16px;overflow:hidden}.mm-hero-main{padding:1rem 1.1rem;background:radial-gradient(circle at top right,rgba(46,168,255,.16),transparent 34%),linear-gradient(135deg,#ffffff 0%,#f6fbff 100%)}
+.mm-kicker{display:inline-flex;font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;font-weight:800;color:var(--zpl-acc);margin-bottom:.55rem}.mm-title{margin:0;color:var(--zpl-ink);font-size:1.5rem;font-weight:800}.mm-copy{margin:.45rem 0 0;color:var(--zpl-muted)}
+.mm-flow{display:flex;gap:.55rem;flex-wrap:wrap;margin-top:.95rem}.mm-chip{border:1px solid #d7e2ee;background:#fff;border-radius:999px;padding:.25rem .65rem;font-size:.69rem;font-weight:800;color:#536579;text-transform:uppercase;letter-spacing:.06em}.mm-chip.active{background:#fff3e3;color:#8a5100;border-color:#f0c67e}
+.mm-mini-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;padding:1rem}.mm-stat{border:1px solid #dde7f1;border-radius:12px;padding:.72rem .82rem;background:linear-gradient(180deg,#ffffff 0%,#f8fbff 100%)}.mm-stat .k{display:block;color:var(--zpl-muted);font-size:.66rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em}.mm-stat .v{display:block;margin-top:.22rem;color:var(--zpl-ink);font-size:1.02rem;font-weight:800}
+.mm-alert{border:1px solid #f1d79a;background:#fff5db;color:#8a5a00;border-radius:14px;padding:.85rem 1rem;margin-bottom:1rem}.mm-topgrid{display:grid;grid-template-columns:1.2fr .8fr;gap:1rem;margin-bottom:1rem}
+.mm-head{padding:.92rem 1rem;border-bottom:1px solid var(--zpl-line);background:linear-gradient(180deg,#fcfdff 0%,#f3f7fb 100%)}.mm-head h2{margin:0;color:var(--zpl-ink);font-size:1rem;font-weight:800}.mm-head p{margin:.2rem 0 0;color:var(--zpl-muted);font-size:.8rem}.mm-body{padding:1rem}
+.mm-form-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.75rem;align-items:end}.mm-form-grid.mail{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:.8rem}.mm-label{display:block;color:var(--zpl-muted);font-size:.68rem;font-weight:800;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.28rem}.mm-note{border:1px solid #d8e3ee;border-radius:12px;background:#f8fbff;color:var(--zpl-muted);padding:.75rem .85rem;font-size:.8rem;margin-top:.8rem}
+.mm-tabs,.mm-nested-tabs{border-bottom:2px solid var(--zpl-line);gap:.2rem;flex-wrap:wrap}.mm-tabs .nav-link,.mm-nested-tabs .nav-link{border:none;background:none;padding:.48rem .92rem;font-size:.75rem;font-weight:800;color:var(--zpl-muted);border-bottom:2px solid transparent;border-radius:0;margin-bottom:-2px}.mm-tabs .nav-link:hover,.mm-nested-tabs .nav-link:hover{color:var(--zpl-acc)}.mm-tabs .nav-link.active,.mm-nested-tabs .nav-link.active{color:var(--zpl-acc);border-bottom-color:var(--zpl-acc);background:#fff}
+.mm-tabpanel{background:#fff;border:1px solid var(--zpl-line);border-radius:16px;overflow:hidden}.mm-table-wrap{overflow:auto}.mm-table-wrap .table{margin-bottom:0}.mm-table-wrap .table thead th{position:sticky;top:0;background:#edf3f8;z-index:1}.mm-table-wrap .table td,.mm-table-wrap .table th{vertical-align:middle}.mm-scroll-lg{max-height:560px}.mm-scroll-md{max-height:420px}.mm-scroll-sm{max-height:300px}
+.mm-matrix .table{min-width:1180px}.mm-cell{min-width:88px}.mm-holiday{background:#f4f6f8}.mm-cell-meta{margin-top:.18rem;text-align:right;color:var(--zpl-muted);font-size:.68rem;font-weight:700}.mm-toolbar-row{display:flex;justify-content:space-between;align-items:center;gap:.75rem;padding:.8rem 1rem;border-top:1px solid var(--zpl-line);background:#fbfcfe}.mm-toolbar-copy{color:var(--zpl-muted);font-size:.8rem;max-width:700px}.mm-stack{display:grid;gap:1rem}.mm-pill{display:inline-flex;align-items:center;gap:.35rem;padding:.2rem .52rem;border-radius:999px;font-size:.66rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:#f4f8fc;border:1px solid #d8e2ed;color:#607286}.mm-pill.good{background:#ecfbf2;border-color:#cfead8;color:#166c43}.mm-pill.warn{background:#fff4dc;border-color:#efd59a;color:#8a5a00}
+.mm-page .btn-oracle-primary{background:linear-gradient(180deg,var(--zpl-acc) 0%,#1179d8 100%);border:none}.mm-page .btn-oracle{background:#f4f7fb;border:1px solid #cfd8e3;color:#314255}.mm-page .card-header{background:#edf3f8;border-bottom:1px solid var(--zpl-line)}
+@media (max-width:1199.98px){.mm-hero,.mm-topgrid{grid-template-columns:1fr}}@media (max-width:767.98px){.mm-shell{padding:.75rem}.mm-form-grid,.mm-form-grid.mail{grid-template-columns:1fr}.mm-mini-stats{grid-template-columns:1fr 1fr}}
+</style>
+
+<div class="mm-page zpl-page">
+  <div class="mm-toolbar">
+    <div class="mm-brand"><span class="mm-brand-dot"></span>DESVELADO ZPL APP</div>
+    <div class="mm-sep"></div>
+    <div class="mm-kv"><span class="k">Module</span><span class="v">MARGIN MASTER</span></div>
+    <div class="mm-sep"></div>
+    <div class="mm-kv"><span class="k">Scope</span><span class="v">{{ view_scope|upper }}</span></div>
+    <div class="mm-sep"></div>
+    <div class="mm-kv"><span class="k">Mail Date</span><span class="v">{{ margin_email_date }}</span></div>
+    <div class="mm-sep"></div>
+    <div class="mm-kv"><span class="k">Rows</span><span class="v">{{ margin_employee_rows|length }}</span></div>
+    <div class="mm-sep"></div>
+    <div class="mm-kv"><span class="k">Issues</span><span class="v">{{ margin_issues|length }}</span></div>
+  </div>
+
+  <div class="mm-shell">
+    {% if margin_issues %}
+    <div class="mm-alert">
+      <strong>Attention required:</strong>
+      {% for issue in margin_issues[:5] %}
+      <div>{{ issue.employee_name }} - {{ issue.message }}</div>
+      {% endfor %}
+      {% if margin_issues|length > 5 %}<div>... and {{ margin_issues|length - 5 }} more.</div>{% endif %}
+    </div>
+    {% endif %}
+
+    <div class="mm-topgrid">
+      <section class="mm-panel">
+        <div class="mm-head">
+          <h2>Scope Desk</h2>
+          <p>Select the operating slice first. Every subtab below follows this scope.</p>
+        </div>
+        <div class="mm-body">
+          <form method="GET" class="mm-form-grid">
+            <div>
+              <label class="mm-label">Month</label>
+              <input type="month" name="month" class="form-control form-control-sm" value="{{ month }}">
+            </div>
+            <div>
+              <label class="mm-label">View Scope</label>
+              <select name="view_scope" id="mmViewScope" class="form-select form-select-sm">
+                <option value="employee" {% if view_scope == 'employee' %}selected{% endif %}>Employee Wise</option>
+                <option value="group" {% if view_scope == 'group' %}selected{% endif %}>Group Wise</option>
+                <option value="company" {% if view_scope == 'company' %}selected{% endif %}>Company Wise</option>
+              </select>
+            </div>
+            <div>
+              <label class="mm-label">Employee</label>
+              <select name="employee_id" id="mmEmployeeSelect" class="form-select form-select-sm" {% if view_scope != 'employee' %}disabled{% endif %}>
+                <option value="">All Employees</option>
+                {% for e in all_employees %}
+                <option value="{{ e.id }}" {% if selected_emp|string == e.id|string %}selected{% endif %}>{{ e.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label class="mm-label">Group</label>
+              <select name="group_id" id="mmGroupSelect" class="form-select form-select-sm" {% if view_scope != 'group' %}disabled{% endif %}>
+                <option value="">Select Group</option>
+                {% for g in groups %}
+                <option value="{{ g.id }}" {% if selected_group|string == g.id|string %}selected{% endif %}>{{ g.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div>
+              <label class="mm-label">Range From</label>
+              <input type="date" name="margin_start_date" class="form-control form-control-sm" value="{{ margin_start_date }}">
+            </div>
+            <div>
+              <label class="mm-label">Range To</label>
+              <input type="date" name="margin_end_date" class="form-control form-control-sm" value="{{ margin_end_date }}">
+            </div>
+            <div>
+              <label class="mm-label">Email Date</label>
+              <input type="date" name="margin_email_date" class="form-control form-control-sm" value="{{ margin_email_date }}">
+            </div>
+            <div>
+              <label class="mm-label">&nbsp;</label>
+              <button class="btn btn-oracle-primary btn-sm w-100">Load Workspace</button>
+            </div>
+          </form>
+          <div class="mm-note">Use <strong>Employee Wise + All Employees</strong> to load the complete employee operating table inside this module.</div>
+        </div>
+      </section>
+
+      <section class="mm-panel">
+        <div class="mm-head">
+          <h2>Delivery Desk</h2>
+          <p>Send the current scope manually and review whether today's selected date is ready for dispatch.</p>
+        </div>
+        <div class="mm-body">
+          <div class="mm-mini-stats" style="padding:0 0 .75rem;grid-template-columns:1fr 1fr;">
+            <div class="mm-stat"><span class="k">Current Scope</span><span class="v">{{ view_scope|title }}</span></div>
+            <div class="mm-stat"><span class="k">Range</span><span class="v">{{ margin_start_date }} to {{ margin_end_date }}</span></div>
+          </div>
+          <form method="POST" class="mm-form-grid mail">
+            <input type="hidden" name="action" value="send_margin_email_scope">
+            <input type="hidden" name="month" value="{{ month }}">
+            <input type="hidden" name="view_scope" value="{{ view_scope }}">
+            <input type="hidden" name="selected_employee_id" value="{{ selected_emp }}">
+            <input type="hidden" name="group_id" value="{{ selected_group }}">
+            <input type="hidden" name="margin_start_date" value="{{ margin_start_date }}">
+            <input type="hidden" name="margin_end_date" value="{{ margin_end_date }}">
+            <input type="hidden" name="margin_email_date" value="{{ margin_email_date }}">
+            <div>
+              <label class="mm-label">Manual Mail Date</label>
+              <input type="date" name="email_date" class="form-control form-control-sm" value="{{ margin_email_date }}">
+            </div>
+            <div>
+              <label class="mm-label">&nbsp;</label>
+              <button class="btn btn-oracle btn-sm w-100">Send Current Scope Mail</button>
+            </div>
+          </form>
+          <div class="mm-note">If every selected employee has zero margin on the selected date, the mail is skipped and the result is logged.</div>
+        </div>
+      </section>
+    </div>
+
+    <ul class="nav nav-tabs zpl-tabs mm-tabs mb-3" id="marginMasterSubtabs" role="tablist">
+      <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#mm-policy" type="button">Monthly Policy</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#mm-daily-matrix" type="button">Daily Matrix</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#mm-day-editor" type="button">Day Detail</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#mm-monitoring" type="button">Monitoring + Logs</button></li>
+    </ul>
+
+    <div class="tab-content">
+      <div class="tab-pane show active" id="mm-policy">
+        <section class="mm-tabpanel">
+          <div class="mm-head">
+            <h2>Monthly Policy Table</h2>
+            <p>Set the monthly average margin, interest rate, and how the save should affect day-wise rows.</p>
+          </div>
+          <div class="mm-table-wrap mm-scroll-lg">
+            <table class="table table-sm table-bordered align-middle">
+              <thead>
+                <tr>
+                  <th class="ps-3">Employee</th>
+                  <th>Group(s)</th>
+                  <th>Email</th>
+                  <th class="text-end">Month Avg Margin</th>
+                  <th>Mode</th>
+                  <th class="text-end">Interest %</th>
+                  <th>Save Rule</th>
+                  <th class="text-end">Mail Date Margin</th>
+                  <th class="text-end">Month Interest</th>
+                  <th class="text-end pe-3">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in margin_employee_rows %}
+                <tr>
+                  <form method="POST">
+                    <input type="hidden" name="employee_id" value="{{ row.employee_id }}">
+                    <input type="hidden" name="month" value="{{ month }}">
+                    <input type="hidden" name="view_scope" value="{{ view_scope }}">
+                    <input type="hidden" name="group_id" value="{{ selected_group }}">
+                    <input type="hidden" name="selected_employee_id" value="{{ selected_emp }}">
+                    <input type="hidden" name="margin_start_date" value="{{ margin_start_date }}">
+                    <input type="hidden" name="margin_end_date" value="{{ margin_end_date }}">
+                    <input type="hidden" name="margin_email_date" value="{{ margin_email_date }}">
+                    <input type="hidden" name="email_date" value="{{ margin_email_date }}">
+                    <td class="ps-3 fw-bold">{{ row.employee_name }}</td>
+                    <td>{{ row.group_names|join(', ') if row.group_names else '-' }}</td>
+                    <td>{{ row.employee_email or '-' }}</td>
+                    <td><input type="number" step="0.01" name="capital_amount" class="form-control form-control-sm text-end" value="{{ row.margin_amount }}"></td>
+                    <td>
+                      <select name="capital_mode" class="form-select form-select-sm">
+                        <option value="daily" {% if row.capital_mode == 'daily' %}selected{% endif %}>Daily</option>
+                        <option value="monthly" {% if row.capital_mode != 'daily' %}selected{% endif %}>Monthly</option>
+                      </select>
+                    </td>
+                    <td><input type="number" step="0.01" name="interest_rate" class="form-control form-control-sm text-end" value="{{ row.interest_rate }}"></td>
+                    <td>
+                      <select name="sync_daily_mode" class="form-select form-select-sm">
+                        <option value="overwrite_days">Overwrite working days</option>
+                        <option value="keep_daily">Keep daily values</option>
+                      </select>
+                    </td>
+                    <td class="text-end">{{ "%.2f"|format(row.email_date_margin) }}</td>
+                    <td class="text-end">{{ "%.2f"|format(row.month_interest_cost) }}</td>
+                    <td class="text-end pe-3">
+                      <div class="d-flex gap-2 justify-content-end">
+                        <button class="btn btn-oracle-primary btn-sm py-0 px-2" name="action" value="update_margin_master_employee">Save Policy</button>
+                        <button class="btn btn-oracle btn-sm py-0 px-2" name="action" value="send_margin_email_single">Send Mail</button>
+                      </div>
+                    </td>
+                  </form>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <div class="tab-pane" id="mm-daily-matrix">
+        <section class="mm-tabpanel">
+          <div class="mm-head">
+            <h2>Daily Margin Matrix</h2>
+            <p>Use this subtab for bulk daily entry. Small numbers under each cell show the effective daily interest cost.</p>
+          </div>
+          <form method="POST">
+            <input type="hidden" name="action" value="save_margin_daily_matrix">
+            <input type="hidden" name="month" value="{{ month }}">
+            <input type="hidden" name="view_scope" value="{{ view_scope }}">
+            <input type="hidden" name="selected_employee_id" value="{{ selected_emp }}">
+            <input type="hidden" name="group_id" value="{{ selected_group }}">
+            <input type="hidden" name="margin_start_date" value="{{ margin_start_date }}">
+            <input type="hidden" name="margin_end_date" value="{{ margin_end_date }}">
+            <input type="hidden" name="margin_email_date" value="{{ margin_email_date }}">
+            {% for d in margin_date_columns %}<input type="hidden" name="matrix_dates[]" value="{{ d }}">{% endfor %}
+            <div class="mm-table-wrap mm-matrix mm-scroll-lg">
+              <table class="table table-sm table-bordered align-middle">
+                <thead>
+                  <tr>
+                    <th class="ps-3">Employee</th>
+                    {% for d in margin_date_columns %}
+                    <th class="text-end small">{{ d.split('-')[2] }}</th>
+                    {% endfor %}
+                    <th class="text-end">Range Margin</th>
+                    <th class="text-end pe-3">Range Interest</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for row in margin_daily_matrix_rows %}
+                  <tr>
+                    <input type="hidden" name="matrix_employee_ids[]" value="{{ row.employee_id }}">
+                    <td class="ps-3 fw-bold">{{ row.employee_name }}</td>
+                    {% for cell in row.cells %}
+                    <td class="mm-cell {% if not cell.is_working %}mm-holiday{% endif %}">
+                      <input type="number" step="0.01" name="margin_{{ row.employee_id }}_{{ cell.date }}" class="form-control form-control-sm text-end" value="{{ '%.2f'|format(cell.margin_amount) }}">
+                      <div class="mm-cell-meta">{{ "%.2f"|format(cell.interest_cost) }}</div>
+                    </td>
+                    {% endfor %}
+                    <td class="text-end">{{ "%.2f"|format(row.total_margin) }}</td>
+                    <td class="text-end pe-3">{{ "%.2f"|format(row.total_interest) }}</td>
+                  </tr>
+                  {% endfor %}
+                  {% if not margin_daily_matrix_rows %}
+                  <tr><td colspan="{{ margin_date_columns|length + 3 }}" class="text-center text-muted py-3">No employee rows available for the current scope.</td></tr>{% endif %}
+                </tbody>
+              </table>
+            </div>
+            <div class="mm-toolbar-row">
+              <div class="mm-toolbar-copy">Saving the matrix recalculates the monthly average margin used across the rest of the app.</div>
+              <button class="btn btn-oracle-primary btn-sm">Save Daily Margin Matrix</button>
+            </div>
+          </form>
+        </section>
+      </div>
+
+      <div class="tab-pane" id="mm-day-editor">
+        <section class="mm-tabpanel">
+          <div class="mm-head">
+            <h2>Day Detail Editor</h2>
+            <p>Use this subtab when a single date or employee needs exact day-level adjustment for both margin and interest override.</p>
+          </div>
+          <div class="mm-table-wrap mm-scroll-lg">
+            <table class="table table-sm table-bordered align-middle">
+              <thead><tr><th class="ps-3">Date</th><th>Employee</th><th class="text-end">Margin</th><th class="text-end">Interest</th><th class="text-end pe-3">Save</th></tr></thead>
+              <tbody>
+                {% for row in margin_date_rows %}
+                <tr class="{% if not row.is_working %}mm-holiday{% endif %}">
+                  <form method="POST">
+                    <input type="hidden" name="action" value="set_margin_daily_entry">
+                    <input type="hidden" name="employee_id" value="{{ row.employee_id }}">
+                    <input type="hidden" name="date" value="{{ row.date }}">
+                    <input type="hidden" name="month" value="{{ month }}">
+                    <input type="hidden" name="view_scope" value="{{ view_scope }}">
+                    <input type="hidden" name="selected_employee_id" value="{{ selected_emp }}">
+                    <input type="hidden" name="group_id" value="{{ selected_group }}">
+                    <input type="hidden" name="margin_start_date" value="{{ margin_start_date }}">
+                    <input type="hidden" name="margin_end_date" value="{{ margin_end_date }}">
+                    <input type="hidden" name="margin_email_date" value="{{ margin_email_date }}">
+                    <td class="ps-3">{{ row.date }}</td>
+                    <td>{{ row.employee_name }}</td>
+                    <td><input type="number" step="0.01" name="margin_amount" class="form-control form-control-sm text-end" value="{{ '%.2f'|format(row.margin_amount) }}"></td>
+                    <td><input type="number" step="0.01" name="interest_amount" class="form-control form-control-sm text-end" value="{{ '%.2f'|format(row.interest_cost) }}"></td>
+                    <td class="text-end pe-3"><button class="btn btn-oracle btn-sm py-0 px-2">Save Day</button></td>
+                  </form>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <div class="tab-pane" id="mm-monitoring">
+        <section class="mm-tabpanel">
+          <div class="mm-head">
+            <h2>Monitoring And Logs</h2>
+            <p>Review summary and communication history in grouped nested subtabs.</p>
+          </div>
+          <div class="mm-body pb-0">
+            <ul class="nav nav-tabs zpl-tabs mm-nested-tabs mb-3" id="mmMonitoringTabs" role="tablist">
+              <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#mm-month-summary" type="button">Month Summary</button></li>
+              <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#mm-group-summary" type="button">Group Summary</button></li>
+              <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#mm-email-log" type="button">Email Log</button></li>
+            </ul>
+          </div>
+          <div class="tab-content">
+            <div class="tab-pane show active" id="mm-month-summary">
+              <div class="mm-table-wrap mm-scroll-sm">
+                <table class="table table-sm table-bordered align-middle">
+                  <thead><tr><th class="ps-3">Month</th><th class="text-end">Employees</th><th class="text-end">Margin</th><th class="text-end pe-3">Interest</th></tr></thead>
+                  <tbody>{% for row in margin_month_summary_rows %}<tr><td class="ps-3">{{ row.month }}</td><td class="text-end">{{ row.employee_count }}</td><td class="text-end">{{ "%.2f"|format(row.total_margin) }}</td><td class="text-end pe-3">{{ "%.2f"|format(row.total_interest) }}</td></tr>{% endfor %}</tbody>
+                </table>
+              </div>
+            </div>
+            <div class="tab-pane" id="mm-group-summary">
+              <div class="mm-table-wrap mm-scroll-sm">
+                <table class="table table-sm table-bordered align-middle">
+                  <thead><tr><th class="ps-3">Group</th><th class="text-end">Employees</th><th class="text-end">Margin</th><th class="text-end pe-3">Interest</th></tr></thead>
+                  <tbody>
+                    {% for row in margin_group_summary_rows %}
+                    <tr><td class="ps-3">{{ row.group_name }}</td><td class="text-end">{{ row.employee_count }}</td><td class="text-end">{{ "%.2f"|format(row.total_margin) }}</td><td class="text-end pe-3">{{ "%.2f"|format(row.total_interest) }}</td></tr>
+                    {% endfor %}
+                    {% if not margin_group_summary_rows %}<tr><td colspan="4" class="text-center text-muted py-3">No performance-group data for current scope.</td></tr>{% endif %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="tab-pane" id="mm-email-log">
+              <div class="mm-table-wrap mm-scroll-sm">
+                <table class="table table-sm table-bordered align-middle">
+                  <thead><tr><th class="ps-3">When</th><th>Status</th><th class="text-end">Employees</th><th class="text-end">Issues</th><th class="pe-3">Message</th></tr></thead>
+                  <tbody>
+                    {% for row in margin_email_runs %}
+                    <tr>
+                      <td class="ps-3">{{ row.created_at }}</td>
+                      <td>
+                        <span class="mm-pill {% if row.status == 'sent' %}good{% elif row.status == 'skipped' %}warn{% endif %}">{{ row.status|upper }}</span>
+                      </td>
+                      <td class="text-end">{{ row.sent_count }}</td>
+                      <td class="text-end">{{ row.issue_count }}</td>
+                      <td class="pe-3">{{ row.message or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                    {% if not margin_email_runs %}<tr><td colspan="5" class="text-center text-muted py-3">No email logs for selected mail date yet.</td></tr>{% endif %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  var scope=document.getElementById('mmViewScope');
+  var emp=document.getElementById('mmEmployeeSelect');
+  var grp=document.getElementById('mmGroupSelect');
+  if(scope&&emp&&grp){
+    var sync=function(){emp.disabled=(scope.value!=='employee');grp.disabled=(scope.value!=='group');};
+    scope.addEventListener('change',sync);sync();
+  }
+})();
+
+/* ── Tab persistence: marginMasterSubtabs (main) + mmMonitoringTabs (sub) ── */
+(function () {
+    function wireTabMemory(navId, storageKey) {
+        var nav = document.getElementById(navId);
+        if (!nav) return;
+        nav.querySelectorAll('[data-bs-toggle="tab"]').forEach(function (btn) {
+            btn.addEventListener('shown.bs.tab', function () {
+                var t = btn.getAttribute('data-bs-target') || '';
+                try { if (t) localStorage.setItem(storageKey, t); } catch (e) {}
+            });
+        });
+    }
+    function restoreTab(navId, storageKey) {
+        var nav = document.getElementById(navId);
+        if (!nav || !window.bootstrap || !window.bootstrap.Tab) return;
+        var saved = '';
+        try { saved = localStorage.getItem(storageKey) || ''; } catch (e) {}
+        if (!saved) return;
+        var btn = nav.querySelector('[data-bs-target="' + saved + '"]');
+        if (btn) bootstrap.Tab.getOrCreateInstance(btn).show();
+    }
+    function saveCurrentTabs() {
+        try {
+            var mainNav = document.getElementById('marginMasterSubtabs');
+            var subNav = document.getElementById('mmMonitoringTabs');
+            if (mainNav) {
+                var a = mainNav.querySelector('[data-bs-toggle="tab"].active');
+                if (a) localStorage.setItem('mm_main_tab', a.getAttribute('data-bs-target') || '');
+            }
+            if (subNav) {
+                var b = subNav.querySelector('[data-bs-toggle="tab"].active');
+                if (b) localStorage.setItem('mm_monitoring_sub_tab', b.getAttribute('data-bs-target') || '');
+            }
+        } catch (e) {}
+    }
+    wireTabMemory('marginMasterSubtabs', 'mm_main_tab');
+    wireTabMemory('mmMonitoringTabs', 'mm_monitoring_sub_tab');
+    // beforeunload covers form.submit() calls that bypass the submit event listener
+    window.addEventListener('beforeunload', saveCurrentTabs);
+    document.querySelectorAll('form').forEach(function (f) {
+        f.addEventListener('submit', saveCurrentTabs);
+    });
+    // Restore main tab; sub-tabs don't need to wait for parent animation (they're
+    // always in the DOM regardless of which main tab is visible)
+    var _subsDone = false;
+    function _restoreSubs() {
+        if (_subsDone) return; _subsDone = true;
+        restoreTab('mmMonitoringTabs', 'mm_monitoring_sub_tab');
+    }
+    var _mainNav = document.getElementById('marginMasterSubtabs');
+    if (_mainNav) {
+        _mainNav.addEventListener('shown.bs.tab', function _onMain() {
+            _mainNav.removeEventListener('shown.bs.tab', _onMain);
+            _restoreSubs();
+        });
+    }
+    restoreTab('marginMasterSubtabs', 'mm_main_tab');
+    setTimeout(_restoreSubs, 300);
+}());
+</script>
+{% endblock %}

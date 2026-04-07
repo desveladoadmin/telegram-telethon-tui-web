@@ -1,0 +1,164 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+    .main-content { overflow: hidden; }
+    .analytics-wrap { height: calc(100vh - 88px); display: flex; flex-direction: column; gap: 0.65rem; }
+    .analytics-filter .card-body { padding: 0.65rem 0.8rem; }
+    .analytics-grid { flex: 1; min-height: 0; }
+    .analytics-grid .card { height: 100%; }
+    .analytics-grid .card-header { padding: 0.45rem 0.75rem; }
+    .analytics-grid .card-body { padding: 0.55rem; }
+    .analytics-table-wrap { max-height: calc(100vh - 260px); overflow: auto; }
+    .analytics-table-wrap table { font-size: 0.76rem; }
+    .analytics-title { font-size: 0.82rem; margin: 0; }
+</style>
+
+<div class="analytics-wrap zpl-page">
+<div class="row analytics-filter">
+    <div class="col-md-12">
+        <div class="card shadow-sm border-0">
+            <div class="card-body bg-white rounded">
+                <form method="GET" class="row align-items-end g-2">
+                    <div class="col-md-4">
+                        <label class="form-label text-muted small text-uppercase">Time Period</label>
+                        <select name="period" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="weekly" {% if period == 'weekly' %}selected{% endif %}>Current Week</option>
+                            <option value="monthly" {% if period == 'monthly' %}selected{% endif %}>Current Month</option>
+                            <option value="quarterly" {% if period == 'quarterly' %}selected{% endif %}>Current Quarter</option>
+                            <option value="range" {% if period == 'range' %}selected{% endif %}>Custom Range</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label text-muted small text-uppercase">Summary Scope</label>
+                        <select name="view_scope" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="company" {% if view_scope != 'group' %}selected{% endif %}>Company</option>
+                            <option value="group" {% if view_scope == 'group' %}selected{% endif %}>Precreated Group</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label text-muted small text-uppercase">Group</label>
+                        <select name="group_id" class="form-select form-select-sm" {% if view_scope != 'group' %}disabled{% endif %}>
+                            <option value="">Select Group</option>
+                            {% for g in groups %}
+                            <option value="{{ g.id }}" {% if group_id|string == g.id|string %}selected{% endif %}>{{ g.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    {% if period == 'range' %}
+                    <div class="col-md-2">
+                        <label class="form-label text-muted small text-uppercase">Start Date</label>
+                        <input type="date" name="start_date" class="form-control form-control-sm" value="{{ s_str }}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label text-muted small text-uppercase">End Date</label>
+                        <input type="date" name="end_date" class="form-control form-control-sm" value="{{ e_str }}">
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary btn-sm w-100">Filter</button>
+                    </div>
+                    {% else %}
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary btn-sm w-100">Apply</button>
+                    </div>
+                    {% endif %}
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row analytics-grid g-2">
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white">
+                <h5 class="analytics-title text-primary">Daily Performance Trend</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="trendChart" height="180"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="analytics-title text-primary">Employee KPI Summary</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive analytics-table-wrap">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead class="table-light text-muted">
+                            <tr>
+                                <th class="ps-4">Employee</th>
+                                <th class="text-end">Total P&L</th>
+                                <th class="text-center">Target Progress</th>
+                                <th class="text-center">Win / Loss Ratio</th>
+                                <th class="text-center text-danger">Max Drawdown (Days)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in stats %}
+                            <tr>
+                                <td class="ps-4 fw-bold text-secondary">{{ row.name }}</td>
+                                <td class="text-end fw-bold {% if row.total >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                    {{ currency_symbol }}{{ "%.2f"|format(row.total) }}
+                                </td>
+                                <td class="px-4">
+                                    {% if row.target > 0 %}
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="progress w-100" style="height: 10px;">
+                                            {% set progress = (row.total / row.target * 100) if row.total > 0 else 0 %}
+                                            <div class="progress-bar {% if progress >= 100 %}bg-success{% else %}bg-primary{% endif %}" role="progressbar" style="width: {{ progress }}%"></div>
+                                        </div>
+                                        <span class="small text-muted">{{ progress|round|int }}%</span>
+                                    </div>
+                                    <small class="text-muted d-block text-center mt-1">Target: {{ currency_symbol }}{{ row.target }}</small>
+                                    {% else %}
+                                    <span class="text-muted small">No target set</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge bg-success">{{ row.wins }} Wins</span>
+                                    <span class="badge bg-danger">{{ row.losses }} Losses</span>
+                                </td>
+                                <td class="text-center fw-bold text-danger">
+                                    {% if row.max_drawdown >= 3 %}ALERT {% endif %}{{ row.max_drawdown }} days
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="5" class="text-center py-5 text-muted">No data found for the selected period.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<script>
+    const trendCtx = document.getElementById('trendChart').getContext('2d');
+    new Chart(trendCtx, {
+        type: 'line',
+        data: {
+            labels: [{% for row in overall %}'{{ row[0] }}',{% endfor %}],
+            datasets: [{
+                label: 'Daily Overall P&L',
+                data: [{% for row in overall %}{{ row[1] }},{% endfor %}],
+                borderColor: '#0d6efd',
+                backgroundColor: 'rgba(13, 110, 253, 0.1)',
+                borderWidth: 4,
+                fill: true,
+                tension: 0.3
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: false, grid: { color: '#f0f0f0' } } }
+        }
+    });
+</script>
+{% endblock %}

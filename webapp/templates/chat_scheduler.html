@@ -1,0 +1,228 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="row g-3 zpl-page">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <h4 class="fw-bold mb-0">Google Chat Scheduler</h4>
+            <form method="POST" class="m-0">
+                <input type="hidden" name="action" value="run_due_now">
+                <button class="btn btn-oracle btn-sm">Run Due Messages Now</button>
+            </form>
+        </div>
+        <div class="small text-muted">Configure professional scheduled messages for Leaves, Sheet Matrix, Cost, and Net P&L (after cost).</div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header text-primary">Chat Settings</div>
+            <div class="card-body">
+                <form method="POST" class="row g-2">
+                    <input type="hidden" name="action" value="save_chat_settings">
+                    <div class="col-md-3">
+                        <label class="form-label small">Enable</label>
+                        <div class="form-check form-switch mt-1">
+                            <input class="form-check-input" type="checkbox" name="chat_enabled" value="1" {% if chat_settings.enabled %}checked{% endif %}>
+                        </div>
+                    </div>
+                    <div class="col-md-9">
+                        <label class="form-label small">Google Chat Webhook URL</label>
+                        <input type="text" name="chat_webhook_url" class="form-control form-control-sm" value="{{ chat_settings.webhook_url }}">
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label small">Shared Secret (for API/Bot endpoints)</label>
+                        <input type="text" name="chat_shared_secret" class="form-control form-control-sm" value="{{ chat_settings.shared_secret }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small">Enable Scheduler</label>
+                        <div class="form-check form-switch mt-1">
+                            <input class="form-check-input" type="checkbox" name="chat_schedule_enabled" value="1" {% if chat_settings.schedule_enabled %}checked{% endif %}>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <button class="btn btn-oracle-primary btn-sm">Save Chat Settings</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header text-primary">Send Test Message</div>
+            <div class="card-body">
+                <form method="POST" class="row g-2">
+                    <input type="hidden" name="action" value="send_test_now">
+                    <div class="col-md-4">
+                        <label class="form-label small">Report</label>
+                        <select name="kind" class="form-select form-select-sm">
+                            <option value="leaves">Leaves</option>
+                            <option value="matrix">Sheet Matrix</option>
+                            <option value="cost">Costing</option>
+                            <option value="net">Net P&L After Cost</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small">Period</label>
+                        <select name="period" class="form-select form-select-sm">
+                            <option value="today">Today</option>
+                            <option value="week">This Week</option>
+                            <option value="next_week">Next Week</option>
+                            <option value="month">This Month</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small">Scope</label>
+                        <select name="target_scope" class="form-select form-select-sm js-scope">
+                            <option value="company">Company</option>
+                            <option value="group">Performance Group</option>
+                        </select>
+                    </div>
+                    <div class="col-12 js-group-wrap d-none">
+                        <label class="form-label small">Performance Group</label>
+                        <select name="target_group_id" class="form-select form-select-sm">
+                            <option value="">-- Select Group --</option>
+                            {% for g in groups %}
+                            <option value="{{ g.id }}">{{ g.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <button class="btn btn-oracle btn-sm">Send Test to Google Chat</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header text-primary">Add Schedule Rule</div>
+            <div class="card-body">
+                <form method="POST" class="row g-2 align-items-end">
+                    <input type="hidden" name="action" value="add_rule">
+                    <div class="col-md-2">
+                        <label class="form-label small">Report</label>
+                        <select name="kind" class="form-select form-select-sm">
+                            <option value="leaves">Leaves</option>
+                            <option value="matrix">Sheet Matrix</option>
+                            <option value="cost">Costing</option>
+                            <option value="net">Net P&L</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Period</label>
+                        <select name="period" class="form-select form-select-sm">
+                            <option value="today">Today</option>
+                            <option value="week">This Week</option>
+                            <option value="next_week">Next Week</option>
+                            <option value="month">This Month</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Time</label>
+                        <input type="time" name="send_time" class="form-control form-control-sm" value="09:30" required>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Scope</label>
+                        <select name="target_scope" class="form-select form-select-sm js-scope">
+                            <option value="company">Company</option>
+                            <option value="group">Performance Group</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 js-group-wrap d-none">
+                        <label class="form-label small">Group</label>
+                        <select name="target_group_id" class="form-select form-select-sm">
+                            <option value="">-- Select Group --</option>
+                            {% for g in groups %}
+                            <option value="{{ g.id }}">{{ g.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-1">
+                        <button class="btn btn-oracle-primary btn-sm w-100">Add</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header text-primary">Configured Rules</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered mb-0">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Report</th>
+                                <th>Period</th>
+                                <th>Scope</th>
+                                <th>Time</th>
+                                <th>Status</th>
+                                <th>Last Run</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in rules %}
+                            <tr>
+                                <td>{{ r.id }}</td>
+                                <td>{{ r.kind|upper }}</td>
+                                <td>{{ r.period }}</td>
+                                <td>
+                                    {% if r.target_scope == 'group' %}
+                                    Group: {{ r.group_name or ('ID ' ~ r.target_group_id) }}
+                                    {% else %}
+                                    Company
+                                    {% endif %}
+                                </td>
+                                <td>{{ r.send_time }}</td>
+                                <td>
+                                    <form method="POST" class="d-inline-flex align-items-center gap-2">
+                                        <input type="hidden" name="action" value="toggle_rule">
+                                        <input type="hidden" name="rule_id" value="{{ r.id }}">
+                                        <input type="checkbox" name="is_enabled" value="1" onchange="this.form.submit()" {% if r.is_enabled %}checked{% endif %}>
+                                    </form>
+                                </td>
+                                <td>
+                                    <div class="small">{{ r.last_sent_at or '-' }}</div>
+                                    <div class="small text-{% if r.last_status == 'success' %}success{% elif r.last_status == 'failed' %}danger{% else %}muted{% endif %}">
+                                        {{ r.last_status or '-' }}
+                                    </div>
+                                </td>
+                                <td>
+                                    <form method="POST" class="d-inline" onsubmit="return confirm('Delete this schedule rule?');">
+                                        <input type="hidden" name="action" value="delete_rule">
+                                        <input type="hidden" name="rule_id" value="{{ r.id }}">
+                                        <button class="btn btn-sm btn-danger">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="8" class="text-center text-muted py-3">No schedule rules configured.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        function wireScope(selectEl) {
+            const form = selectEl.closest('form');
+            if (!form) return;
+            const wraps = form.querySelectorAll('.js-group-wrap');
+            const isGroup = (selectEl.value || '').toLowerCase() === 'group';
+            wraps.forEach(w => w.classList.toggle('d-none', !isGroup));
+        }
+        document.querySelectorAll('select.js-scope').forEach(sel => {
+            wireScope(sel);
+            sel.addEventListener('change', () => wireScope(sel));
+        });
+    })();
+</script>
+{% endblock %}

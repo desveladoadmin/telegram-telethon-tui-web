@@ -1,0 +1,396 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+.td-wrap{font-family:inherit;margin:-1rem;padding:1rem;min-height:calc(100vh - 48px);background:var(--bs-body-bg,#f8f9fa)}
+.td-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
+.td-header h5{margin:0;font-weight:700}
+.td-badges{display:flex;gap:.5rem}
+.td-badge{padding:.25rem .65rem;border-radius:6px;font-size:.72rem;font-weight:700}
+.td-badge.overdue{background:#fef2f2;color:#dc2626;border:1px solid #fecaca}
+.td-badge.soon{background:#fffbeb;color:#d97706;border:1px solid #fde68a}
+.td-badge.total{background:#eff6ff;color:#2563eb;border:1px solid #bfdbfe}
+
+/* Views */
+.td-views{display:flex;gap:.25rem;margin-bottom:1rem}
+.td-view-btn{border:1px solid var(--oracle-blue,#1a73e8);background:transparent;color:var(--oracle-blue,#1a73e8);border-radius:6px;padding:.3rem .7rem;font-size:.72rem;font-weight:600;cursor:pointer}
+.td-view-btn.active{background:var(--oracle-blue,#1a73e8);color:#fff}
+
+/* Quick Add */
+.td-quick{display:flex;gap:.4rem;margin-bottom:1rem;align-items:center}
+.td-quick input,.td-quick select{height:32px;font-size:.78rem}
+.td-quick input[type="text"]{flex:1;min-width:200px}
+.td-quick select{min-width:100px}
+.td-quick button{height:32px;font-size:.78rem;white-space:nowrap}
+
+/* Kanban */
+.td-kanban{display:grid;grid-template-columns:repeat(3,1fr);gap:.75rem}
+.td-kanban-col{background:#fff;border:1px solid #e5e7eb;border-radius:10px;min-height:300px}
+.td-kanban-head{padding:.6rem .8rem;border-bottom:1px solid #e5e7eb;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;justify-content:space-between}
+.td-kanban-head.open{color:#2563eb;background:#eff6ff;border-radius:10px 10px 0 0}
+.td-kanban-head.progress{color:#d97706;background:#fffbeb;border-radius:10px 10px 0 0}
+.td-kanban-head.done{color:#059669;background:#ecfdf5;border-radius:10px 10px 0 0}
+.td-kanban-body{padding:.5rem;display:flex;flex-direction:column;gap:.4rem;max-height:500px;overflow-y:auto}
+
+/* Task Card */
+.td-card{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:.6rem .7rem;cursor:pointer;transition:box-shadow .15s,border-color .15s}
+.td-card:hover{box-shadow:0 2px 8px rgba(0,0,0,.08);border-color:#bfdbfe}
+.td-card.pinned{border-left:3px solid #f59e0b}
+.td-card-title{font-size:.78rem;font-weight:600;color:#1f2937;margin-bottom:.2rem;display:flex;align-items:start;gap:.3rem}
+.td-card-title .pin{color:#f59e0b;font-size:.7rem;flex-shrink:0}
+.td-card-meta{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center;font-size:.65rem;color:#6b7280}
+.td-card-meta .pri{padding:1px 5px;border-radius:4px;font-weight:700;font-size:.6rem;text-transform:uppercase}
+.td-card-meta .pri.high{background:#fef2f2;color:#dc2626}
+.td-card-meta .pri.medium{background:#fffbeb;color:#d97706}
+.td-card-meta .pri.low{background:#f0fdf4;color:#16a34a}
+.td-card-meta .cat{padding:1px 5px;border-radius:4px;background:#f3f4f6;color:#4b5563;font-weight:600}
+.td-card-details{font-size:.7rem;color:#6b7280;margin-top:.25rem;line-height:1.3}
+.td-card-footer{display:flex;justify-content:space-between;align-items:center;margin-top:.35rem}
+.td-card-assignee{font-size:.62rem;color:#9ca3af;font-weight:600}
+.td-card-due{font-size:.62rem;font-weight:600}
+.td-card-due.overdue{color:#dc2626}
+.td-card-due.soon{color:#d97706}
+.td-card-due.ok{color:#059669}
+
+/* Progress bar */
+.td-prog{height:3px;background:#e5e7eb;border-radius:2px;margin-top:.3rem;overflow:hidden}
+.td-prog-fill{height:100%;border-radius:2px;transition:width .3s}
+
+/* List View */
+.td-list{background:#fff;border:1px solid #e5e7eb;border-radius:10px;overflow:hidden}
+.td-list table{margin:0;font-size:.78rem}
+.td-list thead th{background:#f9fafb;font-size:.68rem;text-transform:uppercase;letter-spacing:.04em;color:#6b7280;font-weight:700;padding:.5rem .6rem;white-space:nowrap;position:sticky;top:0;z-index:2}
+.td-list tbody td{padding:.45rem .6rem;vertical-align:middle;border-bottom:1px solid #f3f4f6}
+.td-list .status-badge{padding:2px 8px;border-radius:5px;font-size:.65rem;font-weight:700;text-transform:uppercase}
+.td-list .status-badge.open{background:#eff6ff;color:#2563eb}
+.td-list .status-badge.in_progress{background:#fffbeb;color:#d97706}
+.td-list .status-badge.done{background:#ecfdf5;color:#059669}
+
+/* Filters */
+.td-filters{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.75rem;align-items:center}
+.td-filters label{font-size:.68rem;color:#6b7280;font-weight:600;text-transform:uppercase}
+.td-filters select,.td-filters input{height:28px;font-size:.72rem;border:1px solid #d1d5db;border-radius:6px;padding:0 .4rem}
+
+/* Modal */
+.td-modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:1050;display:none;align-items:center;justify-content:center}
+.td-modal-bg.show{display:flex}
+.td-modal{background:#fff;border-radius:12px;width:480px;max-width:95vw;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.15)}
+.td-modal-head{padding:.8rem 1rem;border-bottom:1px solid #e5e7eb;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+.td-modal-body{padding:1rem}
+.td-modal-body label{font-size:.7rem;font-weight:600;text-transform:uppercase;color:#6b7280;display:block;margin-bottom:.2rem;margin-top:.5rem}
+.td-modal-body input,.td-modal-body select,.td-modal-body textarea{width:100%;font-size:.8rem}
+.td-modal-foot{padding:.6rem 1rem;border-top:1px solid #e5e7eb;display:flex;justify-content:flex-end;gap:.4rem}
+
+@media(max-width:768px){.td-kanban{grid-template-columns:1fr}.td-quick{flex-wrap:wrap}}
+
+/* ── Dark mode overrides ── */
+[data-zpl-theme="dark"] .td-wrap { background: var(--zpl-bg) !important; }
+[data-zpl-theme="dark"] .td-badge.overdue { background: rgba(255,107,107,.12) !important; color: var(--zpl-bad) !important; border-color: rgba(255,107,107,.3) !important; }
+[data-zpl-theme="dark"] .td-badge.soon { background: rgba(255,190,85,.12) !important; color: var(--zpl-warn) !important; border-color: rgba(255,190,85,.3) !important; }
+[data-zpl-theme="dark"] .td-badge.total { background: var(--zpl-acc-bg) !important; color: var(--zpl-acc) !important; border-color: var(--zpl-acc-bdr) !important; }
+[data-zpl-theme="dark"] .td-kanban-col { background: var(--zpl-surface) !important; border-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .td-kanban-head { border-bottom-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .td-kanban-head.open { background: var(--zpl-acc-bg) !important; color: var(--zpl-acc) !important; }
+[data-zpl-theme="dark"] .td-kanban-head.progress { background: rgba(255,190,85,.12) !important; color: var(--zpl-warn) !important; }
+[data-zpl-theme="dark"] .td-kanban-head.done { background: rgba(61,220,151,.1) !important; color: var(--zpl-good) !important; }
+[data-zpl-theme="dark"] .td-card { background: var(--zpl-surface2) !important; border-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .td-card:hover { border-color: var(--zpl-acc-bdr) !important; }
+[data-zpl-theme="dark"] .td-card-title { color: var(--zpl-ink) !important; }
+[data-zpl-theme="dark"] .td-card-meta { color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .td-card-meta .pri.high { background: rgba(255,107,107,.12) !important; color: var(--zpl-bad) !important; }
+[data-zpl-theme="dark"] .td-card-meta .pri.medium { background: rgba(255,190,85,.12) !important; color: var(--zpl-warn) !important; }
+[data-zpl-theme="dark"] .td-card-meta .pri.low { background: rgba(61,220,151,.1) !important; color: var(--zpl-good) !important; }
+[data-zpl-theme="dark"] .td-card-meta .cat { background: var(--zpl-surface) !important; color: var(--zpl-mid) !important; }
+[data-zpl-theme="dark"] .td-card-details { color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .td-prog { background: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .td-list { background: var(--zpl-surface) !important; border-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .td-list thead th { background: var(--zpl-surface2) !important; color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .td-list tbody td { border-bottom-color: var(--zpl-line) !important; color: var(--zpl-ink) !important; }
+[data-zpl-theme="dark"] .td-list .status-badge.open { background: var(--zpl-acc-bg) !important; color: var(--zpl-acc) !important; }
+[data-zpl-theme="dark"] .td-list .status-badge.in_progress { background: rgba(255,190,85,.12) !important; color: var(--zpl-warn) !important; }
+[data-zpl-theme="dark"] .td-list .status-badge.done { background: rgba(61,220,151,.1) !important; color: var(--zpl-good) !important; }
+[data-zpl-theme="dark"] .td-filters label { color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .td-filters select,[data-zpl-theme="dark"] .td-filters input { background: var(--zpl-surface2) !important; border-color: var(--zpl-line) !important; color: var(--zpl-ink) !important; }
+[data-zpl-theme="dark"] .td-modal { background: var(--zpl-surface) !important; }
+[data-zpl-theme="dark"] .td-modal-head { border-bottom-color: var(--zpl-line) !important; color: var(--zpl-ink) !important; }
+[data-zpl-theme="dark"] .td-modal-body label { color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .td-modal-foot { border-top-color: var(--zpl-line) !important; }
+</style>
+
+<div class="td-wrap zpl-page">
+  <div class="td-header">
+    <h5>To-Do</h5>
+    <div class="td-badges">
+      <span class="td-badge overdue">Overdue: {{ overdue_count }}</span>
+      <span class="td-badge soon">Due Soon: {{ due_soon_count }}</span>
+      <span class="td-badge total">Total: {{ rows|length }}</span>
+    </div>
+  </div>
+
+  <!-- Views toggle -->
+  <div class="td-views">
+    <button class="td-view-btn active" data-view="kanban">Kanban</button>
+    <button class="td-view-btn" data-view="list">List</button>
+  </div>
+
+  <!-- Quick Add -->
+  <form method="POST" class="td-quick">
+    <input type="hidden" name="action" value="create_task">
+    <input type="text" name="title" class="form-control form-control-sm" placeholder="Quick add task... (press Enter)" required>
+    <select name="priority" class="form-select form-select-sm">
+      <option value="high">High</option>
+      <option value="medium" selected>Medium</option>
+      <option value="low">Low</option>
+    </select>
+    <select name="assigned_to" class="form-select form-select-sm" required>
+      <option value="">Assign</option>
+      {% for u in users %}
+      <option value="{{ u.id }}">{{ u.username }}</option>
+      {% endfor %}
+    </select>
+    <input type="date" name="deadline" class="form-control form-control-sm" style="width:130px">
+    <select name="category" class="form-select form-select-sm" style="min-width:90px">
+      <option value="">Tag</option>
+      <option value="trading">Trading</option>
+      <option value="ops">Ops</option>
+      <option value="dev">Dev</option>
+      <option value="urgent">Urgent</option>
+    </select>
+    <button type="submit" class="btn btn-oracle-primary btn-sm">+ Add</button>
+  </form>
+
+  <!-- Filters -->
+  <div class="td-filters">
+    <label>Filter:</label>
+    <form method="GET" class="d-flex gap-2 flex-wrap align-items-center">
+      <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="all" {% if status_filter == 'all' %}selected{% endif %}>All Status</option>
+        <option value="open" {% if status_filter == 'open' %}selected{% endif %}>Open</option>
+        <option value="in_progress" {% if status_filter == 'in_progress' %}selected{% endif %}>In Progress</option>
+        <option value="done" {% if status_filter == 'done' %}selected{% endif %}>Done</option>
+      </select>
+      <input type="date" name="start_date" class="form-control form-control-sm" value="{{ start_date }}" onchange="this.form.submit()">
+      <input type="date" name="end_date" class="form-control form-control-sm" value="{{ end_date }}" onchange="this.form.submit()">
+    </form>
+  </div>
+
+  <!-- Kanban View -->
+  <div class="td-kanban" id="kanbanView">
+    {% set open_tasks = rows|selectattr('status','equalto','open')|list %}
+    {% set progress_tasks = rows|selectattr('status','equalto','in_progress')|list %}
+    {% set done_tasks = rows|selectattr('status','equalto','done')|list %}
+
+    <div class="td-kanban-col">
+      <div class="td-kanban-head open">Open <span>{{ open_tasks|length }}</span></div>
+      <div class="td-kanban-body">
+        {% for t in open_tasks %}
+        {% set is_overdue = t.deadline and t.deadline < today_str %}
+        {% set is_soon = t.deadline and not is_overdue and t.deadline <= soon_str %}
+        <div class="td-card {% if t.pinned %}pinned{% endif %}" onclick="openTask({{ t.id }})">
+          <div class="td-card-title">
+            {% if t.pinned %}<span class="pin" title="Pinned">&#9733;</span>{% endif %}
+            {{ t.title }}
+          </div>
+          {% if t.details %}<div class="td-card-details">{{ t.details[:80] }}{% if t.details|length > 80 %}...{% endif %}</div>{% endif %}
+          <div class="td-card-meta">
+            <span class="pri {{ t.priority }}">{{ t.priority }}</span>
+            {% if t.category %}<span class="cat">{{ t.category }}</span>{% endif %}
+          </div>
+          <div class="td-card-footer">
+            <span class="td-card-assignee">{{ t.assigned_to_name or '' }}</span>
+            {% if t.deadline %}
+            <span class="td-card-due {% if is_overdue %}overdue{% elif is_soon %}soon{% else %}ok{% endif %}">
+              {{ t.deadline }}
+            </span>
+            {% endif %}
+          </div>
+          {% if t.progress and t.progress > 0 %}
+          <div class="td-prog"><div class="td-prog-fill" style="width:{{ t.progress }}%;background:{% if t.progress >= 75 %}#059669{% elif t.progress >= 40 %}#d97706{% else %}#2563eb{% endif %}"></div></div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="td-kanban-col">
+      <div class="td-kanban-head progress">In Progress <span>{{ progress_tasks|length }}</span></div>
+      <div class="td-kanban-body">
+        {% for t in progress_tasks %}
+        {% set is_overdue = t.deadline and t.deadline < today_str %}
+        {% set is_soon = t.deadline and not is_overdue and t.deadline <= soon_str %}
+        <div class="td-card {% if t.pinned %}pinned{% endif %}" onclick="openTask({{ t.id }})">
+          <div class="td-card-title">
+            {% if t.pinned %}<span class="pin" title="Pinned">&#9733;</span>{% endif %}
+            {{ t.title }}
+          </div>
+          {% if t.details %}<div class="td-card-details">{{ t.details[:80] }}{% if t.details|length > 80 %}...{% endif %}</div>{% endif %}
+          <div class="td-card-meta">
+            <span class="pri {{ t.priority }}">{{ t.priority }}</span>
+            {% if t.category %}<span class="cat">{{ t.category }}</span>{% endif %}
+          </div>
+          <div class="td-card-footer">
+            <span class="td-card-assignee">{{ t.assigned_to_name or '' }}</span>
+            {% if t.deadline %}
+            <span class="td-card-due {% if is_overdue %}overdue{% elif is_soon %}soon{% else %}ok{% endif %}">
+              {{ t.deadline }}
+            </span>
+            {% endif %}
+          </div>
+          <div class="td-prog"><div class="td-prog-fill" style="width:{{ t.progress }}%;background:{% if t.progress >= 75 %}#059669{% elif t.progress >= 40 %}#d97706{% else %}#2563eb{% endif %}"></div></div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="td-kanban-col">
+      <div class="td-kanban-head done">Done <span>{{ done_tasks|length }}</span></div>
+      <div class="td-kanban-body">
+        {% for t in done_tasks %}
+        <div class="td-card" onclick="openTask({{ t.id }})" style="opacity:.7">
+          <div class="td-card-title" style="text-decoration:line-through">{{ t.title }}</div>
+          <div class="td-card-meta">
+            <span class="pri {{ t.priority }}">{{ t.priority }}</span>
+            {% if t.category %}<span class="cat">{{ t.category }}</span>{% endif %}
+          </div>
+          <div class="td-card-footer">
+            <span class="td-card-assignee">{{ t.assigned_to_name or '' }}</span>
+            {% if t.deadline %}<span class="td-card-due ok">{{ t.deadline }}</span>{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- List View (hidden by default) -->
+  <div class="td-list" id="listView" style="display:none">
+    <div style="max-height:500px;overflow-y:auto">
+    <table class="table table-sm table-hover mb-0">
+      <thead>
+        <tr>
+          <th style="width:3%"></th>
+          <th>Task</th>
+          <th>Priority</th>
+          <th>Assigned To</th>
+          <th>Deadline</th>
+          <th>Status</th>
+          <th>Progress</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in rows %}
+        {% set is_overdue = t.deadline and t.deadline < today_str %}
+        <tr class="{% if t.status == 'done' %}text-muted{% endif %}">
+          <td>{% if t.pinned %}<span style="color:#f59e0b" title="Pinned">&#9733;</span>{% endif %}</td>
+          <td>
+            <strong class="{% if t.status == 'done' %}text-decoration-line-through{% endif %}">{{ t.title }}</strong>
+            {% if t.details %}<div class="small text-muted">{{ t.details[:60] }}{% if t.details|length > 60 %}...{% endif %}</div>{% endif %}
+            {% if t.category %}<span class="badge bg-light text-dark" style="font-size:.6rem">{{ t.category }}</span>{% endif %}
+          </td>
+          <td><span class="td-card-meta"><span class="pri {{ t.priority }}">{{ t.priority }}</span></span></td>
+          <td class="small">{{ t.assigned_to_name or '' }}</td>
+          <td class="small {% if is_overdue %}text-danger fw-bold{% endif %}">{{ t.deadline or '-' }}</td>
+          <td><span class="status-badge {{ t.status }}">{{ t.status|replace('_',' ') }}</span></td>
+          <td style="width:100px">
+            <div class="td-prog" style="height:5px"><div class="td-prog-fill" style="width:{{ t.progress }}%;background:{% if t.progress >= 75 %}#059669{% elif t.progress >= 40 %}#d97706{% else %}#2563eb{% endif %}"></div></div>
+            <div class="text-center small text-muted" style="font-size:.6rem">{{ t.progress }}%</div>
+          </td>
+          <td>
+            <button class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size:.65rem" onclick="openTask({{ t.id }})">Edit</button>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Task Modal -->
+<div class="td-modal-bg" id="taskModal">
+  <div class="td-modal">
+    <div class="td-modal-head">
+      <span>Edit Task</span>
+      <button type="button" style="border:none;background:none;font-size:1.2rem;cursor:pointer" onclick="closeModal()">&times;</button>
+    </div>
+    <form method="POST">
+      <input type="hidden" name="action" value="update_task">
+      <input type="hidden" name="task_id" id="modalTaskId">
+      <div class="td-modal-body">
+        <label>Status</label>
+        <select name="status" id="modalStatus" class="form-select form-select-sm">
+          <option value="open">Open</option>
+          <option value="in_progress">In Progress</option>
+          <option value="done">Done</option>
+        </select>
+        <label>Progress</label>
+        <input type="range" name="progress" id="modalProgress" min="0" max="100" step="5" class="form-range">
+        <div class="text-center small text-muted" id="modalProgressVal">0%</div>
+        <label>Priority</label>
+        <select name="priority" id="modalPriority" class="form-select form-select-sm">
+          <option value="high">High</option>
+          <option value="medium">Medium</option>
+          <option value="low">Low</option>
+        </select>
+        <label>Category</label>
+        <select name="category" id="modalCategory" class="form-select form-select-sm">
+          <option value="">None</option>
+          <option value="trading">Trading</option>
+          <option value="ops">Ops</option>
+          <option value="dev">Dev</option>
+          <option value="urgent">Urgent</option>
+        </select>
+        <div class="d-flex gap-2 mt-3">
+          <label class="d-flex align-items-center gap-1" style="font-size:.75rem;text-transform:none">
+            <input type="checkbox" name="pinned" id="modalPinned" value="1"> Pin to top
+          </label>
+        </div>
+      </div>
+      <div class="td-modal-foot">
+        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-oracle-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+var tasks = [
+  {% for t in rows %}
+  {id:{{ t.id }},status:"{{ t.status }}",progress:{{ t.progress or 0 }},priority:"{{ t.priority }}",category:"{{ t.category or '' }}",pinned:{{ 'true' if t.pinned else 'false' }}},
+  {% endfor %}
+];
+
+// View toggle
+document.querySelectorAll('.td-view-btn').forEach(function(btn){
+  btn.addEventListener('click',function(){
+    document.querySelectorAll('.td-view-btn').forEach(function(b){b.classList.remove('active')});
+    btn.classList.add('active');
+    var v=btn.dataset.view;
+    document.getElementById('kanbanView').style.display=v==='kanban'?'':'none';
+    document.getElementById('listView').style.display=v==='list'?'':'none';
+  });
+});
+
+// Modal
+function openTask(id){
+  var t=tasks.find(function(x){return x.id===id});
+  if(!t)return;
+  document.getElementById('modalTaskId').value=id;
+  document.getElementById('modalStatus').value=t.status;
+  document.getElementById('modalProgress').value=t.progress;
+  document.getElementById('modalProgressVal').textContent=t.progress+'%';
+  document.getElementById('modalPriority').value=t.priority;
+  document.getElementById('modalCategory').value=t.category;
+  document.getElementById('modalPinned').checked=t.pinned;
+  document.getElementById('taskModal').classList.add('show');
+}
+function closeModal(){document.getElementById('taskModal').classList.remove('show')}
+document.getElementById('modalProgress').addEventListener('input',function(){
+  document.getElementById('modalProgressVal').textContent=this.value+'%';
+});
+document.getElementById('taskModal').addEventListener('click',function(e){
+  if(e.target===this)closeModal();
+});
+</script>
+{% endblock %}

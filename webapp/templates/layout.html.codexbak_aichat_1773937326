@@ -1,0 +1,585 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Desvelado ZPL">
+    <meta name="theme-color" content="#003a70">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='zpl-favicon.svg') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='zpl-favicon.svg') }}">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>Desvelado ZPL App</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --oracle-blue: #003a70;
+            --oracle-light-blue: #0073e1;
+            --sidebar-bg: #f8f9fa;
+            --table-header-bg: #f1f3f5;
+            --border-color: #dee2e6;
+        }
+        html, body { height: 100%; overflow: hidden; font-family: 'Inter', sans-serif; font-size: 0.85rem; }
+        .header-bar {
+            height: 48px;
+            background-color: var(--oracle-blue);
+            color: #ffffff;
+            padding: 0 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+            z-index: 1001;
+        }
+        .header-brand { font-weight: 700; color: #ffffff; text-decoration: none; font-size: 1rem; }
+        .app-container { display: flex; height: calc(100% - 48px); width: 100%; }
+        .sidebar { width: 200px; background-color: var(--sidebar-bg); border-right: 1px solid var(--border-color); flex-shrink: 0; overflow-y: auto; transition: width .2s ease; }
+        body.sidebar-collapsed .sidebar { width: 64px; }
+        .main-content { flex-grow: 1; overflow-y: auto; padding: 1rem; background-color: #ffffff; }
+        .nav-link { color: #495057; padding: 0.6rem 1rem; border-bottom: 1px solid rgba(0,0,0,0.03); white-space: nowrap; display: flex; align-items: center; gap: 0.55rem; }
+        .nav-link .nav-icon {
+            width: 20px; height: 20px; border-radius: 4px; background: #e7edf4; color: #36506f;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 0.62rem; font-weight: 700; letter-spacing: .03em; flex-shrink: 0;
+        }
+        .nav-link .nav-text { overflow: hidden; text-overflow: ellipsis; }
+        .nav-link:hover, .nav-link.active { background-color: #ffffff; color: var(--oracle-light-blue); font-weight: 600; border-left: 3px solid var(--oracle-light-blue); }
+        body.sidebar-collapsed .nav-link { justify-content: center; padding-left: .3rem; padding-right: .3rem; }
+        body.sidebar-collapsed .nav-link .nav-text { display: none; }
+        .card { border-radius: 4px; border: 1px solid var(--border-color); }
+        .card-header { background-color: var(--table-header-bg); padding: 0.4rem 0.75rem; font-weight: 600; font-size: 0.8rem; text-transform: uppercase; }
+        .table { font-size: 0.8rem; margin-bottom: 0; }
+        .table thead th { background-color: var(--table-header-bg); color: #495057; border-bottom: 1px solid var(--border-color); padding: 0.4rem; }
+        .btn-oracle-primary { background-color: var(--oracle-light-blue); color: white; border: none; border-radius: 2px; padding: 0.3rem 0.8rem; font-weight: 600; font-size: 0.8rem; }
+        .btn-oracle { background-color: #f8f9fa; border: 1px solid #ced4da; padding: 0.2rem 0.6rem; font-size: 0.75rem; border-radius: 2px; }
+        .mini-cal { font-size: 0.65rem; border-collapse: collapse; width: 100%; }
+        .mini-cal td { border: 1px solid #f1f3f5; width: 14.28%; height: 24px; position: relative; }
+        .cal-day-num { position: absolute; top: 1px; left: 2px; color: #adb5bd; }
+        .cal-amt { display: block; text-align: center; font-weight: 700; margin-top: 6px; }
+        .pos { color: #198754; }
+        .neg { color: #dc3545; }
+        .scrollable-table-container { max-height: calc(100vh - 250px); overflow-y: auto; }
+        .notif-btn { color: #fff; position: relative; text-decoration: none; }
+        .notif-badge { position: absolute; top: -6px; right: -8px; font-size: 0.65rem; }
+        .mobile-menu-btn {
+            display: none;
+            border: 1px solid rgba(255,255,255,0.45);
+            color: #fff;
+            background: transparent;
+            border-radius: 4px;
+            width: 34px;
+            height: 30px;
+            padding: 0;
+            font-size: 1rem;
+            line-height: 1;
+        }
+        .sidebar-pin-btn {
+            border: 1px solid rgba(255,255,255,0.45);
+            color: #fff;
+            background: transparent;
+            border-radius: 4px;
+            width: 34px;
+            height: 30px;
+            padding: 0;
+            font-size: 0.9rem;
+            line-height: 1;
+        }
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 48px 0 0 0;
+            background: rgba(0,0,0,0.35);
+            z-index: 1000;
+        }
+        .status-bar {
+            position: fixed;
+            left: 220px;
+            right: 16px;
+            bottom: 14px;
+            z-index: 1080;
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+            pointer-events: none;
+            align-items: flex-end;
+        }
+        body.sidebar-collapsed .status-bar { left: 84px; }
+        .status-toast {
+            pointer-events: auto;
+            display: flex;
+            align-items: flex-start;
+            gap: 0.75rem;
+            padding: 0.85rem 0.95rem;
+            border-radius: 16px;
+            border: 1px solid rgba(95, 116, 140, 0.18);
+            box-shadow: 0 18px 44px rgba(20, 37, 60, 0.16);
+            backdrop-filter: blur(14px);
+            background: rgba(255,255,255,0.92);
+            color: #213247;
+            max-width: 760px;
+            animation: status-slide-up .22s ease;
+        }
+        .status-toast.status-idle {
+            background: rgba(246, 250, 255, 0.88);
+            border-left: 4px solid #6c8fb5;
+            color: #31455d;
+        }
+        .status-toast.status-success { border-left: 4px solid #198754; }
+        .status-toast.status-info,
+        .status-toast.status-message { border-left: 4px solid #0d6efd; }
+        .status-toast.status-warning { border-left: 4px solid #f0ad4e; }
+        .status-toast.status-danger,
+        .status-toast.status-error { border-left: 4px solid #dc3545; }
+        .status-toast-body {
+            flex: 1;
+            min-width: 0;
+        }
+        .status-toast-title {
+            font-size: 0.74rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #6d7f93;
+            margin-bottom: 0.2rem;
+        }
+        .status-toast-message {
+            font-size: 0.86rem;
+            line-height: 1.45;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .status-toast-close {
+            border: 0;
+            background: transparent;
+            color: #6d7f93;
+            font-size: 1rem;
+            line-height: 1;
+            padding: 0.05rem;
+            cursor: pointer;
+        }
+        .status-toast-copy {
+            border: 0;
+            background: rgba(232, 238, 245, 0.92);
+            color: #4d627a;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 0.28rem 0.55rem;
+            border-radius: 999px;
+            cursor: pointer;
+            align-self: center;
+        }
+        .status-bar-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+            align-items: flex-end;
+            width: 100%;
+        }
+        @keyframes status-slide-up {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulse { 0% { transform: scale(0.95); opacity: 0.7; } 70% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(0.95); opacity: 0.7; } }
+        @media (max-width: 991.98px) {
+            html, body { overflow: auto; font-size: 0.9rem; }
+            .mobile-menu-btn { display: inline-block; }
+            .sidebar-pin-btn { display: none; }
+            .header-bar {
+                height: auto;
+                min-height: 48px;
+                padding: 0.55rem 0.7rem;
+                flex-wrap: wrap;
+                gap: 0.4rem;
+            }
+            .header-brand { font-size: 0.95rem; }
+            .app-container {
+                height: auto;
+                min-height: calc(100vh - 48px);
+                flex-direction: column;
+            }
+            .sidebar {
+                display: none;
+                position: fixed;
+                top: 48px;
+                left: 0;
+                width: min(82vw, 320px);
+                height: calc(100vh - 48px);
+                max-height: none;
+                transform: translateX(-100%);
+                transition: transform .2s ease;
+                z-index: 1001;
+                border-right: 1px solid var(--border-color);
+                border-bottom: 0;
+                box-shadow: 0 8px 18px rgba(0,0,0,.22);
+            }
+            body.sidebar-collapsed .sidebar { width: min(82vw, 320px); }
+            body.sidebar-open .sidebar { display: block; transform: translateX(0); }
+            body.sidebar-open .sidebar-backdrop { display: block; }
+            .main-content { padding: 0.75rem; }
+            .scrollable-table-container {
+                max-height: none;
+                overflow-x: auto;
+                overflow-y: auto;
+            }
+            .table { min-width: 640px; }
+            .status-bar {
+                left: 10px;
+                right: 10px;
+                bottom: 10px;
+            }
+            body.sidebar-collapsed .status-bar { left: 10px; }
+            .status-toast {
+                max-width: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header-bar">
+        <div class="d-flex align-items-center gap-4">
+            {% if session.get('user_id') %}
+            <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open Menu">&#9776;</button>
+            <button type="button" class="sidebar-pin-btn" id="sidebarCollapseBtn" aria-label="Collapse Sidebar" title="Collapse Sidebar">&#9776;</button>
+            {% endif %}
+            <a href="{{ url_for('index') }}" class="header-brand">Desvelado ZPL App</a>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+            {% if session.get('user_id') %}
+            <div class="dropdown">
+                <a class="notif-btn" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Notifications">
+                    <span style="font-size:1rem;">&#128276;</span>
+                    {% if notif.count > 0 %}
+                    <span class="badge bg-danger rounded-pill notif-badge">{{ notif.count }}</span>
+                    {% endif %}
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    {% if notif['items'] %}
+                        {% for n in notif['items'] %}
+                        <li><a class="dropdown-item d-flex justify-content-between" href="{{ n.url }}"><span>{{ n.label }}</span><span class="badge bg-secondary">{{ n.count }}</span></a></li>
+                        {% endfor %}
+                    {% else %}
+                        <li><span class="dropdown-item-text text-muted">No notifications</span></li>
+                    {% endif %}
+                </ul>
+            </div>
+            <span class="small opacity-75">{{ session.get('username') }} ({{ session.get('role')|upper }})</span>
+            <a href="{{ url_for('logout') }}" class="text-white small text-decoration-none border px-2 py-0">Logout</a>
+            {% else %}
+            <a href="{{ url_for('login') }}" class="text-white small text-decoration-none border px-2 py-0">Login</a>
+            {% endif %}
+        </div>
+    </div>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <div class="app-container">
+        {% if session.get('user_id') %}
+        <div class="sidebar" id="appSidebar">
+            <nav class="nav flex-column">
+                {% if session.get('role') == 'master' %}
+                <a class="nav-link {% if request.endpoint == 'master_dashboard' %}active{% endif %}" href="{{ url_for('master_dashboard') }}">System Admin</a>
+                <a class="nav-link {% if request.endpoint == 'approvals' %}active{% endif %}" href="{{ url_for('approvals') }}">Approvals</a>
+                <a class="nav-link {% if request.endpoint == 'changelog' %}active{% endif %}" href="{{ url_for('changelog') }}">Audit Log</a>
+                <a class="nav-link {% if request.endpoint == 'app_logs_page' %}active{% endif %}" href="{{ url_for('app_logs_page') }}">Logs</a>
+                {% endif %}
+                {% if session.get('role') in ['master', 'editor'] %}
+                <a class="nav-link {% if request.endpoint == 'rustdesk_console' %}active{% endif %}" href="{{ url_for('rustdesk_console') }}">RustDesk</a>
+                <a class="nav-link {% if request.endpoint == 'editor_dashboard' %}active{% endif %}" href="{{ url_for('editor_dashboard') }}">Standard Entry</a>
+                <a class="nav-link {% if request.endpoint == 'focused_editor' %}active{% endif %}" href="{{ url_for('focused_editor') }}">Speed Entry</a>
+                <a class="nav-link {% if request.endpoint == 'cost_allocation' %}active{% endif %}" href="{{ url_for('cost_allocation') }}">Cost Allocation</a>
+                <a class="nav-link {% if request.endpoint == 'margin_master_page' %}active{% endif %}" href="{{ url_for('margin_master_page') }}">Margin Master</a>
+                <a class="nav-link {% if request.endpoint == 'sheet_matrix' %}active{% endif %}" href="{{ url_for('sheet_matrix') }}">Sheet Matrix</a>
+                <a class="nav-link {% if request.endpoint == 'zerodha_connect' %}active{% endif %}" href="{{ url_for('zerodha_connect') }}">Zerodha Connect</a>
+                <a class="nav-link {% if request.endpoint == 'charts_page' %}active{% endif %}" href="{{ url_for('charts_page') }}">Charts</a>
+                <a class="nav-link {% if request.endpoint == 'strategy_builder' %}active{% endif %}" href="{{ url_for('strategy_builder') }}">Strategy Builder</a>
+                <a class="nav-link {% if request.endpoint == 'scan_page' %}active{% endif %}" href="{{ url_for('scan_page') }}">Scan</a>
+                <a class="nav-link {% if request.endpoint == 'calendar_view' %}active{% endif %}" href="{{ url_for('calendar_view') }}">Yearly Calendar</a>
+                <a class="nav-link {% if request.endpoint == 'analytics' %}active{% endif %}" href="{{ url_for('analytics') }}">Analytics</a>
+                <a class="nav-link {% if request.endpoint == 'performance' %}active{% endif %}" href="{{ url_for('performance') }}">Performance</a>
+                <a class="nav-link {% if request.endpoint == 'todo' %}active{% endif %}" href="{{ url_for('todo') }}">To-Do</a>
+                <a class="nav-link {% if request.endpoint == 'notes' %}active{% endif %}" href="{{ url_for('notes') }}">Notes</a>
+                <a class="nav-link {% if request.endpoint == 'leaves' %}active{% endif %}" href="{{ url_for('leaves') }}">Leaves</a>
+                <a class="nav-link {% if request.endpoint == 'summary' %}active{% endif %}" href="{{ url_for('summary') }}">Summary</a>
+                {% endif %}
+                {% if session.get('role') == 'employee' %}
+                <a class="nav-link {% if request.endpoint == 'employee_dashboard' %}active{% endif %}" href="{{ url_for('employee_dashboard') }}">My Dashboard</a>
+                <a class="nav-link {% if request.endpoint == 'cost_allocation' %}active{% endif %}" href="{{ url_for('cost_allocation') }}">My Costing</a>
+                <a class="nav-link {% if request.endpoint == 'performance' %}active{% endif %}" href="{{ url_for('performance') }}">My Performance</a>
+                <a class="nav-link {% if request.endpoint == 'todo' %}active{% endif %}" href="{{ url_for('todo') }}">My To-Do</a>
+                <a class="nav-link {% if request.endpoint == 'notes' %}active{% endif %}" href="{{ url_for('notes') }}">My Notes</a>
+                <a class="nav-link {% if request.endpoint == 'leaves' %}active{% endif %}" href="{{ url_for('leaves') }}">My Leaves</a>
+                {% endif %}
+                {% if session.get('role') == 'hr' %}
+                <a class="nav-link {% if request.endpoint == 'leaves' %}active{% endif %}" href="{{ url_for('leaves') }}">Leaves</a>
+                <a class="nav-link {% if request.endpoint == 'todo' %}active{% endif %}" href="{{ url_for('todo') }}">To-Do</a>
+                <a class="nav-link {% if request.endpoint == 'notes' %}active{% endif %}" href="{{ url_for('notes') }}">Notes</a>
+                {% endif %}
+                <a class="nav-link" href="{{ url_for('wiki') }}">Help</a>
+            </nav>
+        </div>
+        {% endif %}
+        <div class="main-content">
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+    {% if request.endpoint != 'charts_page' %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    <div class="status-bar" id="globalStatusBar">
+        <div class="status-toast status-idle" id="globalStatusIdle">
+            <div class="status-toast-body">
+                <div class="status-toast-title">Status</div>
+                <div class="status-toast-message">All good</div>
+            </div>
+        </div>
+        <div class="status-bar-stack" id="globalStatusStack">
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="status-toast status-{{ category|lower }}" data-timeout="{% if category in ['danger', 'error', 'warning'] %}12000{% elif category == 'success' %}5000{% else %}7000{% endif %}">
+                    <div class="status-toast-body">
+                        <div class="status-toast-title">{{ category }}</div>
+                        <div class="status-toast-message">{{ message }}</div>
+                    </div>
+                    <button type="button" class="status-toast-copy" data-copy="1">Copy</button>
+                    <button type="button" class="status-toast-close" aria-label="Close">&times;</button>
+                </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+    {% endwith %}
+    {% endif %}
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            const bar = document.getElementById('globalStatusBar');
+            const stack = document.getElementById('globalStatusStack');
+            const idle = document.getElementById('globalStatusIdle');
+            if (!bar || !stack || !idle) return;
+            const monitoredEndpoints = new Set([
+                'master_dashboard',
+                'approvals',
+                'changelog',
+                'rustdesk_console',
+                'editor_dashboard',
+                'focused_editor',
+                'cost_allocation',
+                'margin_master_page',
+                'sheet_matrix',
+                'calendar_view',
+                'analytics',
+                'performance',
+                'todo',
+                'notes',
+                'leaves',
+                'summary'
+            ]);
+            const currentEndpoint = {{ (request.endpoint or '')|tojson }};
+            const clientIssueUrl = {{ url_for('app_logs_client_issue')|tojson }};
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const buildCopyText = function (toast) {
+                const title = toast.querySelector('.status-toast-title')?.textContent?.trim() || 'Issue';
+                const message = toast.querySelector('.status-toast-message')?.textContent?.trim() || '';
+                return `${title}: ${message}`.trim();
+            };
+            const createToast = function (category, message, timeoutMs) {
+                const toast = document.createElement('div');
+                toast.className = `status-toast status-${(category || 'info').toLowerCase()}`;
+                if (timeoutMs) toast.setAttribute('data-timeout', String(timeoutMs));
+                toast.innerHTML = `
+                    <div class="status-toast-body">
+                        <div class="status-toast-title">${category || 'Info'}</div>
+                        <div class="status-toast-message"></div>
+                    </div>
+                    <button type="button" class="status-toast-copy" data-copy="1">Copy</button>
+                    <button type="button" class="status-toast-close" aria-label="Close">&times;</button>
+                `;
+                toast.querySelector('.status-toast-message').textContent = message || '';
+                stack.prepend(toast);
+                wireToast(toast);
+                syncIdle();
+                return toast;
+            };
+            const syncIdle = function () {
+                idle.style.display = stack.querySelector('.status-toast') ? 'none' : 'flex';
+            };
+            const dismiss = function (toast) {
+                if (!toast) return;
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(function () {
+                    toast.remove();
+                    syncIdle();
+                }, 180);
+            };
+            const wireToast = function (toast) {
+                const timeout = Number(toast.getAttribute('data-timeout') || 0);
+                const closeBtn = toast.querySelector('.status-toast-close');
+                const copyBtn = toast.querySelector('.status-toast-copy');
+                if (closeBtn) closeBtn.addEventListener('click', function () { dismiss(toast); });
+                if (copyBtn) {
+                    copyBtn.addEventListener('click', function () {
+                        navigator.clipboard.writeText(buildCopyText(toast));
+                    });
+                }
+                if (timeout > 0) {
+                    window.setTimeout(function () { dismiss(toast); }, timeout);
+                }
+            };
+            stack.querySelectorAll('.status-toast').forEach(wireToast);
+            syncIdle();
+
+            const reportClientIssue = function (level, source, message, details) {
+                if (!monitoredEndpoints.has(currentEndpoint)) return;
+                createToast(level || 'ERROR', `${message}${details ? ` | ${details}` : ''}`, 15000);
+                fetch(clientIssueUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-Token': csrfToken
+                    },
+                    body: JSON.stringify({
+                        level: level || 'ERROR',
+                        source: source || `client:${currentEndpoint}`,
+                        message: message || 'Client issue',
+                        details: details || ''
+                    })
+                }).catch(function () {});
+            };
+
+            if (monitoredEndpoints.has(currentEndpoint)) {
+                window.addEventListener('error', function (event) {
+                    reportClientIssue('ERROR', `client:${currentEndpoint}`, event.message || 'Client error', `${event.filename || ''}:${event.lineno || 0}:${event.colno || 0}`);
+                });
+                window.addEventListener('unhandledrejection', function (event) {
+                    const reason = event.reason;
+                    let details = '';
+                    if (reason && typeof reason === 'object') {
+                        details = reason.stack || reason.message || JSON.stringify(reason);
+                    } else {
+                        details = String(reason || '');
+                    }
+                    reportClientIssue('ERROR', `client:${currentEndpoint}`, 'Unhandled promise rejection', details);
+                });
+                window.zplPushStatusIssue = reportClientIssue;
+            }
+        })();
+        (function () {
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            if (!token) return;
+            document.querySelectorAll('form[method="POST"], form[method="post"]').forEach(function (f) {
+                if (!f.querySelector('input[name="_csrf_token"]')) {
+                    const i = document.createElement('input');
+                    i.type = 'hidden';
+                    i.name = '_csrf_token';
+                    i.value = token;
+                    f.appendChild(i);
+                }
+            });
+        })();
+        (function () {
+            const sidebar = document.getElementById('appSidebar');
+            if (!sidebar) return;
+            const links = sidebar.querySelectorAll('.nav-link');
+            links.forEach(function (a) {
+                if (a.querySelector('.nav-icon')) return;
+                const text = (a.textContent || '').trim();
+                if (!text) return;
+                const parts = text.split(/\s+/).filter(Boolean);
+                const iconText = ((parts[0] || '').slice(0, 1) + (parts[1] || '').slice(0, 1)).toUpperCase();
+                a.textContent = '';
+                const ico = document.createElement('span');
+                ico.className = 'nav-icon';
+                ico.textContent = iconText || '•';
+                const tx = document.createElement('span');
+                tx.className = 'nav-text';
+                tx.textContent = text;
+                a.appendChild(ico);
+                a.appendChild(tx);
+            });
+        })();
+        (function () {
+            const collapseBtn = document.getElementById('sidebarCollapseBtn');
+            const sidebar = document.getElementById('appSidebar');
+            if (!collapseBtn || !sidebar) return;
+            const key = 'zpl_sidebar_collapsed';
+            const applyState = function (collapsed) {
+                document.body.classList.toggle('sidebar-collapsed', !!collapsed);
+                collapseBtn.setAttribute('title', collapsed ? 'Expand Sidebar' : 'Collapse Sidebar');
+            };
+            const stored = localStorage.getItem(key);
+            if (window.innerWidth > 991 && stored === '1') applyState(true);
+            collapseBtn.addEventListener('click', function () {
+                if (window.innerWidth <= 991) return;
+                const next = !document.body.classList.contains('sidebar-collapsed');
+                applyState(next);
+                localStorage.setItem(key, next ? '1' : '0');
+            });
+            window.addEventListener('resize', function () {
+                if (window.innerWidth <= 991) {
+                    document.body.classList.remove('sidebar-collapsed');
+                } else if (localStorage.getItem(key) === '1') {
+                    document.body.classList.add('sidebar-collapsed');
+                }
+            });
+        })();
+        (function () {
+            const btn = document.getElementById('mobileMenuBtn');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            const sidebar = document.getElementById('appSidebar');
+            if (!btn || !backdrop || !sidebar) return;
+            const closeMenu = function () { document.body.classList.remove('sidebar-open'); };
+            btn.addEventListener('click', function () { document.body.classList.toggle('sidebar-open'); });
+            backdrop.addEventListener('click', closeMenu);
+            sidebar.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', closeMenu); });
+            window.addEventListener('resize', function () {
+                if (window.innerWidth > 991) closeMenu();
+            });
+        })();
+        (function () {
+            const syncState = document.getElementById('syncState');
+            const syncPulse = document.getElementById('syncPulse');
+            const syncBar = document.getElementById('syncProgressBar');
+            const syncMsg = document.getElementById('syncMessage');
+            const syncLastRun = document.getElementById('syncLastRun');
+            const syncRecords = document.getElementById('syncRecords');
+            const adminSyncState = document.getElementById('adminSyncState');
+            const adminSyncLastRun = document.getElementById('adminSyncLastRun');
+            const adminSyncRecords = document.getElementById('adminSyncRecords');
+            const adminSyncMsg = document.getElementById('adminSyncMessage');
+            const adminSyncBar = document.getElementById('adminSyncProgressBar');
+            if (!syncState && !adminSyncState) return;
+
+            const updateUi = function (data) {
+                const active = !!data.active;
+                const stateLabel = active ? 'Processing...' : 'Idle';
+                const pct = Number(data.progress_percent || 0);
+                const boundedPct = (pct < 0 ? 0 : (pct > 100 ? 100 : pct)) + '%';
+                if (syncState) syncState.textContent = stateLabel;
+                if (syncPulse) syncPulse.classList.toggle('status-active', active);
+                if (syncBar) syncBar.style.width = boundedPct;
+                if (syncMsg) syncMsg.textContent = (data.message || '').slice(0, 120);
+                if (syncLastRun && data.last_run) syncLastRun.textContent = data.last_run;
+                if (syncRecords && (data.records !== undefined)) syncRecords.textContent = String(data.records);
+                if (adminSyncState) adminSyncState.textContent = stateLabel;
+                if (adminSyncLastRun && data.last_run) adminSyncLastRun.textContent = data.last_run;
+                if (adminSyncRecords && (data.records !== undefined)) adminSyncRecords.textContent = String(data.records);
+                if (adminSyncMsg) adminSyncMsg.textContent = (data.message || '').slice(0, 180) || 'No sync activity yet.';
+                if (adminSyncBar) adminSyncBar.style.width = boundedPct;
+            };
+
+            const poll = function () {
+                fetch('{{ url_for("sync_status_api") }}', { credentials: 'same-origin' })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (json) { if (json && json.ok) updateUi(json); })
+                    .catch(function () { });
+            };
+
+            poll();
+            setInterval(poll, 3000);
+        })();
+    </script>
+</body>
+</html>

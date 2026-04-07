@@ -1,0 +1,42 @@
+﻿# Global ignores
+.env
+.env.*
+*.env
+*.key
+*.pem
+*.crt
+*.p12
+*.jks
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.venv/
+venv/
+
+# Data / runtime
+*.db
+*.sqlite
+*.sqlite3
+*.log
+*.pid
+*.lock
+
+# Local secrets / generated
+webapp/.flask_secret_key
+webapp/zerodha_pg_worker.env
+webapp/zerodha_tokens.txt
+webapp/config/.deploy.env
+webapp/config/*.local.env
+webapp/uploads/
+webapp/log_exports/
+webapp/backups/
+webapp/gunicorn.ctl
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

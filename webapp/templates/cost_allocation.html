@@ -1,0 +1,560 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 zpl-page">
+    <h5 class="fw-bold m-0 text-primary">COST ALLOCATION</h5>
+    <div class="d-flex gap-2 align-items-center">
+        <form method="GET" class="d-flex gap-2">
+            <input type="hidden" name="tab" value="{{ tab }}">
+            <input type="hidden" name="margin_start_date" value="{{ margin_start_date }}">
+            <input type="hidden" name="margin_end_date" value="{{ margin_end_date }}">
+            <input type="hidden" name="margin_email_date" value="{{ margin_email_date }}">
+            <input type="month" name="month" class="form-control form-control-sm" value="{{ month }}">
+            {% if session.get('role') in ['master', 'editor'] %}
+            <select name="view_scope" class="form-select form-select-sm" style="width: 170px;">
+                <option value="employee" {% if view_scope == 'employee' %}selected{% endif %}>Employee Wise</option>
+                <option value="group" {% if view_scope == 'group' %}selected{% endif %}>Group Wise</option>
+                <option value="company" {% if view_scope == 'company' %}selected{% endif %}>Company Wise</option>
+            </select>
+            {% endif %}
+            <select name="employee_id" class="form-select form-select-sm" style="min-width: 220px;" {% if view_scope != 'employee' %}disabled{% endif %}>
+                <option value="">All Employees</option>
+                {% for e in employees %}
+                <option value="{{ e.id }}" {% if selected_emp|string == e.id|string %}selected{% endif %}>{{ e.name }}</option>
+                {% endfor %}
+            </select>
+            {% if session.get('role') in ['master', 'editor'] %}
+            <select name="group_id" class="form-select form-select-sm" style="min-width: 220px;" {% if view_scope != 'group' %}disabled{% endif %}>
+                <option value="">Select Group</option>
+                {% for g in groups %}
+                <option value="{{ g.id }}" {% if selected_group|string == g.id|string %}selected{% endif %}>{{ g.name }}</option>
+                {% endfor %}
+            </select>
+            {% endif %}
+            <button class="btn btn-oracle-primary btn-sm px-3">Load</button>
+        </form>
+        {% if session.get('role') in ['master', 'editor'] %}
+        <a class="btn btn-oracle btn-sm" href="{{ url_for('export_costing_csv', scope='range', granularity='day', start_date=month_start, end_date=month_end) }}">CSV Day</a>
+        <a class="btn btn-oracle btn-sm" href="{{ url_for('export_costing_csv', scope='range', granularity='month', start_date=month_start, end_date=month_end) }}">CSV Month</a>
+        <a class="btn btn-oracle btn-sm" href="{{ url_for('export_costing_csv', scope='all', granularity='day') }}">CSV All (Day)</a>
+        <a class="btn btn-oracle btn-sm" href="{{ url_for('export_costing_csv', scope='all', granularity='month') }}">CSV All (Month)</a>
+        {% endif %}
+    </div>
+</div>
+
+<ul class="nav nav-tabs zpl-tabs mb-3">
+    {% if is_manager %}
+    <li class="nav-item"><a class="nav-link {% if tab == 'definitions' %}active{% endif %}" href="{{ url_for('cost_allocation', tab='definitions', month=month, view_scope=view_scope, employee_id=selected_emp, group_id=selected_group, matrix_mode=matrix_mode, cost_head_id=selected_head) }}">Cost Definitions</a></li>
+    <li class="nav-item"><a class="nav-link {% if tab == 'allocation' %}active{% endif %}" href="{{ url_for('cost_allocation', tab='allocation', month=month, view_scope=view_scope, employee_id=selected_emp, group_id=selected_group, matrix_mode=matrix_mode, cost_head_id=selected_head) }}">Allocation Matrix</a></li>
+    {% endif %}
+    <li class="nav-item"><a class="nav-link {% if tab == 'matrix_days' %}active{% endif %}" href="{{ url_for('cost_allocation', tab='matrix_days', month=month, view_scope=view_scope, employee_id=selected_emp, group_id=selected_group, matrix_mode=matrix_mode, cost_head_id=selected_head) }}">Cost Days Matrix</a></li>
+    <li class="nav-item"><a class="nav-link {% if tab == 'analysis' %}active{% endif %}" href="{{ url_for('cost_allocation', tab='analysis', month=month, view_scope=view_scope, employee_id=selected_emp, group_id=selected_group, matrix_mode=matrix_mode, cost_head_id=selected_head) }}">Cost vs PL Analysis</a></li>
+</ul>
+
+{% if tab == 'definitions' %}
+{% if not is_manager %}
+<div class="alert alert-info">Cost definitions are managed by editors/masters. Your view shows only enabled costs for your profile.</div>
+{% else %}
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header text-primary">ADD COST TYPE</div>
+            <div class="card-body p-3">
+                <form method="POST" class="row g-2">
+                    <input type="hidden" name="action" value="add_cost_head">
+                    <div class="col-12"><input type="text" name="name" class="form-control form-control-sm" placeholder="Cost type name" required></div>
+                    <div class="col-12">
+                        <select name="calc_mode" class="form-select form-select-sm">
+                            <option value="flat_mul">Base * Multiplier</option>
+                            <option value="capital_interest">Capital * Interest</option>
+                        </select>
+                    </div>
+                    <div class="col-12"><button class="btn btn-oracle-primary btn-sm w-100">Add Cost Type</button></div>
+                </form>
+            </div>
+        </div>
+        <div class="card mt-3">
+            <div class="card-header text-primary">COST TYPES</div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th class="ps-3">Type</th><th>Status</th><th class="text-end pe-3">Action</th></tr></thead>
+                    <tbody>
+                        {% for h in heads %}
+                        <tr>
+                            <td class="ps-3">{{ h.name }}</td>
+                            <td>{% if h.is_active %}<span class="badge bg-success">Enabled</span>{% else %}<span class="badge bg-secondary">Disabled</span>{% endif %}</td>
+                            <td class="text-end pe-3">
+                                <form method="POST" class="d-inline">
+                                    <input type="hidden" name="action" value="toggle_cost_head">
+                                    <input type="hidden" name="head_id" value="{{ h.id }}">
+                                    <input type="hidden" name="is_active" value="{{ 0 if h.is_active else 1 }}">
+                                    <button class="btn btn-oracle btn-sm py-0 px-2">{{ 'Disable' if h.is_active else 'Enable' }}</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        {% if is_manager %}
+        <div class="card mb-3">
+            <div class="card-header text-primary">ENABLE / DISABLE COST TYPE FOR ONE OR MANY EMPLOYEES</div>
+            <div class="card-body p-3">
+                <form method="POST" class="row g-2">
+                    <input type="hidden" name="action" value="set_employee_head_status">
+                    <input type="hidden" name="month" value="{{ month }}">
+                    <div class="col-md-4">
+                        <label class="form-label small">Employees (multi-select)</label>
+                        <select name="employee_ids[]" class="form-select form-select-sm" multiple size="5" required>
+                            {% for e in employees %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small">Cost Type</label>
+                        <select name="cost_head_id" class="form-select form-select-sm" required>
+                            {% for h in active_heads %}<option value="{{ h.id }}">{{ h.name }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small">Status</label>
+                        <select name="is_enabled" class="form-select form-select-sm"><option value="1">Enable</option><option value="0">Disable</option></select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end"><button class="btn btn-oracle-primary btn-sm w-100">Apply</button></div>
+                </form>
+            </div>
+        </div>
+        <div class="card mb-3">
+            <div class="card-header text-primary">EMPLOYEE x COST TYPE STATUS ({{ month }})</div>
+            <div class="card-body p-0 scrollable-table-container">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead><tr><th class="ps-3">Employee</th>{% for h in active_heads %}<th class="text-center">{{ h.name }}</th>{% endfor %}</tr></thead>
+                    <tbody>
+                        {% for r in status_rows %}
+                        <tr><td class="ps-3 fw-bold">{{ r.employee_name }}</td>{% for s in r.heads %}<td class="text-center">{% if s.is_enabled %}<span class="badge bg-success">On</span>{% else %}<span class="badge bg-secondary">Off</span>{% endif %}</td>{% endfor %}</tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+        <div class="card">
+            <div class="card-header text-primary">WORKING DAYS / HOLIDAYS ({{ month }})</div>
+            <div class="card-body p-0 scrollable-table-container">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th class="ps-3">Date</th><th>Status</th><th>Note</th><th class="text-end pe-3">Save</th></tr></thead>
+                    <tbody>
+                        {% for d in month_days %}
+                        <tr>
+                            <form method="POST">
+                                <input type="hidden" name="action" value="set_workday">
+                                <input type="hidden" name="date" value="{{ d.date }}">
+                                <td class="ps-3">{{ d.date }}</td>
+                                <td><select name="is_working" class="form-select form-select-sm"><option value="1" {% if d.is_working %}selected{% endif %}>Working</option><option value="0" {% if not d.is_working %}selected{% endif %}>Holiday</option></select></td>
+                                <td><input type="text" name="note" class="form-control form-control-sm" value="{{ d.note }}"></td>
+                                <td class="text-end pe-3"><button class="btn btn-oracle btn-sm py-0 px-2">Save</button></td>
+                            </form>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endif %}
+
+{% if tab == 'allocation' %}
+{% if not is_manager %}
+<div class="alert alert-info">Allocation setup is managed by editors/masters. Please use <strong>Cost Days Matrix</strong> or <strong>Cost vs PL Analysis</strong> to view your costing.</div>
+{% else %}
+<div class="card">
+    <div class="card-header text-primary">QUICK EMPLOYEE COST SETUP</div>
+    <div class="card-body p-0 scrollable-table-container">
+        <table class="table table-sm table-bordered align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-3">Employee</th><th class="text-end">Salary</th><th class="text-end">Sal. Multiplier</th><th class="text-end">Capital</th>
+                    <th>Cap Mode</th><th class="text-end">Interest %</th><th class="text-end">ID Cost</th><th class="text-end">ID Multi</th>
+                    <th class="text-end">Other</th><th class="text-end">Other Multi</th><th class="text-end pe-3">Save</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for p in profile_rows %}
+                <tr>
+                    <form method="POST">
+                        <input type="hidden" name="action" value="upsert_employee_cost_profile">
+                        <input type="hidden" name="month" value="{{ month }}">
+                        <input type="hidden" name="employee_id" value="{{ p.employee_id }}">
+                        <td class="ps-3 fw-bold">{{ p.employee_name }}</td>
+                        <td><input type="number" step="0.01" name="salary_base" class="form-control form-control-sm text-end" value="{{ p.salary_base }}"></td>
+                        <td><input type="number" step="0.01" name="salary_multiplier" class="form-control form-control-sm text-end" value="{{ p.salary_multiplier }}"></td>
+                        <td><input type="number" step="0.01" name="capital_amount" class="form-control form-control-sm text-end" value="{{ p.capital_amount }}"></td>
+                        <td><select name="capital_mode" class="form-select form-select-sm"><option value="monthly" {% if p.capital_mode != 'daily' %}selected{% endif %}>Monthly</option><option value="daily" {% if p.capital_mode == 'daily' %}selected{% endif %}>Daily</option></select></td>
+                        <td><input type="number" step="0.01" name="interest_rate" class="form-control form-control-sm text-end" value="{{ p.interest_rate }}"></td>
+                        <td><input type="number" step="0.01" name="id_base" class="form-control form-control-sm text-end" value="{{ p.id_base }}"></td>
+                        <td><input type="number" step="0.01" name="id_multiplier" class="form-control form-control-sm text-end" value="{{ p.id_multiplier }}"></td>
+                        <td><input type="number" step="0.01" name="other_base" class="form-control form-control-sm text-end" value="{{ p.other_base }}"></td>
+                        <td><input type="number" step="0.01" name="other_multiplier" class="form-control form-control-sm text-end" value="{{ p.other_multiplier }}"></td>
+                        <td class="text-end pe-3"><button class="btn btn-oracle-primary btn-sm py-0 px-2">Save</button></td>
+                    </form>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endif %}
+
+{% if tab == 'matrix_days' %}
+<ul class="nav nav-tabs zpl-tabs mb-3">
+    <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#company-matrix-pane" type="button">Company Matrix</button></li>
+    <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#employee-daily-pane" type="button">Employee Daily Matrix</button></li>
+</ul>
+<div class="tab-content">
+    <div class="tab-pane show active" id="company-matrix-pane">
+        <div class="card">
+            <div class="card-header text-primary">COST ROWS x EMPLOYEE COLUMNS (COMPANY WISE)</div>
+            <div class="card-body p-0 scrollable-table-container">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead><tr><th class="ps-3">Cost Type</th>{% for e in employees %}<th class="text-end">{{ e.name }}</th>{% endfor %}<th class="text-end pe-3">Total</th></tr></thead>
+                    <tbody>
+                        {% for r in company_cost_rows %}
+                        <tr>
+                            <td class="ps-3 fw-bold">{{ r.head_name }}</td>
+                            {% for cell in r.by_employee %}<td class="text-end">{{ "%.2f"|format(cell.value) }}</td>{% endfor %}
+                            <td class="text-end pe-3 fw-bold">{{ "%.2f"|format(r.total) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="tab-pane" id="employee-daily-pane">
+        {% if view_scope == 'employee' and editable_employee_id %}
+        {% if is_manager %}
+        <form method="POST">
+            <input type="hidden" name="action" value="save_employee_daily_matrix">
+            <input type="hidden" name="employee_id" value="{{ editable_employee_id }}">
+            <input type="hidden" name="month" value="{{ month }}">
+            <div class="card">
+                <div class="card-header text-primary">COST TYPES (ROWS) x DATES (COLUMNS) - EDIT & SAVE</div>
+                <div class="card-body p-0 scrollable-table-container">
+                    <table class="table table-sm table-bordered mb-0">
+                        <thead><tr><th class="ps-3">Cost Type</th>{% for d in date_columns %}<th class="text-end small">{{ d.split('-')[2] }}</th>{% endfor %}<th class="text-end pe-3">Total</th></tr></thead>
+                        <tbody>
+                            {% for r in employee_daily_rows %}
+                            <tr>
+                                <input type="hidden" name="head_ids[]" value="{{ r.head_id }}">
+                                <td class="ps-3 fw-bold">{{ r.head_name }}</td>
+                                {% for c in r.cells %}
+                                <td style="min-width:72px;"><input type="number" step="0.01" name="cell_{{ r.head_id }}_{{ c.date }}" class="form-control form-control-sm text-end" value="{{ '%.2f'|format(c.value) }}"></td>
+                                {% endfor %}
+                                <td class="text-end pe-3 fw-bold">{{ "%.2f"|format(r.total) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="text-end mt-2"><button class="btn btn-oracle-primary">Save Employee Daily Matrix</button></div>
+        </form>
+        {% else %}
+        <div class="card">
+            <div class="card-header text-primary">COST TYPES (ROWS) x DATES (COLUMNS) - READ ONLY</div>
+            <div class="card-body p-0 scrollable-table-container">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead><tr><th class="ps-3">Cost Type</th>{% for d in date_columns %}<th class="text-end small">{{ d.split('-')[2] }}</th>{% endfor %}<th class="text-end pe-3">Total</th></tr></thead>
+                    <tbody>
+                        {% for r in employee_daily_rows %}
+                        <tr>
+                            <td class="ps-3 fw-bold">{{ r.head_name }}</td>
+                            {% for c in r.cells %}
+                            <td class="text-end">{{ "%.2f"|format(c.value) }}</td>
+                            {% endfor %}
+                            <td class="text-end pe-3 fw-bold">{{ "%.2f"|format(r.total) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="alert alert-info">Choose <strong>Employee Wise</strong> and one employee from top filter to edit daily cost matrix.</div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+{% if tab == 'margin_master' %}
+<div class="alert alert-info">
+    Margin Master uses the same <strong>Interest on Capital</strong> records already used by Allocation Matrix, Cost Days Matrix, and Analysis. Saving margin or daily interest here updates those tabs automatically.
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header text-primary">MARGIN RANGE + MAIL CONTROL</div>
+            <div class="card-body p-3">
+                <form method="GET" class="row g-2">
+                    <input type="hidden" name="tab" value="margin_master">
+                    <input type="hidden" name="month" value="{{ month }}">
+                    <input type="hidden" name="view_scope" value="{{ view_scope }}">
+                    <input type="hidden" name="employee_id" value="{{ selected_emp }}">
+                    <input type="hidden" name="group_id" value="{{ selected_group }}">
+                    <div class="col-md-4">
+                        <label class="form-label small">Range From</label>
+                        <input type="date" name="margin_start_date" class="form-control form-control-sm" value="{{ margin_start_date }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small">Range To</label>
+                        <input type="date" name="margin_end_date" class="form-control form-control-sm" value="{{ margin_end_date }}">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small">Email Date</label>
+                        <input type="date" name="margin_email_date" class="form-control form-control-sm" value="{{ margin_email_date }}">
+                    </div>
+                    <div class="col-12">
+                        <button class="btn btn-oracle-primary btn-sm">Refresh Margin View</button>
+                    </div>
+                </form>
+                <hr>
+                <form method="POST" class="row g-2 align-items-end">
+                    <input type="hidden" name="action" value="send_margin_email_scope">
+                    <input type="hidden" name="month" value="{{ month }}">
+                    <input type="hidden" name="view_scope" value="{{ view_scope }}">
+                    <input type="hidden" name="employee_id" value="{{ selected_emp }}">
+                    <input type="hidden" name="group_id" value="{{ selected_group }}">
+                    <input type="hidden" name="margin_start_date" value="{{ margin_start_date }}">
+                    <input type="hidden" name="margin_end_date" value="{{ margin_end_date }}">
+                    <div class="col-md-6">
+                        <label class="form-label small">Mail For Date</label>
+                        <input type="date" name="email_date" class="form-control form-control-sm" value="{{ margin_email_date }}">
+                    </div>
+                    <div class="col-md-6">
+                        <button class="btn btn-oracle btn-sm w-100">Send Current Scope Mail</button>
+                    </div>
+                </form>
+                <div class="small text-muted mt-2">Mail goes to HR, Editor and Master. If all selected employees have zero margin for the chosen date, email is skipped and logged.</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header text-primary">CURRENT STATUS</div>
+            <div class="card-body p-0">
+                <table class="table table-sm mb-0">
+                    <tbody>
+                        <tr><th class="ps-3">Rows in Scope</th><td>{{ margin_employee_rows|length }}</td><th>Email Log Rows</th><td>{{ margin_email_runs|length }}</td></tr>
+                        <tr><th class="ps-3">Date Range</th><td>{{ margin_start_date }} to {{ margin_end_date }}</td><th>Mail Date</th><td>{{ margin_email_date }}</td></tr>
+                        <tr><th class="ps-3">Issue Count</th><td>{{ margin_issues|length }}</td><th>View Scope</th><td>{{ view_scope|title }}</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% if margin_issues %}
+        <div class="alert alert-warning mt-3 mb-0">
+            <strong>Issues:</strong>
+            {% for issue in margin_issues[:5] %}
+                <div>{{ issue.employee_name }} - {{ issue.message }}</div>
+            {% endfor %}
+            {% if margin_issues|length > 5 %}<div>... and {{ margin_issues|length - 5 }} more.</div>{% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header text-primary">EMPLOYEE WISE MARGIN MASTER ({{ month }})</div>
+    <div class="card-body p-0 scrollable-table-container">
+        <table class="table table-sm table-bordered align-middle mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-3">Employee</th>
+                    <th>Group(s)</th>
+                    <th>Email</th>
+                    <th class="text-end">Margin</th>
+                    <th>Mode</th>
+                    <th class="text-end">Interest %</th>
+                    <th class="text-end">Mail Date Margin</th>
+                    <th class="text-end">Mail Date Interest</th>
+                    <th class="text-end">Month Interest</th>
+                    <th class="text-end">Range Interest</th>
+                    <th class="text-end pe-3">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in margin_employee_rows %}
+                <tr>
+                    <form method="POST">
+                        <input type="hidden" name="employee_id" value="{{ row.employee_id }}">
+                        <input type="hidden" name="month" value="{{ month }}">
+                        <input type="hidden" name="email_date" value="{{ margin_email_date }}">
+                        <td class="ps-3 fw-bold">{{ row.employee_name }}</td>
+                        <td>{{ row.group_names|join(', ') if row.group_names else '-' }}</td>
+                        <td>{{ row.employee_email or '-' }}</td>
+                        <td><input type="number" step="0.01" name="capital_amount" class="form-control form-control-sm text-end" value="{{ row.margin_amount }}"></td>
+                        <td>
+                            <select name="capital_mode" class="form-select form-select-sm">
+                                <option value="monthly" {% if row.capital_mode != 'daily' %}selected{% endif %}>Monthly</option>
+                                <option value="daily" {% if row.capital_mode == 'daily' %}selected{% endif %}>Daily</option>
+                            </select>
+                        </td>
+                        <td><input type="number" step="0.01" name="interest_rate" class="form-control form-control-sm text-end" value="{{ row.interest_rate }}"></td>
+                        <td class="text-end">{{ "%.2f"|format(row.email_date_margin) }}</td>
+                        <td class="text-end">{{ "%.2f"|format(row.email_date_interest) }}</td>
+                        <td class="text-end">{{ "%.2f"|format(row.month_interest_cost) }}</td>
+                        <td class="text-end">{{ "%.2f"|format(row.range_interest_cost) }}</td>
+                        <td class="text-end pe-3">
+                            <button class="btn btn-oracle-primary btn-sm py-0 px-2" name="action" value="update_margin_master_employee">Save</button>
+                            <button class="btn btn-oracle btn-sm py-0 px-2" name="action" value="send_margin_email_single">Send Mail</button>
+                        </td>
+                    </form>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-xl-6">
+        <div class="card">
+            <div class="card-header text-primary">DATE WISE MARGIN / INTEREST ({{ margin_start_date }} to {{ margin_end_date }})</div>
+            <div class="card-body p-0 scrollable-table-container">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead><tr><th class="ps-3">Date</th><th>Employee</th><th class="text-end">Margin</th><th class="text-end">Interest</th><th class="text-end pe-3">Override Interest</th></tr></thead>
+                    <tbody>
+                        {% for row in margin_date_rows %}
+                        <tr>
+                            <form method="POST">
+                                <input type="hidden" name="action" value="set_margin_interest_override">
+                                <input type="hidden" name="employee_id" value="{{ row.employee_id }}">
+                                <input type="hidden" name="date" value="{{ row.date }}">
+                                <td class="ps-3">{{ row.date }}</td>
+                                <td>{{ row.employee_name }}</td>
+                                <td class="text-end">{{ "%.2f"|format(row.margin_amount) }}</td>
+                                <td class="text-end">{{ "%.2f"|format(row.interest_cost) }}</td>
+                                <td class="text-end pe-3"><div class="d-flex gap-2 justify-content-end"><input type="number" step="0.01" name="amount" class="form-control form-control-sm text-end" value="{{ '%.2f'|format(row.interest_cost) }}" style="max-width:120px;"><button class="btn btn-oracle btn-sm py-0 px-2">Save</button></div></td>
+                            </form>
+                        </tr>
+                        {% endfor %}
+                        {% if not margin_date_rows %}
+                        <tr><td colspan="5" class="text-center text-muted">No non-zero margin rows for selected range.</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-6">
+        <div class="card mb-3">
+            <div class="card-header text-primary">MONTH WISE SUMMARY</div>
+            <div class="card-body p-0">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead><tr><th class="ps-3">Month</th><th class="text-end">Employees</th><th class="text-end">Margin</th><th class="text-end pe-3">Interest</th></tr></thead>
+                    <tbody>
+                        {% for row in margin_month_summary_rows %}
+                        <tr><td class="ps-3">{{ row.month }}</td><td class="text-end">{{ row.employee_count }}</td><td class="text-end">{{ "%.2f"|format(row.total_margin) }}</td><td class="text-end pe-3">{{ "%.2f"|format(row.total_interest) }}</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card mb-3">
+            <div class="card-header text-primary">PERFORMANCE GROUP SUMMARY</div>
+            <div class="card-body p-0">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead><tr><th class="ps-3">Group</th><th class="text-end">Employees</th><th class="text-end">Margin</th><th class="text-end pe-3">Interest</th></tr></thead>
+                    <tbody>
+                        {% for row in margin_group_summary_rows %}
+                        <tr><td class="ps-3">{{ row.group_name }}</td><td class="text-end">{{ row.employee_count }}</td><td class="text-end">{{ "%.2f"|format(row.total_margin) }}</td><td class="text-end pe-3">{{ "%.2f"|format(row.total_interest) }}</td></tr>
+                        {% endfor %}
+                        {% if not margin_group_summary_rows %}
+                        <tr><td colspan="4" class="text-center text-muted">No performance-group data for current scope.</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header text-primary">MARGIN EMAIL LOG ({{ margin_email_date }})</div>
+            <div class="card-body p-0">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead><tr><th class="ps-3">When</th><th>Status</th><th class="text-end">Employees</th><th class="text-end">Issues</th><th class="pe-3">Message</th></tr></thead>
+                    <tbody>
+                        {% for row in margin_email_runs %}
+                        <tr>
+                            <td class="ps-3">{{ row.created_at }}</td>
+                            <td><span class="badge {% if row.status == 'sent' %}bg-success{% elif row.status == 'skipped' %}bg-warning text-dark{% else %}bg-danger{% endif %}">{{ row.status|upper }}</span></td>
+                            <td class="text-end">{{ row.sent_count }}</td>
+                            <td class="text-end">{{ row.issue_count }}</td>
+                            <td class="pe-3">{{ row.message or '-' }}</td>
+                        </tr>
+                        {% endfor %}
+                        {% if not margin_email_runs %}
+                        <tr><td colspan="5" class="text-center text-muted">No email logs for selected mail date yet.</td></tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if tab == 'analysis' %}
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header text-primary">EMPLOYEE COST vs PL ({{ month }})</div>
+            <div class="card-body p-0">
+                <table class="table table-sm table-bordered mb-0">
+                    <thead><tr><th class="ps-3">Employee</th><th class="text-end">Gross PL</th><th class="text-end">Cost</th><th class="text-end">Net</th><th class="text-end pe-3">Cost %</th></tr></thead>
+                    <tbody>
+                        {% for r in analysis_rows %}
+                        <tr>
+                            <td class="ps-3 fw-bold">{{ r.employee_name }}</td>
+                            <td class="text-end">{{ "%.2f"|format(r.gross) }}</td>
+                            <td class="text-end">{{ "%.2f"|format(r.cost) }}</td>
+                            <td class="text-end {% if r.net >= 0 %}text-success{% else %}text-danger{% endif %}">{{ "%.2f"|format(r.net) }}</td>
+                            <td class="text-end pe-3">{{ "%.2f"|format(r.cost_pct) }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="table-light">
+                        <tr><th class="ps-3">Total</th><th class="text-end">{{ "%.2f"|format(analysis_totals.gross) }}</th><th class="text-end">{{ "%.2f"|format(analysis_totals.cost) }}</th><th class="text-end">{{ "%.2f"|format(analysis_totals.net) }}</th><th></th></tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header text-primary">DAY WISE COST vs PL</div>
+            <div class="card-body p-0 scrollable-table-container">
+                <table class="table table-sm table-striped mb-0">
+                    <thead><tr><th class="ps-3">Date</th><th class="text-end">Gross</th><th class="text-end">Cost</th><th class="text-end pe-3">Net</th></tr></thead>
+                    <tbody>
+                        {% for d in analysis_days %}
+                        <tr>
+                            <td class="ps-3">{{ d.date }}</td>
+                            <td class="text-end">{{ "%.2f"|format(d.gross) }}</td>
+                            <td class="text-end">{{ "%.2f"|format(d.cost) }}</td>
+                            <td class="text-end pe-3 {% if d.net >= 0 %}text-success{% else %}text-danger{% endif %}">{{ "%.2f"|format(d.net) }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

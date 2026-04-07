@@ -1,0 +1,23 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="card border-danger shadow-sm zpl-page">
+    <div class="card-header bg-danger text-white">Page Issue</div>
+    <div class="card-body">
+        <h5 class="card-title mb-2">{{ route_name }}</h5>
+        <p class="mb-2">{{ issue_message }}</p>
+        <p class="small text-muted mb-3">
+            {% if issue_id %}Log reference: <strong>#{{ issue_id }}</strong>{% else %}Log reference unavailable{% endif %}
+        </p>
+        {% if issue_trace %}
+        <label class="form-label small text-muted">Error details</label>
+        <textarea class="form-control form-control-sm" rows="10" readonly>{{ issue_trace }}</textarea>
+        {% endif %}
+        <div class="mt-3 d-flex gap-2">
+            <button type="button" class="btn btn-sm btn-outline-primary" onclick="navigator.clipboard.writeText(document.querySelector('textarea')?.value || '{{ issue_message|e }}')">Copy</button>
+            {% if session.get('role') == 'master' %}
+            <a href="{{ url_for('app_logs_page') }}" class="btn btn-sm btn-outline-secondary">Open Logs</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

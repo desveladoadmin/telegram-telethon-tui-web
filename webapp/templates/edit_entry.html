@@ -1,0 +1,44 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="row justify-content-center zpl-page">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3">
+                <h4 class="mb-0 text-primary">Edit P&L Entry</h4>
+            </div>
+            <div class="card-body p-4">
+                {% if needs_permission %}
+                <div class="alert alert-warning py-2 small">
+                    <strong>Special Permission Required:</strong> Because this record is older than {{ EDIT_PERMISSION_DAYS }} days, your changes must be re-approved by a Master.
+                </div>
+                {% endif %}
+                
+                <form method="POST">
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">Date</label>
+                        <input type="date" class="form-control" value="{{ entry.date }}" disabled>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label class="form-label text-muted small">P&L Amount ({{ currency_symbol }})</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0">{{ currency_symbol }}</span>
+                            <input type="number" step="0.01" name="amount" class="form-control border-start-0 ps-0" value="{{ entry.amount }}" required>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <label class="form-label text-muted small">Notes</label>
+                        <input type="text" name="notes" class="form-control" value="{{ entry.notes or '' }}">
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <a href="{{ url_for('editor_dashboard') }}" class="btn btn-outline-secondary w-50">Cancel</a>
+                        <button type="submit" class="btn btn-oracle-primary w-50 fw-bold">Post Changes</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

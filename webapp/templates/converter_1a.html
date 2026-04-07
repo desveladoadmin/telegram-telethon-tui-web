@@ -1,0 +1,184 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+.c1a-wrap{max-width:1200px}
+.c1a-shell{border:1px solid var(--zpl-line);background:var(--zpl-surface);border-radius:var(--zpl-r);box-shadow:0 1px 3px rgba(0,0,0,.04);overflow:hidden}
+.c1a-strip{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;padding:.55rem .8rem;border-bottom:1px solid var(--zpl-line);background:var(--zpl-surface2)}
+.c1a-chip{font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:.2rem .45rem;border:1px solid var(--zpl-line);border-radius:999px;color:var(--zpl-mid)}
+.c1a-title{margin:0;font-size:.8rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--zpl-mid)}
+.c1a-sub{font-size:.7rem;color:var(--zpl-muted)}
+.c1a-tabs{display:flex;gap:.2rem;padding:.45rem .65rem;border-bottom:1px solid var(--zpl-line);background:var(--zpl-surface);flex-wrap:wrap}
+.c1a-tab{border:1px solid var(--zpl-line);background:var(--zpl-bg2);color:var(--zpl-mid);font-size:.7rem;font-weight:600;padding:.33rem .62rem;border-radius:999px;cursor:pointer}
+.c1a-tab.active{background:var(--zpl-acc-bg);border-color:var(--zpl-acc-bdr);color:var(--zpl-acc)}
+.c1a-body{padding:.85rem}
+.c1a-grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.c1a-card{border:1px solid var(--zpl-line);border-radius:var(--zpl-r);padding:.7rem;background:var(--zpl-surface2)}
+.c1a-label{font-size:.64rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--zpl-muted);margin-bottom:.28rem}
+.c1a-help{font-size:.69rem;color:var(--zpl-muted)}
+.c1a-actions{display:flex;gap:.45rem;flex-wrap:wrap;margin-top:.7rem}
+.c1a-status{margin-top:.65rem;font-size:.74rem;min-height:1.1rem}
+.c1a-status.ok{color:var(--zpl-good)}
+.c1a-status.err{color:var(--zpl-bad)}
+@media (max-width: 980px){.c1a-grid{grid-template-columns:1fr}}
+</style>
+
+<div class="c1a-wrap">
+  <div class="c1a-shell">
+    <div class="c1a-strip">
+      <h2 class="c1a-title">Converter 1A</h2>
+      <span class="c1a-chip">Zenith V2.2.4</span>
+      <span class="c1a-chip">Web Adapter</span>
+      <span class="c1a-sub">Tabs and file formats aligned to your Tkinter converter workflow</span>
+    </div>
+    <div class="c1a-tabs" id="c1aTabs">
+      <button type="button" class="c1a-tab" data-mode="summary">Summary Auto</button>
+      <button type="button" class="c1a-tab" data-mode="convex">Parasram Convex</button>
+      <button type="button" class="c1a-tab" data-mode="xts">Parasram XTS</button>
+      <button type="button" class="c1a-tab" data-mode="thincred">XTS Thincred</button>
+      <button type="button" class="c1a-tab active" data-mode="z1">Greeksoft - ParasRam (Z1)</button>
+    </div>
+    <div class="c1a-body">
+      <form id="c1aForm" onsubmit="return false;">
+        <div class="c1a-grid">
+          <div class="c1a-card">
+            <div class="c1a-label">Single File Input</div>
+            <input type="file" id="c1aFiles" class="form-control" accept=".csv,.xlsx,.xls,.xlsm" multiple>
+            <div class="c1a-help mt-2">Supports CSV/XLSX/XLSM/XLS. Multiple files are merged into one summary output.</div>
+          </div>
+          <div class="c1a-card">
+            <div class="c1a-label">Folder Input (Browser)</div>
+            <input type="file" id="c1aFolderFiles" class="form-control" webkitdirectory directory multiple>
+            <div class="c1a-help mt-2">Use this to upload an entire folder (similar to Tkinter folder mode).</div>
+          </div>
+        </div>
+        <div class="c1a-grid mt-2">
+          <div class="c1a-card">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" value="1" id="c1aMatchCheck">
+              <label class="form-check-label c1a-help" for="c1aMatchCheck">
+                Match Open Positions Across Uploaded Files
+              </label>
+            </div>
+            <div class="c1a-help mt-1">NetQty-based close-cycle matching (web mode uses uploaded file order).</div>
+          </div>
+          <div class="c1a-card">
+            <div class="c1a-label">Template</div>
+            <div class="c1a-help">Download mode-specific starter CSV headers.</div>
+            <div class="c1a-actions mt-2">
+              <button type="button" id="c1aTemplateBtn" class="btn btn-outline-secondary btn-sm">Download Template</button>
+            </div>
+          </div>
+        </div>
+        <div class="c1a-actions">
+          <button type="button" id="c1aRunBtn" class="btn btn-primary btn-sm">Process & Download XLSX</button>
+          <button type="button" id="c1aRunCsvBtn" class="btn btn-outline-primary btn-sm">Process & Download CSV</button>
+        </div>
+        <div id="c1aStatus" class="c1a-status"></div>
+        <input type="hidden" id="c1aMode" value="z1">
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const tabs = Array.from(document.querySelectorAll('#c1aTabs .c1a-tab'));
+  const modeEl = document.getElementById('c1aMode');
+  const fileEl = document.getElementById('c1aFiles');
+  const folderEl = document.getElementById('c1aFolderFiles');
+  const runBtn = document.getElementById('c1aRunBtn');
+  const runCsvBtn = document.getElementById('c1aRunCsvBtn');
+  const templateBtn = document.getElementById('c1aTemplateBtn');
+  const matchEl = document.getElementById('c1aMatchCheck');
+  const statusEl = document.getElementById('c1aStatus');
+  const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+
+  function setStatus(msg, kind){
+    statusEl.textContent = msg || '';
+    statusEl.classList.remove('ok', 'err');
+    if (kind) statusEl.classList.add(kind);
+  }
+
+  function activeMode(){
+    return modeEl.value || 'z1';
+  }
+
+  function setActiveMode(mode){
+    modeEl.value = mode;
+    tabs.forEach(function(t){ t.classList.toggle('active', t.getAttribute('data-mode') === mode); });
+    setStatus('Mode changed to: ' + mode, '');
+  }
+
+  tabs.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      const mode = btn.getAttribute('data-mode') || 'z1';
+      setActiveMode(mode);
+    });
+  });
+
+  function collectFiles(){
+    const picked = [];
+    Array.from(fileEl.files || []).forEach(function(f){ picked.push(f); });
+    Array.from(folderEl.files || []).forEach(function(f){ picked.push(f); });
+    return picked;
+  }
+
+  async function processAndDownload(exportFmt){
+    const files = collectFiles();
+    if (!files.length){
+      setStatus('Upload at least one file or folder.', 'err');
+      return;
+    }
+    runBtn.disabled = true;
+    runCsvBtn.disabled = true;
+    setStatus('Processing in ' + activeMode() + ' mode...', '');
+    try {
+      const fd = new FormData();
+      files.forEach(function(f){ fd.append('files', f); });
+      fd.append('mode', activeMode());
+      fd.append('match_open', matchEl.checked ? '1' : '0');
+      fd.append('export_format', exportFmt);
+      const res = await fetch('{{ url_for("api_matching_contract_note") }}', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'X-CSRF-Token': csrfToken},
+        body: fd
+      });
+      const ctype = (res.headers.get('content-type') || '').toLowerCase();
+      if (!res.ok || ctype.includes('application/json')){
+        let msg = 'Converter failed.';
+        try {
+          const j = await res.json();
+          if (j && j.message) msg = j.message;
+        } catch (e) {}
+        throw new Error(msg);
+      }
+      const blob = await res.blob();
+      const cd = res.headers.get('content-disposition') || '';
+      let filename = 'converter_1a_output.' + (exportFmt === 'csv' ? 'csv' : 'xlsx');
+      const m = cd.match(/filename=\"?([^\";]+)\"?/i);
+      if (m && m[1]) filename = m[1];
+      const u = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = u; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(u);
+      setStatus('Completed. Download started: ' + filename, 'ok');
+    } catch (err){
+      setStatus((err && err.message) ? err.message : 'Converter failed.', 'err');
+    } finally {
+      runBtn.disabled = false;
+      runCsvBtn.disabled = false;
+    }
+  }
+
+  runBtn.addEventListener('click', function(){ processAndDownload('xlsx'); });
+  runCsvBtn.addEventListener('click', function(){ processAndDownload('csv'); });
+
+  templateBtn.addEventListener('click', function(){
+    const mode = activeMode();
+    window.location.href = '{{ url_for("converter_1a_template") }}?mode=' + encodeURIComponent(mode);
+  });
+})();
+</script>
+{% endblock %}

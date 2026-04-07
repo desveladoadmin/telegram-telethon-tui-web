@@ -1,0 +1,574 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+    .notes-app {
+        height: calc(100vh - 120px);
+        min-height: 620px;
+        display: grid;
+        grid-template-columns: 340px minmax(0, 1fr);
+        gap: 1rem;
+    }
+    .notes-sidebar,
+    .notes-editor-shell {
+        border: 1px solid #d7dde5;
+        border-radius: 24px;
+        background:
+            radial-gradient(circle at top left, rgba(255,255,255,0.95), rgba(245,248,252,0.92) 42%, rgba(234,241,248,0.96) 100%);
+        box-shadow: 0 20px 50px rgba(33, 56, 87, 0.08);
+        overflow: hidden;
+    }
+    .notes-sidebar {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+    .notes-sidebar-head {
+        padding: 1.2rem 1.2rem 0.8rem;
+        border-bottom: 1px solid rgba(106, 128, 154, 0.16);
+        background: linear-gradient(180deg, rgba(255,255,255,0.88), rgba(244,248,252,0.75));
+    }
+    .notes-kicker {
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: #7f91a4;
+        margin-bottom: 0.35rem;
+    }
+    .notes-title-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+    }
+    .notes-title-row h3 {
+        margin: 0;
+        font-size: 1.45rem;
+        font-weight: 700;
+        color: #182537;
+    }
+    .notes-subcopy {
+        margin-top: 0.45rem;
+        color: #6e7f92;
+        font-size: 0.82rem;
+    }
+    .notes-search {
+        margin-top: 0.9rem;
+        border: 1px solid rgba(123, 143, 165, 0.25);
+        border-radius: 14px;
+        background: rgba(255,255,255,0.72);
+        padding: 0.6rem 0.8rem;
+        width: 100%;
+        outline: none;
+        box-shadow: inset 0 1px 2px rgba(255,255,255,0.7);
+    }
+    .notes-list {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        padding: 0.85rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+    .note-list-item {
+        border: 1px solid transparent;
+        border-radius: 18px;
+        background: rgba(255,255,255,0.72);
+        padding: 0.85rem 0.95rem;
+        cursor: pointer;
+        transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease, background .14s ease;
+    }
+    .note-list-item:hover {
+        transform: translateY(-1px);
+        border-color: rgba(107, 132, 164, 0.22);
+        box-shadow: 0 12px 26px rgba(29, 52, 82, 0.07);
+    }
+    .note-list-item.active {
+        border-color: rgba(74, 121, 179, 0.4);
+        background: linear-gradient(180deg, rgba(234,244,255,0.95), rgba(246,250,255,0.9));
+        box-shadow: 0 14px 32px rgba(43, 87, 138, 0.12);
+    }
+    .note-list-item-title {
+        font-size: 0.96rem;
+        font-weight: 700;
+        color: #1f2a39;
+        margin-bottom: 0.35rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .note-list-item-preview {
+        color: #64758a;
+        font-size: 0.81rem;
+        line-height: 1.45;
+        max-height: 2.7em;
+        overflow: hidden;
+    }
+    .note-list-item-meta {
+        margin-top: 0.6rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        font-size: 0.74rem;
+        color: #7e8ea2;
+    }
+    .notes-editor-shell {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+    }
+    .notes-editor-head {
+        padding: 1rem 1.25rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.8rem;
+        border-bottom: 1px solid rgba(106, 128, 154, 0.16);
+        background: linear-gradient(180deg, rgba(255,255,255,0.82), rgba(244,248,252,0.64));
+    }
+    .notes-editor-meta {
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        color: #6f8094;
+        font-size: 0.82rem;
+        flex-wrap: wrap;
+    }
+    .notes-status-pill {
+        border-radius: 999px;
+        padding: 0.33rem 0.7rem;
+        font-weight: 700;
+        font-size: 0.73rem;
+        letter-spacing: 0.01em;
+        background: rgba(227, 234, 242, 0.9);
+        color: #607184;
+    }
+    .notes-status-pill[data-state="saving"] {
+        background: rgba(222, 238, 255, 0.95);
+        color: #0b63c5;
+    }
+    .notes-status-pill[data-state="saved"] {
+        background: rgba(224, 246, 233, 0.95);
+        color: #1a8d4d;
+    }
+    .notes-status-pill[data-state="error"] {
+        background: rgba(253, 230, 230, 0.96);
+        color: #cc3c3c;
+    }
+    .notes-editor {
+        flex: 1;
+        min-height: 0;
+        overflow: auto;
+        padding: 1.4rem 1.6rem 1.8rem;
+    }
+    .note-editor-title {
+        width: 100%;
+        border: 0;
+        background: transparent;
+        outline: none;
+        font-size: 2rem;
+        font-weight: 700;
+        color: #162536;
+        margin-bottom: 0.9rem;
+        line-height: 1.2;
+    }
+    .note-editor-body {
+        width: 100%;
+        min-height: 420px;
+        border: 0;
+        background: transparent;
+        outline: none;
+        resize: none;
+        font-size: 0.98rem;
+        line-height: 1.75;
+        color: #334457;
+    }
+    .notes-empty {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        color: #6f8094;
+        padding: 2rem;
+    }
+    .notes-empty strong {
+        color: #1c2a3a;
+        font-size: 1.08rem;
+        margin-bottom: 0.4rem;
+    }
+    .notes-mobile-back {
+        display: none;
+    }
+    @media (max-width: 991.98px) {
+        .notes-app {
+            height: auto;
+            min-height: 0;
+            grid-template-columns: 1fr;
+        }
+        .notes-sidebar,
+        .notes-editor-shell {
+            min-height: 76vh;
+        }
+        .notes-app.has-active-note .notes-sidebar {
+            display: none;
+        }
+        .notes-app:not(.has-active-note) .notes-editor-shell {
+            display: none;
+        }
+        .notes-mobile-back {
+            display: inline-flex;
+        }
+        .note-editor-title {
+            font-size: 1.55rem;
+        }
+        .note-editor-body {
+            min-height: 55vh;
+        }
+    }
+
+/* ── Dark mode overrides ── */
+[data-zpl-theme="dark"] .notes-sidebar,
+[data-zpl-theme="dark"] .notes-editor-shell {
+    background: var(--zpl-surface) !important;
+    border-color: var(--zpl-line) !important;
+    box-shadow: 0 4px 20px rgba(0,0,0,.4) !important;
+}
+[data-zpl-theme="dark"] .notes-sidebar-head,
+[data-zpl-theme="dark"] .notes-editor-head {
+    background: var(--zpl-surface2) !important;
+    border-bottom-color: var(--zpl-line) !important;
+}
+[data-zpl-theme="dark"] .notes-kicker { color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .notes-title-row h3 { color: var(--zpl-ink) !important; }
+[data-zpl-theme="dark"] .notes-subcopy { color: var(--zpl-mid) !important; }
+[data-zpl-theme="dark"] .notes-search {
+    background: var(--zpl-surface2) !important;
+    border-color: var(--zpl-line) !important;
+    color: var(--zpl-ink) !important;
+}
+[data-zpl-theme="dark"] .note-list-item {
+    background: var(--zpl-surface2) !important;
+    border-color: var(--zpl-line) !important;
+}
+[data-zpl-theme="dark"] .note-list-item:hover {
+    border-color: var(--zpl-acc-bdr) !important;
+    box-shadow: 0 4px 12px rgba(0,0,0,.3) !important;
+}
+[data-zpl-theme="dark"] .note-list-item.active {
+    background: var(--zpl-acc-bg) !important;
+    border-color: var(--zpl-acc-bdr) !important;
+}
+[data-zpl-theme="dark"] .note-list-item-title { color: var(--zpl-ink) !important; }
+[data-zpl-theme="dark"] .note-list-item-preview { color: var(--zpl-mid) !important; }
+[data-zpl-theme="dark"] .note-list-item-meta { color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .notes-editor-meta { color: var(--zpl-mid) !important; }
+[data-zpl-theme="dark"] .notes-status-pill { background: var(--zpl-surface2) !important; color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .note-editor-title { color: var(--zpl-ink) !important; }
+[data-zpl-theme="dark"] .note-editor-body { color: var(--zpl-mid) !important; }
+[data-zpl-theme="dark"] .notes-empty { color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .notes-empty strong { color: var(--zpl-ink) !important; }
+</style>
+
+<div class="notes-app zpl-page" id="notesApp">
+    <section class="notes-sidebar">
+        <div class="notes-sidebar-head">
+            <div class="notes-kicker">Personal Space</div>
+            <div class="notes-title-row">
+                <h3>Notes</h3>
+                <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" id="notesAddBtn">New</button>
+            </div>
+            <div class="notes-subcopy">Autosaves quietly while you type.</div>
+            <input type="search" id="notesSearch" class="notes-search" placeholder="Search notes">
+        </div>
+        <div class="notes-list" id="notesList"></div>
+    </section>
+
+    <section class="notes-editor-shell">
+        <div class="notes-editor-head">
+            <div class="notes-editor-meta">
+                <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill notes-mobile-back" id="notesBackBtn">Back</button>
+                <span id="notesUpdatedText">Select a note</span>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <span class="notes-status-pill" id="notesStatus" data-state="idle">Idle</span>
+                <button type="button" class="btn btn-outline-danger btn-sm rounded-pill" id="notesDeleteBtn">Delete</button>
+            </div>
+        </div>
+        <div class="notes-editor" id="notesEditor">
+            <div class="notes-empty" id="notesEmptyState">
+                <strong>No note selected</strong>
+                <span>Create a new note or pick one from the list.</span>
+            </div>
+            <div id="notesEditorFields" class="d-none">
+                <input type="text" id="noteTitleInput" class="note-editor-title" placeholder="Title">
+                <textarea id="noteBodyInput" class="note-editor-body" placeholder="Start writing..."></textarea>
+            </div>
+        </div>
+    </section>
+</div>
+
+<script>
+(() => {
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const appEl = document.getElementById('notesApp');
+    const listEl = document.getElementById('notesList');
+    const addBtn = document.getElementById('notesAddBtn');
+    const backBtn = document.getElementById('notesBackBtn');
+    const searchEl = document.getElementById('notesSearch');
+    const emptyEl = document.getElementById('notesEmptyState');
+    const editorFieldsEl = document.getElementById('notesEditorFields');
+    const titleInput = document.getElementById('noteTitleInput');
+    const bodyInput = document.getElementById('noteBodyInput');
+    const deleteBtn = document.getElementById('notesDeleteBtn');
+    const statusEl = document.getElementById('notesStatus');
+    const updatedTextEl = document.getElementById('notesUpdatedText');
+
+    const notes = [
+        {% for n in rows %}
+        {
+            id: {{ n.id|tojson }},
+            title: {{ (n.title or '')|tojson }},
+            content: {{ (n.content or '')|tojson }},
+            updated_at: {{ (n.updated_at|string if n.updated_at else '')|tojson }}
+        }{% if not loop.last %},{% endif %}
+        {% endfor %}
+    ];
+    let filteredIds = [];
+    let activeId = notes.length ? String(notes[0].id) : '';
+    let draftSeq = 0;
+    let saveTimer = null;
+    let lastSearch = '';
+
+    function previewText(text) {
+        return (text || '').trim().replace(/\s+/g, ' ').slice(0, 120) || 'No additional text';
+    }
+
+    function displayTitle(note) {
+        return (note.title || '').trim() || 'Untitled';
+    }
+
+    function formatUpdated(updatedAt) {
+        if (!updatedAt) return 'Not saved yet';
+        const dt = new Date(updatedAt);
+        if (Number.isNaN(dt.getTime())) return updatedAt;
+        return dt.toLocaleString();
+    }
+
+    function getActiveNote() {
+        return notes.find((note) => String(note.id) === String(activeId)) || null;
+    }
+
+    function setStatus(text, state = 'idle') {
+        statusEl.textContent = text;
+        statusEl.dataset.state = state;
+    }
+
+    function renderList() {
+        const query = lastSearch.trim().toLowerCase();
+        filteredIds = notes
+            .filter((note) => {
+                if (!query) return true;
+                return `${note.title || ''} ${note.content || ''}`.toLowerCase().includes(query);
+            })
+            .sort((a, b) => {
+                const ta = new Date(a.updated_at || 0).getTime();
+                const tb = new Date(b.updated_at || 0).getTime();
+                return tb - ta;
+            })
+            .map((note) => String(note.id));
+
+        listEl.innerHTML = '';
+        for (const noteId of filteredIds) {
+            const note = notes.find((item) => String(item.id) === noteId);
+            if (!note) continue;
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = `note-list-item ${String(activeId) === noteId ? 'active' : ''}`;
+            item.dataset.noteId = noteId;
+            item.innerHTML = `
+                <div class="note-list-item-title">${displayTitle(note)}</div>
+                <div class="note-list-item-preview">${previewText(note.content)}</div>
+                <div class="note-list-item-meta">
+                    <span>${formatUpdated(note.updated_at)}</span>
+                    <span>${(note.content || '').trim().length} chars</span>
+                </div>
+            `;
+            listEl.appendChild(item);
+        }
+
+        if (!filteredIds.length) {
+            const empty = document.createElement('div');
+            empty.className = 'notes-empty';
+            empty.innerHTML = `<strong>No matching notes</strong><span>Try a different search or create a new note.</span>`;
+            listEl.appendChild(empty);
+        }
+    }
+
+    function renderEditor() {
+        const note = getActiveNote();
+        if (!note) {
+            appEl.classList.remove('has-active-note');
+            emptyEl.classList.remove('d-none');
+            editorFieldsEl.classList.add('d-none');
+            deleteBtn.disabled = true;
+            updatedTextEl.textContent = 'Select a note';
+            setStatus('Idle', 'idle');
+            return;
+        }
+        appEl.classList.add('has-active-note');
+        emptyEl.classList.add('d-none');
+        editorFieldsEl.classList.remove('d-none');
+        deleteBtn.disabled = false;
+        titleInput.value = note.title || '';
+        bodyInput.value = note.content || '';
+        updatedTextEl.textContent = `Updated ${formatUpdated(note.updated_at)}`;
+        setStatus(note.updated_at ? 'Saved' : 'New note', note.updated_at ? 'saved' : 'idle');
+    }
+
+    function rerender() {
+        renderList();
+        renderEditor();
+    }
+
+    function ensureDraft() {
+        if (activeId) return getActiveNote();
+        const draft = {
+            id: `draft-${++draftSeq}`,
+            title: '',
+            content: '',
+            updated_at: ''
+        };
+        notes.unshift(draft);
+        activeId = String(draft.id);
+        rerender();
+        return draft;
+    }
+
+    function selectNote(noteId) {
+        activeId = String(noteId || '');
+        rerender();
+        if (window.innerWidth <= 991.98) {
+            appEl.classList.add('has-active-note');
+        }
+    }
+
+    async function saveActiveNote() {
+        const note = ensureDraft();
+        const title = titleInput.value.trim();
+        const content = bodyInput.value.trim();
+        note.title = title;
+        note.content = content;
+        renderList();
+        if (!content) {
+            setStatus('Type something to save', 'idle');
+            return;
+        }
+        setStatus('Saving...', 'saving');
+        try {
+            const resp = await fetch('{{ url_for("notes_api_save") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': csrfToken
+                },
+                body: JSON.stringify({
+                    note_id: String(note.id).startsWith('draft-') ? '' : note.id,
+                    title,
+                    content
+                })
+            });
+            const data = await resp.json();
+            if (!resp.ok || !data.ok) {
+                throw new Error(data.message || 'Save failed');
+            }
+            note.id = data.note.id;
+            note.title = data.note.title || '';
+            note.content = data.note.content || '';
+            note.updated_at = data.note.updated_at || '';
+            activeId = String(note.id);
+            rerender();
+            setStatus('Saved', 'saved');
+        } catch (err) {
+            setStatus(err.message || 'Save failed', 'error');
+        }
+    }
+
+    function scheduleSave() {
+        ensureDraft();
+        const note = getActiveNote();
+        if (note) {
+            note.title = titleInput.value;
+            note.content = bodyInput.value;
+            renderList();
+        }
+        setStatus('Saving...', 'saving');
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(saveActiveNote, 650);
+    }
+
+    async function deleteActiveNote() {
+        const note = getActiveNote();
+        if (!note) return;
+        if (!confirm('Delete this note?')) return;
+        if (String(note.id).startsWith('draft-')) {
+            const idx = notes.findIndex((item) => String(item.id) === String(note.id));
+            if (idx >= 0) notes.splice(idx, 1);
+            activeId = notes[0] ? String(notes[0].id) : '';
+            rerender();
+            return;
+        }
+        try {
+            const resp = await fetch('{{ url_for("notes_api_delete") }}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-Token': csrfToken
+                },
+                body: JSON.stringify({ note_id: note.id })
+            });
+            const data = await resp.json();
+            if (!resp.ok || !data.ok) {
+                throw new Error(data.message || 'Delete failed');
+            }
+            const idx = notes.findIndex((item) => String(item.id) === String(note.id));
+            if (idx >= 0) notes.splice(idx, 1);
+            activeId = notes[0] ? String(notes[0].id) : '';
+            rerender();
+        } catch (err) {
+            setStatus(err.message || 'Delete failed', 'error');
+        }
+    }
+
+    addBtn.addEventListener('click', () => {
+        activeId = '';
+        ensureDraft();
+        titleInput.focus();
+    });
+
+    backBtn.addEventListener('click', () => {
+        appEl.classList.remove('has-active-note');
+    });
+
+    searchEl.addEventListener('input', () => {
+        lastSearch = searchEl.value;
+        renderList();
+    });
+
+    listEl.addEventListener('click', (event) => {
+        const item = event.target.closest('.note-list-item');
+        if (!item) return;
+        selectNote(item.dataset.noteId);
+    });
+
+    titleInput.addEventListener('input', scheduleSave);
+    bodyInput.addEventListener('input', scheduleSave);
+    deleteBtn.addEventListener('click', deleteActiveNote);
+
+    rerender();
+})();
+</script>
+{% endblock %}

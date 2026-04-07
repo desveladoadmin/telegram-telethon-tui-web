@@ -1,0 +1,336 @@
+﻿{% extends "layout.html" %}
+{% block content %}
+<style>
+    .lg{--ink:#12324a;--muted:#6c8193;--line:#d7e2ea;--surf:#f4f8fb;--acc:#0b6fd3;color:var(--zpl-ink)}
+    .lg-hero{background:linear-gradient(135deg,#fff8f8,#fff1f1 45%,#fffafa);border:1px solid #f0d0d0;border-radius:12px;padding:.7rem 1rem;box-shadow:0 6px 18px rgba(80,10,10,.05);margin-bottom:.65rem}
+    .lg-title{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.75rem}
+    .lg-eyebrow{display:inline-flex;align-items:center;gap:.4rem;font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#c0392b;background:rgba(192,57,43,.08);border-radius:999px;padding:.3rem .65rem}
+    .lg-dot{width:7px;height:7px;border-radius:50%;background:#c0392b;box-shadow:0 0 0 3px rgba(192,57,43,.15)}
+    .lg-sec{background:#fff;border:1px solid var(--zpl-line);border-radius:12px;box-shadow:0 4px 14px rgba(10,43,74,.05);padding:.75rem;margin-bottom:.65rem}
+    .lg-sh{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.65rem;margin-bottom:.65rem}
+    .lg-sh h6{margin:0;font-weight:700}
+    .lg-filter-bar{display:flex;gap:.4rem;flex-wrap:wrap;align-items:center}
+    .lg-filter-btn{border:1px solid var(--zpl-line);background:#fff;color:var(--zpl-muted);border-radius:8px;padding:.28rem .6rem;font-size:.74rem;font-weight:700;text-decoration:none;transition:all .13s}
+    .lg-filter-btn:hover{border-color:var(--zpl-acc);color:var(--zpl-acc)}
+    .lg-filter-btn.active{background:var(--zpl-acc);border-color:var(--zpl-acc);color:#fff}
+    .lg-count-badge{display:inline-block;font-size:.62rem;font-weight:700;background:rgba(0,0,0,.07);border-radius:999px;padding:.04rem .32rem;margin-left:.2rem}
+    .lg-filter-btn.active .lg-count-badge{background:rgba(255,255,255,.22)}
+    .lg-filter-btn.err{border-color:#dc3545;color:#dc3545}
+    .lg-filter-btn.err.active{background:#dc3545;border-color:#dc3545;color:#fff}
+    .lg-filter-btn.warn{border-color:#fd7e14;color:#fd7e14}
+    .lg-filter-btn.warn.active{background:#fd7e14;border-color:#fd7e14;color:#fff}
+    .lg-tbl-wrap{border:1px solid var(--zpl-line);border-radius:10px;overflow:hidden;background:#fff}
+    .lg-tbl-wrap .table thead th{position:sticky;top:0;z-index:2;background:#fff5f5;font-size:.73rem;font-weight:700;white-space:nowrap}
+    .lg-tbl-wrap .table td{font-size:.76rem;vertical-align:top}
+    .lvl-ERROR,.lvl-CRITICAL{color:#dc3545;font-weight:700}
+    .lvl-WARNING{color:#fd7e14;font-weight:700}
+    .lvl-INFO{color:var(--zpl-acc)}
+    .lvl-LIFECYCLE{color:#6f42c1;font-weight:700}
+    .lg-tb-cell{font-family:monospace;font-size:.7rem;white-space:pre-wrap;word-break:break-all;max-height:120px;overflow:auto;background:#fff8f8;border:1px solid #f0d0d0;border-radius:4px;padding:.3rem .4rem;color:#7f0000}
+    .lg-msg-wrap{max-width:520px}
+    .lg-msg{
+        overflow:hidden;
+        display:-webkit-box;
+        -webkit-line-clamp:2;
+        -webkit-box-orient:vertical;
+        line-height:1.25rem;
+        max-height:2.5rem;
+        white-space:normal;
+        word-break:break-word;
+        cursor:pointer
+    }
+    .lg-msg.expanded{
+        display:block;
+        -webkit-line-clamp:unset;
+        max-height:none
+    }
+    .lg-msg-tools{display:flex;gap:.35rem;align-items:center;margin-top:.15rem}
+    .lg-msg-btn{
+        border:1px solid var(--zpl-line);
+        background:#fff;
+        color:var(--zpl-muted);
+        border-radius:6px;
+        padding:.02rem .34rem;
+        font-size:.67rem;
+        font-weight:700;
+        line-height:1.1rem;
+        cursor:pointer
+    }
+    .lg-msg-btn:hover{border-color:var(--zpl-acc);color:var(--zpl-acc)}
+    .lg-src{font-family:monospace;font-size:.7rem;color:var(--zpl-muted);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .lg-auto-badge{display:inline-flex;align-items:center;gap:.3rem;padding:.22rem .5rem;border-radius:999px;font-size:.68rem;font-weight:700;background:rgba(25,135,84,.1);color:#198754}
+    .lg-auto-badge.off{background:rgba(108,129,147,.1);color:var(--zpl-muted)}
+    #lgLiveBar{transition:background .3s}
+    .lg-live-active{background:rgba(25,135,84,.06)!important;border-color:#198754!important}
+
+/* ── Dark mode overrides ── */
+[data-zpl-theme="dark"] .lg-hero { background: rgba(255,107,107,.08) !important; border-color: rgba(255,107,107,.2) !important; }
+[data-zpl-theme="dark"] .lg-sec { background: var(--zpl-surface) !important; border-color: var(--zpl-line) !important; box-shadow: 0 4px 14px rgba(0,0,0,.3) !important; }
+[data-zpl-theme="dark"] .lg-filter-btn { background: var(--zpl-surface2) !important; border-color: var(--zpl-line) !important; color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .lg-filter-btn:hover { border-color: var(--zpl-acc) !important; color: var(--zpl-acc) !important; }
+[data-zpl-theme="dark"] .lg-tbl-wrap { background: var(--zpl-surface) !important; border-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .lg-tbl-wrap .table thead th { background: var(--zpl-surface2) !important; color: var(--zpl-mid) !important; }
+[data-zpl-theme="dark"] .lg-tbl-wrap .table td { color: var(--zpl-ink) !important; border-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .lg-tb-cell { background: rgba(255,107,107,.08) !important; border-color: rgba(255,107,107,.2) !important; color: var(--zpl-bad) !important; }
+[data-zpl-theme="dark"] .lg-msg-btn { background: var(--zpl-surface2) !important; border-color: var(--zpl-line) !important; color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .lg-msg-btn:hover { border-color: var(--zpl-acc) !important; color: var(--zpl-acc) !important; }
+</style>
+
+<div class="lg zpl-page">
+    <section class="lg-sec" id="lgLiveBar">
+        <div class="lg-sh">
+            <div>
+                <h6>Application Logs <span style="font-size:.75rem;font-weight:400;color:var(--zpl-muted)" id="lgLiveStatus">â€” pollingâ€¦</span></h6>
+                <div class="small text-muted">All WARNING / ERROR / CRITICAL entries captured by the app logger. Auto-refreshes every 5s.</div>
+            </div>
+            <div class="lg-filter-bar">
+                <span class="lg-auto-badge" id="lgLiveIndicator">&#9679; Live</span>
+                <form method="POST" action="{{ url_for('app_logs_clear') }}" onsubmit="return confirm('Clear all error logs?')">
+                    <button class="btn btn-sm btn-outline-danger">Clear All</button>
+                </form>
+                <span style="font-size:.74rem;font-weight:600;color:var(--zpl-muted)">Filter:</span>
+                <a class="lg-filter-btn {% if not active_level %}active{% endif %}" href="{{ url_for('app_logs_page') }}">All
+                    <span class="lg-count-badge">{{ logs|length }}</span>
+                </a>
+                {% for row in counts %}
+                <a class="lg-filter-btn {% if row.level == 'ERROR' or row.level == 'CRITICAL' %}err{% elif row.level == 'WARNING' %}warn{% endif %} {% if active_level == row.level %}active{% endif %}"
+                   href="{{ url_for('app_logs_page', level=row.level) }}">
+                    {{ row.level }}<span class="lg-count-badge">{{ row.c }}</span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        <div class="lg-tbl-wrap">
+            <div class="table-responsive" style="max-height:62vh;overflow:auto" id="lgTableScroll">
+                <table class="table table-sm table-bordered mb-0" id="lgTable">
+                    <thead>
+                        <tr>
+                            <th style="width:30px">#</th>
+                            <th style="width:70px">Level</th>
+                            <th style="width:170px">Time</th>
+                            <th>Message</th>
+                            <th>Source</th>
+                            <th style="width:28px"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="lgTbody">
+                        {% for log in logs %}
+                        <tr id="lgRow{{ log.id }}" data-id="{{ log.id }}">
+                            <td class="text-muted" style="font-size:.7rem">{{ log.id }}</td>
+                            {% set _src = (log.source or '')|lower %}
+                            {% set _is_lifecycle = (log.level == 'INFO' and (_src.startswith('audit:request:') or _src.startswith('client:audit:'))) %}
+                            <td><span class="{{ 'lvl-LIFECYCLE' if _is_lifecycle else ('lvl-' + log.level) }}">{{ 'LIFECYCLE' if _is_lifecycle else log.level }}</span></td>
+                            <td style="white-space:nowrap;font-size:.74rem">{{ log.created_at }}</td>
+                            <td>
+                                <div class="lg-msg-wrap">
+                                    <div class="lg-msg" title="Click to copy message" data-message="{{ log.message|e }}">{{ log.message }}</div>
+                                    <div class="lg-msg-tools">
+                                        <button type="button" class="lg-msg-btn lg-toggle-btn">Expand</button>
+                                        <button type="button" class="lg-msg-btn lg-copy-btn" title="Copy message">Copy</button>
+                                    </div>
+                                </div>
+                                {% if log.traceback %}
+                                <details style="margin-top:.25rem">
+                                    <summary style="font-size:.7rem;cursor:pointer;color:var(--zpl-muted)">Traceback</summary>
+                                    <div class="lg-tb-cell">{{ log.traceback }}</div>
+                                </details>
+                                {% endif %}
+                            </td>
+                            <td><div class="lg-src" title="{{ log.source|e }}">{{ log.source }}</div></td>
+                            <td>
+                                <button class="btn btn-sm p-0 text-muted lg-dismiss-btn" data-id="{{ log.id }}" title="Dismiss (hide from view)">âœ•</button>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr id="lgEmptyRow"><td colspan="6" class="text-muted text-center small py-3">No log entries yet. Errors will appear here automatically.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div style="margin-top:.5rem;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:.5rem">
+            <span class="small text-muted" id="lgCount">Showing {{ logs|length }} entries (newest first, max 300)</span>
+            <label style="display:flex;align-items:center;gap:.4rem;font-size:.78rem;cursor:pointer">
+                <input type="checkbox" id="lgAutoScroll" checked> Auto-scroll new entries
+            </label>
+        </div>
+    </section>
+</div>
+
+<script>
+(function () {
+'use strict';
+var maxId = 0;
+var tbody = document.getElementById('lgTbody');
+var emptyRow = document.getElementById('lgEmptyRow');
+var lgCount = document.getElementById('lgCount');
+var lgStatus = document.getElementById('lgLiveStatus');
+var lgBar = document.getElementById('lgLiveBar');
+var autoScrollChk = document.getElementById('lgAutoScroll');
+var tableScroll = document.getElementById('lgTableScroll');
+var activeLevel = {{ ('"' + active_level + '"') if active_level else 'null' }};
+
+// Seed max id from rendered rows
+tbody.querySelectorAll('tr[data-id]').forEach(function(r){
+    var id = parseInt(r.getAttribute('data-id'));
+    if (id > maxId) maxId = id;
+});
+
+function levelClass(lvl) {
+    if (lvl === 'ERROR' || lvl === 'CRITICAL') return 'lvl-ERROR';
+    if (lvl === 'WARNING') return 'lvl-WARNING';
+    return 'lvl-INFO';
+}
+
+function isLifecycleLog(log) {
+    var lvl = String((log && log.level) || '').toUpperCase();
+    var src = String((log && log.source) || '').toLowerCase();
+    if (lvl !== 'INFO') return false;
+    return src.indexOf('audit:request:') === 0 || src.indexOf('client:audit:') === 0;
+}
+
+function levelLabel(log) {
+    return isLifecycleLog(log) ? 'LIFECYCLE' : String((log && log.level) || '');
+}
+
+function rowLevelClass(log) {
+    return isLifecycleLog(log) ? 'lvl-LIFECYCLE' : levelClass(String((log && log.level) || ''));
+}
+
+function escHtml(s) {
+    return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function addRow(log) {
+    if (activeLevel && log.level !== activeLevel) return;
+    if (emptyRow) { emptyRow.remove(); emptyRow = null; }
+    var tr = document.createElement('tr');
+    tr.id = 'lgRow' + log.id;
+    tr.setAttribute('data-id', log.id);
+    tr.style.background = '#fff8f8';
+    var tbHtml = log.traceback
+        ? '<details style="margin-top:.25rem"><summary style="font-size:.7rem;cursor:pointer;color:#6c8193">Traceback</summary><div class="lg-tb-cell">' + escHtml(log.traceback) + '</div></details>'
+        : '';
+    tr.innerHTML =
+        '<td class="text-muted" style="font-size:.7rem">' + log.id + '</td>' +
+        '<td><span class="' + rowLevelClass(log) + '">' + escHtml(levelLabel(log)) + '</span></td>' +
+        '<td style="white-space:nowrap;font-size:.74rem">' + escHtml(log.created_at) + '</td>' +
+        '<td><div class="lg-msg-wrap">' +
+            '<div class="lg-msg" title="Click to copy message" data-message="' + escHtml(log.message) + '">' + escHtml(log.message) + '</div>' +
+            '<div class="lg-msg-tools">' +
+                '<button type="button" class="lg-msg-btn lg-toggle-btn">Expand</button>' +
+                '<button type="button" class="lg-msg-btn lg-copy-btn" title="Copy message">Copy</button>' +
+            '</div>' +
+        '</div>' + tbHtml + '</td>' +
+        '<td><div class="lg-src" title="' + escHtml(log.source||'') + '">' + escHtml(log.source||'') + '</div></td>' +
+        '<td><button class="btn btn-sm p-0 text-muted lg-dismiss-btn" data-id="' + log.id + '" title="Dismiss">×</button></td>';
+    tbody.insertBefore(tr, tbody.firstChild);
+    setTimeout(function(){ tr.style.background = ''; }, 1500);
+    wireDismiss(tr);
+    wireMessageActions(tr);
+}
+function wireDismiss(scope) {
+    (scope || document).querySelectorAll('.lg-dismiss-btn').forEach(function(btn){
+        if (btn._wired) return;
+        btn._wired = true;
+        btn.addEventListener('click', function(){
+            var row = document.getElementById('lgRow' + btn.getAttribute('data-id'));
+            if (row) row.remove();
+            updateCount();
+        });
+    });
+}
+wireDismiss();
+
+function copyText(txt) {
+    var value = String(txt || '');
+    if (!value) return Promise.resolve(false);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(value).then(function(){ return true; }).catch(function(){ return false; });
+    }
+    try {
+        var ta = document.createElement('textarea');
+        ta.value = value;
+        ta.setAttribute('readonly', 'readonly');
+        ta.style.position = 'absolute';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return Promise.resolve(!!ok);
+    } catch (e) {
+        return Promise.resolve(false);
+    }
+}
+
+function wireMessageActions(scope) {
+    (scope || document).querySelectorAll('.lg-copy-btn').forEach(function(btn){
+        if (btn._wiredCopy) return;
+        btn._wiredCopy = true;
+        btn.addEventListener('click', function(){
+            var wrap = btn.closest('.lg-msg-wrap');
+            var msgEl = wrap ? wrap.querySelector('.lg-msg') : null;
+            var raw = msgEl ? (msgEl.getAttribute('data-message') || msgEl.textContent || '') : '';
+            copyText(raw).then(function(ok){
+                lgStatus.textContent = ok ? 'â€” message copied' : 'â€” copy failed';
+            });
+        });
+    });
+    (scope || document).querySelectorAll('.lg-toggle-btn').forEach(function(btn){
+        if (btn._wiredToggle) return;
+        btn._wiredToggle = true;
+        btn.addEventListener('click', function(){
+            var wrap = btn.closest('.lg-msg-wrap');
+            var msgEl = wrap ? wrap.querySelector('.lg-msg') : null;
+            if (!msgEl) return;
+            var expanded = msgEl.classList.toggle('expanded');
+            btn.textContent = expanded ? 'Collapse' : 'Expand';
+        });
+    });
+    (scope || document).querySelectorAll('.lg-msg').forEach(function(msgEl){
+        if (msgEl._wiredClickCopy) return;
+        msgEl._wiredClickCopy = true;
+        msgEl.addEventListener('click', function(){
+            var raw = msgEl.getAttribute('data-message') || msgEl.textContent || '';
+            copyText(raw).then(function(ok){
+                lgStatus.textContent = ok ? 'â€” message copied' : 'â€” copy failed';
+            });
+        });
+    });
+}
+wireMessageActions();
+
+function updateCount() {
+    var n = tbody.querySelectorAll('tr[data-id]').length;
+    lgCount.textContent = 'Showing ' + n + ' entries (newest first, max 300)';
+}
+
+function poll() {
+    fetch('{{ url_for("app_logs_api") }}?since_id=' + maxId, {credentials:'same-origin'})
+        .then(function(r){ return r.json(); })
+        .then(function(d){
+            if (!d.ok) return;
+            lgStatus.textContent = 'â€” last checked ' + new Date().toLocaleTimeString();
+            if (!d.logs || !d.logs.length) return;
+            // d.logs is newest-first; add in reverse so newest ends up on top
+            d.logs.slice().reverse().forEach(function(log){
+                if (log.id > maxId) maxId = log.id;
+                addRow(log);
+            });
+            updateCount();
+            lgBar.classList.add('lg-live-active');
+            setTimeout(function(){ lgBar.classList.remove('lg-live-active'); }, 600);
+            if (autoScrollChk.checked) {
+                tableScroll.scrollTop = 0;
+            }
+        })
+        .catch(function(){ lgStatus.textContent = 'â€” poll error'; });
+}
+
+setInterval(poll, 5000);
+poll();
+}());
+</script>
+{% endblock %}
+

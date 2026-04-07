@@ -1,0 +1,3231 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+*{box-sizing:border-box}
+.tk{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;font-size:12px;color:#303030;background:#f8f8f8}
+
+/* Status strip */
+.tk-strip{display:flex;align-items:center;background:#fff;border-bottom:1px solid #e2e2e2;padding:0 12px;height:30px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;gap:0}
+.tk-strip::-webkit-scrollbar{display:none}
+.tk-stat{display:inline-flex;align-items:center;gap:4px;padding:0 11px;border-right:1px solid #ebebeb;height:100%;flex-shrink:0;font-size:11px}
+.tk-stat:first-child{padding-left:0}
+.tk-stat .sk{color:#999;text-transform:uppercase;letter-spacing:.04em;font-size:9.5px;font-weight:500}
+.tk-stat .sv{font-weight:600;color:#303030;margin-left:2px}
+.tk-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-left:1px}
+.tk-dot.on{background:#28a745}.tk-dot.off{background:#dc3545}
+.tk-msg{margin-left:auto;padding-left:12px;font-size:10.5px;color:#888;flex-shrink:0}
+
+/* Tab bar */
+.tk-tabbar{display:flex;align-items:center;background:#fff;border-bottom:2px solid #ececec;padding:0 12px;height:34px;gap:2px}
+.tk-tabbar .tt{padding:0 13px;height:34px;line-height:34px;font-size:11.5px;font-weight:500;color:#666;border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;white-space:nowrap;transition:color .12s,border-color .12s;letter-spacing:.01em}
+.tk-tabbar .tt:hover{color:#387ed1}
+.tk-tabbar .tt.act{color:#387ed1;border-bottom-color:#387ed1;font-weight:600}
+
+/* Panes */
+.tk-pane{display:none;padding:8px 12px}
+.tk-pane.act{display:block}
+
+/* Form */
+.tk-form-row{display:flex;flex-wrap:wrap;gap:5px;align-items:flex-end;background:#fff;border:1px solid #e2e2e2;border-radius:4px;padding:9px 11px}
+.tk-field{display:flex;flex-direction:column;gap:2px;min-width:120px;flex:1}
+.tk-field.wide{flex:2;min-width:190px}
+.tk-lbl{font-size:9.5px;color:#999;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.tk-inp{height:26px;padding:0 7px;border:1px solid #ddd;border-radius:3px;font-size:11.5px;color:#303030;background:#fafafa;outline:none;width:100%}
+.tk-inp:focus{border-color:#387ed1;background:#fff;box-shadow:0 0 0 2px rgba(56,126,209,.1)}
+.tk-ck{display:flex;align-items:center;gap:6px;font-size:11px;color:#555;margin:5px 0 3px}
+.tk-ck input{accent-color:#387ed1;width:12px;height:12px;cursor:pointer}
+.tk-acts{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.tk-btn{height:26px;padding:0 11px;border-radius:3px;font-size:11.5px;font-weight:500;cursor:pointer;border:1px solid transparent;white-space:nowrap}
+.tk-btn.p{background:#387ed1;color:#fff;border-color:#387ed1}.tk-btn.p:hover{background:#2d6bbf}
+.tk-btn.s{background:#28a745;color:#fff;border-color:#28a745}.tk-btn.s:hover{background:#1e8a38}
+.tk-btn.g{background:#fff;color:#555;border-color:#d0d0d0}.tk-btn.g:hover{background:#f3f3f3}
+.tk-btn.d{background:#fff;color:#dc3545;border-color:#dc3545}.tk-btn.d:hover{background:#fff0f1}
+.tk-btn.w{background:#fff;color:#e09900;border-color:#e09900}.tk-btn.w:hover{background:#fff8e1}
+
+/* Toolbar */
+.tk-toolbar{display:flex;align-items:center;gap:5px;padding:5px 0 7px;flex-wrap:wrap}
+.tk-toolbar .tk-btn{height:24px;font-size:11px;padding:0 9px}
+.tk-sel{height:24px;padding:0 5px;border:1px solid #ddd;border-radius:3px;font-size:11px;color:#555;background:#fff;cursor:pointer}
+.tk-meta{font-size:10px;color:#bbb;margin-left:3px}
+
+/* Table */
+.tk-wrap{background:#fff;border:1px solid #e2e2e2;border-radius:4px;overflow:auto;max-height:calc(100vh - 180px)}
+.tk-wrap table{width:100%;border-collapse:collapse;font-size:11.5px;color:#303030}
+.tk-wrap thead th{position:sticky;top:0;z-index:1;background:#fafafa;border-bottom:1px solid #e2e2e2;padding:4px 8px;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#999;white-space:nowrap;text-align:left}
+.tk-wrap thead th.r{text-align:right}
+.tk-wrap tbody td{padding:3px 8px;border-bottom:1px solid #f4f4f4;white-space:nowrap;line-height:1.7}
+.tk-wrap tbody tr:last-child td{border-bottom:none}
+.tk-wrap tbody tr:hover td{background:#f5f8ff}
+.tk-r{text-align:right;font-variant-numeric:tabular-nums;font-family:'SFMono-Regular',Consolas,monospace}
+.tk-up{color:#178a44;font-weight:600}
+.tk-dn{color:#d43725;font-weight:600}
+.tk-warn{color:#e09900;font-weight:600}
+.tk-lv{color:#387ed1;font-weight:600}
+.tk-empty{padding:20px;text-align:center;color:#bbb;font-size:11.5px;background:#fff;border:1px solid #e2e2e2;border-radius:4px}
+
+/* RMS form sections */
+.tk-section{background:#fff;border:1px solid #e2e2e2;border-radius:4px;margin-bottom:8px}
+.tk-section-head{padding:6px 10px;border-bottom:1px solid #ebebeb;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#888;display:flex;align-items:center;gap:8px}
+.tk-section-body{padding:9px 11px;display:flex;flex-wrap:wrap;gap:5px;align-items:flex-end}
+
+/* RMS snapshot tiles */
+.tk-tiles{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tk-tile{flex:1;min-width:130px;background:#fff;border:1px solid #e2e2e2;border-radius:4px;padding:7px 10px}
+.tk-tile .tk-lbl{display:block;margin-bottom:2px}
+.tk-tile .tk-val{font-size:16px;font-weight:700;color:#303030;line-height:1.2}
+.tk-tile .tk-val.up{color:#178a44}
+.tk-tile .tk-val.dn{color:#d43725}
+
+/* toggle */
+.tk-tog{display:flex;align-items:center;gap:5px;font-size:11px;color:#555;margin:3px 0}
+.tk-tog input[type=checkbox]{accent-color:#387ed1;width:13px;height:13px}
+
+/* note */
+.tk-note{font-size:10.5px;color:#666;background:#fafafa;border:1px dashed #ddd;border-radius:3px;padding:6px 9px;margin-top:6px;line-height:1.6}
+/* highlight for pane search */
+.tk-hl{outline:2px solid #387ed1 !important;background:#edf2ff !important;border-radius:2px}
+/* tab group labels + separator */
+.tk-tab-group{font-size:9px;text-transform:uppercase;letter-spacing:.07em;color:#bbb;font-weight:700;padding:0 5px 0 8px;white-space:nowrap;align-self:center;flex-shrink:0}
+.tk-tab-group:first-child{padding-left:0}
+.tk-tab-group.grp-algo{color:#387ed1;opacity:.8}
+.tk-tab-group.grp-tc{color:#0891b2;opacity:.8}
+.tk-tab-sep{width:1px;height:18px;background:#ddd;margin:0 6px;flex-shrink:0;align-self:center}
+/* ── Per-group tab accent colors ── */
+/* Algo Execution group: blue */
+.tt[data-group="algo"]:hover{color:#387ed1;background:rgba(56,126,209,.06);border-radius:3px 3px 0 0}
+.tt[data-group="algo"].act{color:#387ed1;border-bottom-color:#387ed1;background:rgba(56,126,209,.07);font-weight:600}
+/* ZClaudeAlgoZ: amber — the live trading engine */
+.tt[data-tab="zcalogoz"]:hover{color:#c2770a !important;background:rgba(194,119,10,.07) !important;border-radius:3px 3px 0 0}
+.tt[data-tab="zcalogoz"].act{color:#c2770a !important;border-bottom-color:#c2770a !important;background:rgba(194,119,10,.08) !important;font-weight:600}
+/* Thincred group: teal */
+.tt[data-group="tc"]:hover{color:#0891b2;background:rgba(8,145,178,.06);border-radius:3px 3px 0 0}
+.tt[data-group="tc"].act{color:#0891b2;border-bottom-color:#0891b2;background:rgba(8,145,178,.07);font-weight:600}
+/* ZClaudeAlgoZ inner tabs */
+.zcaz-it{transition:color .15s,border-color .15s}
+.zcaz-it:hover{color:#c2770a !important;background:rgba(194,119,10,.05)}
+.zcaz-it.act{color:#c2770a !important;border-bottom-color:#c2770a !important;font-weight:600}
+/* ZCAZ filter toggle */
+.zcaz-flt-btn{font-size:10px;padding:2px 9px;border-radius:3px;border:1px solid #ddd;background:#fff;color:#666;cursor:pointer;transition:background .15s,color .15s}
+.zcaz-flt-btn:hover{border-color:#c2770a;color:#c2770a}
+.zcaz-flt-btn.zcaz-flt-on{background:#c2770a;color:#fff;border-color:#c2770a;font-weight:600}
+/* ZCAZ tracking column */
+.zcaz-tl-step{display:inline-block;font-size:9.5px;padding:1px 4px;border-radius:3px;background:#f5f5f5;color:#555;white-space:nowrap}
+.zcaz-tl-arr{color:#ccc;margin:0 1px;font-size:9px;vertical-align:middle}
+.zcaz-live-line{font-size:10px;margin-top:2px;color:#888;white-space:nowrap}
+/* thincred tiles */
+.tc-tiles{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tc-tile{flex:1;min-width:130px;background:#fff;border:1px solid #e2e2e2;border-radius:4px;padding:7px 10px}
+.tc-tile .tk-lbl{display:block;margin-bottom:2px}
+.tc-tile .tk-val{font-size:13px;font-weight:600;color:#303030;line-height:1.3;word-break:break-all}
+/* RMS redesign */
+.rms-bar{display:flex;align-items:center;gap:8px;padding:6px 10px;background:#fff;border:1px solid #e2e2e2;border-radius:4px;margin-bottom:8px;flex-wrap:wrap}
+.rms-badge{display:inline-flex;align-items:center;padding:2px 9px;border-radius:20px;font-size:9.5px;font-weight:700;letter-spacing:.05em;white-space:nowrap}
+.rms-armed{background:#dcfce7;color:#15803d;border:1px solid #bbf7d0}
+.rms-disarmed{background:#fef9c3;color:#854d0e;border:1px solid #fef08a}
+.rms-on{background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd}
+.rms-off{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
+.rms-kv{display:inline-flex;align-items:center;gap:4px;font-size:11px}
+.rms-k{color:#999;font-size:9.5px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.rms-v{font-weight:600;color:#303030}
+.rms-arm-btn{height:26px;padding:0 13px;border-radius:3px;font-size:11.5px;font-weight:600;cursor:pointer;border:1px solid transparent;white-space:nowrap}
+.btn-arm{background:#16a34a;color:#fff;border-color:#16a34a}.btn-arm:hover{background:#15803d}
+.btn-disarm{background:#fff;color:#dc2626;border-color:#dc2626}.btn-disarm:hover{background:#fff5f5}
+.rms-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:8px}
+.rms-profit .tk-lbl{color:#15803d}
+.rms-loss .tk-lbl{color:#dc2626}
+@media(max-width:900px){.rms-grid{grid-template-columns:1fr}}
+
+/* ── ZSM smooth LTP rendering ── */
+@keyframes zsmFlashUp   { 0% { background-color: #b9f6ca; } 100% { background-color: transparent; } }
+@keyframes zsmFlashDown { 0% { background-color: #ffcdd2; } 100% { background-color: transparent; } }
+.zsm-flash-up   { animation: zsmFlashUp   0.5s ease-out; }
+.zsm-flash-down { animation: zsmFlashDown 0.5s ease-out; }
+.zsm-stale      { background-color: rgba(220, 53, 69, 0.12) !important; }
+.zsm-upd-fresh  { color: #178a44 !important; transition: color 1.5s ease-out; }
+.ltps           { padding: 1px 6px; border-radius: 8px; font-size: 10px; font-weight: 600; display: inline-block; line-height: 1.4; }
+.ltps-stream    { background: #dcfce7; color: #166534; }
+.ltps-poll      { background: #fef3c7; color: #92400e; }
+.ltps-none      { background: #f3f4f6; color: #9ca3af; }
+
+/* ── inline-style dark overrides ── */
+[data-zpl-theme="dark"] [style*="background: #fff"],
+[data-zpl-theme="dark"] [style*="background:#fff"],
+[data-zpl-theme="dark"] [style*="background: white"],
+[data-zpl-theme="dark"] [style*="background-color: #fff"],
+[data-zpl-theme="dark"] [style*="background-color:#fff"] { background: var(--zpl-surface) !important; }
+
+[data-zpl-theme="dark"] [style*="background: #fafafa"],
+[data-zpl-theme="dark"] [style*="background:#fafafa"],
+[data-zpl-theme="dark"] [style*="background: #f8f9fa"],
+[data-zpl-theme="dark"] [style*="background:#f8f9fa"],
+[data-zpl-theme="dark"] [style*="background: #f0f0f0"],
+[data-zpl-theme="dark"] [style*="background:#f0f0f0"],
+[data-zpl-theme="dark"] [style*="background: #fef3c7"],
+[data-zpl-theme="dark"] [style*="background:#fef3c7"],
+[data-zpl-theme="dark"] [style*="background: #f8fdf4"],
+[data-zpl-theme="dark"] [style*="background:#f8fdf4"],
+[data-zpl-theme="dark"] [style*="background: #fff3cd"],
+[data-zpl-theme="dark"] [style*="background:#fff3cd"] { background: var(--zpl-surface2) !important; }
+
+[data-zpl-theme="dark"] [style*="color: #333"],
+[data-zpl-theme="dark"] [style*="color:#333"],
+[data-zpl-theme="dark"] [style*="color: #303030"],
+[data-zpl-theme="dark"] [style*="color:#303030"] { color: var(--zpl-ink) !important; }
+
+[data-zpl-theme="dark"] [style*="color: #999"],
+[data-zpl-theme="dark"] [style*="color:#999"],
+[data-zpl-theme="dark"] [style*="color: #aaa"],
+[data-zpl-theme="dark"] [style*="color:#aaa"],
+[data-zpl-theme="dark"] [style*="color: #bbb"],
+[data-zpl-theme="dark"] [style*="color:#bbb"] { color: var(--zpl-muted) !important; }
+
+[data-zpl-theme="dark"] [style*="border-bottom: 1px solid #e2e2e2"],
+[data-zpl-theme="dark"] [style*="border-bottom:1px solid #e2e2e2"],
+[data-zpl-theme="dark"] [style*="border-bottom: 1px solid #f0f0f0"],
+[data-zpl-theme="dark"] [style*="border-bottom:1px solid #f0f0f0"],
+[data-zpl-theme="dark"] [style*="border-bottom: 1px solid #dee2e6"],
+[data-zpl-theme="dark"] [style*="border-bottom:1px solid #dee2e6"] { border-bottom-color: var(--zpl-line) !important; }
+
+[data-zpl-theme="dark"] [style*="border: 1px solid #ddd"],
+[data-zpl-theme="dark"] [style*="border:1px solid #ddd"],
+[data-zpl-theme="dark"] [style*="border: 1px solid #ccc"],
+[data-zpl-theme="dark"] [style*="border:1px solid #ccc"],
+[data-zpl-theme="dark"] [style*="border: 1px solid #dee2e6"],
+[data-zpl-theme="dark"] [style*="border:1px solid #dee2e6"],
+[data-zpl-theme="dark"] [style*="border: 1px solid #f59e0b"],
+[data-zpl-theme="dark"] [style*="border: 1px solid #c3e6cb"] { border-color: var(--zpl-line) !important; }
+</style>
+
+<div class="tk zpl-page">
+
+<!-- Status strip -->
+<div class="tk-strip">
+  <div class="tk-stat"><span class="sk">Signals</span><span class="sv">{{ summary.signal_count }}</span></div>
+  <div class="tk-stat"><span class="sk">Engine</span><span class="tk-dot {{ 'on' if summary.algo_engine_enabled else 'off' }}"></span><span class="sv">{{ 'On' if summary.algo_engine_enabled else 'Off' }}</span></div>
+  <div class="tk-stat"><span class="sk">LTP</span><span class="sv">{{ summary.ltp_source or '-' }}</span></div>
+  <div class="tk-stat"><span class="sk">RMS</span><span class="tk-dot {{ 'on' if summary.rms_enabled else 'off' }}"></span><span class="sv">{{ 'On' if summary.rms_enabled else 'Off' }}</span><span class="sv" style="font-size:10px;font-weight:400;color:#999;margin-left:2px">Armed:{{ 'Y' if summary.rms_armed else 'N' }}</span></div>
+  <div class="tk-stat"><span class="sk">Thin.Sock</span><span class="tk-dot {{ 'on' if summary.thincred_socket_connected else 'off' }}"></span><span class="sv">{{ 'On' if summary.thincred_socket_connected else 'Off' }}</span></div>
+  <div class="tk-stat"><span class="sk">Last Sync</span><span class="sv">{{ summary.last_signal_sync or '-' }}</span></div>
+  <div class="tk-stat"><span class="sk">Last Cycle</span><span class="sv">{{ summary.last_algo_cycle or '-' }}</span></div>
+  <div class="tk-stat"><span class="sk">Last RMS</span><span class="sv">{{ summary.last_rms_check or '-' }}</span></div>
+  <div class="tk-stat"><span class="sk">Logs</span><span class="sv">{{ summary.algo_log_count }}</span></div>
+  <div class="tk-msg">{{ summary.last_status or 'Idle' }}</div>
+</div>
+
+<!-- Tab bar -->
+<div class="tk-tabbar" id="algoTabBar" style="height:auto;min-height:34px;padding:0 8px;flex-wrap:wrap;gap:0">
+  <span class="tk-tab-group grp-algo">Algo</span>
+  <button class="tt {{ 'act' if active_tab == 'sheet_signals' else '' }}" data-tab="sheet_signals" data-group="algo" data-prefetch-url="/algo_execution/api/data?kind=sheet_signals">Sheet Signals</button>
+  <button class="tt {{ 'act' if active_tab == 'algo_hub' else '' }}" data-tab="algo_hub" data-group="algo" data-prefetch-url="/algo_execution/api/data?kind=algo_hub">Algo Hub</button>
+  <button class="tt {{ 'act' if active_tab == 'rms' else '' }}" data-tab="rms" data-group="algo">RMS</button>
+  <button class="tt {{ 'act' if active_tab == 'algo_logs' else '' }}" data-tab="algo_logs" data-group="algo" data-prefetch-url="/algo_execution/api/data?kind=algo_logs">Algo Logs</button>
+  <button class="tt {{ 'act' if active_tab == 'zerodha_symbols_map' else '' }}" data-tab="zerodha_symbols_map" data-group="algo">Zerodha Map</button>
+  <button class="tt {{ 'act' if active_tab == 'options_edge' else '' }}" data-tab="options_edge" data-group="algo">Options Edge</button>
+  <button class="tt {{ 'act' if active_tab == 'zcalogoz' else '' }}" data-tab="zcalogoz" data-group="algo">ZClaudeAlgoZ</button>
+  <span class="tk-tab-sep"></span>
+  <span class="tk-tab-group grp-tc">Thincred</span>
+  <button class="tt {{ 'act' if active_tab == 'thincred_login' else '' }}" data-tab="thincred_login" data-group="tc">Login</button>
+  <button class="tt {{ 'act' if active_tab == 'thincred_order' else '' }}" data-tab="thincred_order" data-group="tc">Place Order</button>
+  <button class="tt {{ 'act' if active_tab == 'thincred_orders' else '' }}" data-tab="thincred_orders" data-group="tc">Orders</button>
+  <button class="tt {{ 'act' if active_tab == 'thincred_trades' else '' }}" data-tab="thincred_trades" data-group="tc">Trades</button>
+  <button class="tt {{ 'act' if active_tab == 'thincred_positions' else '' }}" data-tab="thincred_positions" data-group="tc">Positions</button>
+  <button class="tt {{ 'act' if active_tab == 'thincred_holdings' else '' }}" data-tab="thincred_holdings" data-group="tc">Holdings</button>
+  <button class="tt {{ 'act' if active_tab == 'thincred_logs' else '' }}" data-tab="thincred_logs" data-group="tc">TC Logs</button>
+</div>
+
+<!-- ===== SHEET SIGNALS ===== -->
+<div class="tk-pane {{ 'act' if active_tab == 'sheet_signals' else '' }}" id="ap-sheet_signals">
+  <div class="tk-section" style="margin-bottom:8px">
+    <div class="tk-section-head">Sheet Settings</div>
+    <div class="tk-section-body" style="display:block;padding:9px 11px">
+      <form method="POST">
+        <input type="hidden" name="active_tab" value="sheet_signals">
+        <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:flex-end">
+          <div class="tk-field wide"><span class="tk-lbl">Google Sheet URL</span><input class="tk-inp" name="algo_sheet_url" value="{{ summary.sheet_url or '' }}" placeholder="https://docs.google.com/spreadsheets/d/.../edit#gid=0"></div>
+          <div class="tk-field"><span class="tk-lbl">Sheet Name</span><input class="tk-inp" name="algo_sheet_name" value="{{ summary.sheet_name or '' }}" placeholder="Signals"></div>
+          <div class="tk-field"><span class="tk-lbl">Refresh (sec)</span><input class="tk-inp" type="number" min="0" name="algo_sheet_refresh_seconds" value="{{ summary.sheet_refresh_seconds or 300 }}" style="width:90px"></div>
+          <div class="tk-field"><span class="tk-lbl">Fetch Mode</span>
+            <select class="tk-inp" name="algo_sheet_fetch_mode" style="height:26px">
+              <option value="auto" {% if summary.sheet_fetch_mode == 'auto' %}selected{% endif %}>Auto (GViz→CSV)</option>
+              <option value="gviz" {% if summary.sheet_fetch_mode == 'gviz' %}selected{% endif %}>GViz JSON</option>
+              <option value="csv" {% if summary.sheet_fetch_mode == 'csv' %}selected{% endif %}>Google CSV</option>
+            </select>
+          </div>
+          <div class="tk-field" style="min-width:auto;flex:0">
+            <span class="tk-lbl">&nbsp;</span>
+            <label class="tk-tog"><input type="checkbox" name="algo_sheet_enabled" {% if summary.sheet_enabled %}checked{% endif %}> Enabled</label>
+          </div>
+        </div>
+        <div class="tk-acts">
+          <button class="tk-btn p" name="action" value="save_sheet_settings">Save Sheet Settings</button>
+          <button class="tk-btn s" name="action" value="sync_sheet_signals" formnovalidate>Sync Now</button>
+        </div>
+      </form>
+      {% if summary.sheet_source or summary.sheet_csv_url %}
+      <div class="tk-note" style="margin-top:6px">
+        <strong>GViz:</strong> {{ summary.sheet_source or '-' }}<br>
+        <strong>CSV:</strong> {{ summary.sheet_csv_url or '-' }}<br>
+        <strong>Method:</strong> {{ (summary.sheet_fetch_mode or 'auto').upper() }} &nbsp;|&nbsp; <strong>Interval:</strong> {{ summary.sheet_refresh_seconds or 0 }}s
+        {% if auto_sync_message %}&nbsp;|&nbsp; <strong>Auto Sync:</strong> {{ auto_sync_message }}{% endif %}
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Sheet Signals table -->
+  <div class="tk-toolbar" id="algotb-sheet_signals">
+    <span class="tk-meta" id="algo-sheet_signals-meta">{{ signal_rows|length }} rows</span>
+  </div>
+  <div class="tk-wrap" id="algowrap-sheet_signals">
+    <table id="algo-sheet_signals-table">
+      <thead></thead>
+      <tbody></tbody>
+    </table>
+    <div class="tk-empty" id="algo-sheet_signals-empty" {% if signal_rows %}hidden{% endif %}>No signals imported yet.</div>
+  </div>
+</div>
+
+<!-- ===== ALGO HUB ===== -->
+<div class="tk-pane {{ 'act' if active_tab == 'algo_hub' else '' }}" id="ap-algo_hub">
+  <div class="tk-section" style="margin-bottom:8px">
+    <div class="tk-section-head">Hub Controls</div>
+    <div class="tk-section-body" style="display:block;padding:9px 11px">
+      <form method="POST" style="margin-bottom:6px">
+        <input type="hidden" name="active_tab" value="algo_hub">
+        <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:flex-end">
+          <div class="tk-field" style="max-width:200px">
+            <span class="tk-lbl">LTP Source</span>
+            <select class="tk-inp" name="algo_ltp_source" style="height:26px">
+              <option value="zerodha" {% if summary.ltp_source == 'zerodha' %}selected{% endif %}>Zerodha Live Stream</option>
+              <option value="thincred" {% if summary.ltp_source == 'thincred' %}selected{% endif %}>Thincred Market Data</option>
+            </select>
+          </div>
+          <div class="tk-field" style="flex:0;min-width:auto">
+            <span class="tk-lbl">&nbsp;</span>
+            <label class="tk-tog"><input type="checkbox" name="algo_engine_enabled" {% if summary.algo_enabled %}checked{% endif %}> Algo Enabled</label>
+          </div>
+        </div>
+        <div class="tk-acts">
+          <button class="tk-btn p" name="action" value="save_algo_controls">Save Engine Settings</button>
+          <button class="tk-btn s" name="action" value="run_algo_cycle">Run Algo Cycle Now</button>
+          <button class="tk-btn g" name="action" value="save_ltp_settings">Save LTP Source</button>
+        </div>
+      </form>
+      <div class="tk-note">Current LTP source status: <strong>{{ summary.ltp_status.message or '-' }}</strong></div>
+    </div>
+  </div>
+
+  <!-- Hub table -->
+  <div class="tk-toolbar" id="algotb-algo_hub">
+    <span class="tk-meta" id="algo-algo_hub-meta">{{ hub_rows|length }} rows</span>
+  </div>
+  <div class="tk-wrap" id="algowrap-algo_hub">
+    <table id="algo-algo_hub-table">
+      <thead></thead>
+      <tbody></tbody>
+    </table>
+    <div class="tk-empty" id="algo-algo_hub-empty" {% if hub_rows %}hidden{% endif %}>No hub rows yet.</div>
+  </div>
+</div>
+
+<!-- ===== RMS ===== -->
+<div class="tk-pane {{ 'act' if active_tab == 'rms' else '' }}" id="ap-rms">
+
+  <!-- Status banner -->
+  <div class="rms-bar">
+    <span class="rms-badge {{ 'rms-armed' if summary.rms.armed else 'rms-disarmed' }}">{{ 'ARMED' if summary.rms.armed else 'DISARMED' }}</span>
+    <span class="rms-badge {{ 'rms-on' if summary.rms.enabled else 'rms-off' }}">RMS {{ 'ON' if summary.rms.enabled else 'OFF' }}</span>
+    <span class="rms-kv"><span class="rms-k">URPL</span><span class="rms-v {{ 'tk-up' if (summary.rms_snapshot.account_urpl or 0)|float >= 0 else 'tk-dn' }}">{{ '%.2f'|format((summary.rms_snapshot.account_urpl or 0)|float) }}</span></span>
+    <span class="rms-kv"><span class="rms-k">Profit</span><span class="rms-v {{ 'tk-up' if (summary.rms_snapshot.account_profit_pct or 0)|float >= 0 else 'tk-dn' }}">{{ '%.2f'|format((summary.rms_snapshot.account_profit_pct or 0)|float) }}%</span></span>
+    <span class="rms-kv"><span class="rms-k">Source</span><span class="rms-v">{{ summary.rms_snapshot.source or 'unknown' }}</span></span>
+    <span class="rms-kv" style="max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><span class="rms-k">Last Trigger</span><span class="rms-v" style="color:#e09900">{{ summary.rms.last_trigger_reason or '-' }}</span></span>
+    <form method="POST" style="margin-left:auto;flex-shrink:0">
+      <input type="hidden" name="active_tab" value="rms">
+      <button class="rms-arm-btn {{ 'btn-disarm' if summary.rms.armed else 'btn-arm' }}" name="action" value="toggle_rms_arm">{{ '\u26D4 Disarm' if summary.rms.armed else '\u2713 Arm RMS' }}</button>
+    </form>
+  </div>
+
+  <form method="POST">
+    <input type="hidden" name="active_tab" value="rms">
+
+    <div class="rms-grid">
+
+      <!-- Column 1: Global Controls -->
+      <div class="tk-section">
+        <div class="tk-section-head">Global Controls</div>
+        <div class="tk-section-body" style="display:block;padding:8px 10px">
+          <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid #f0f0f0">
+            <label class="tk-tog"><input type="checkbox" name="algo_rms_enabled" {% if summary.rms.enabled %}checked{% endif %}> Enable RMS</label>
+            <label class="tk-tog"><input type="checkbox" name="algo_rms_armed" {% if summary.rms.armed %}checked{% endif %}> Armed</label>
+            <label class="tk-tog"><input type="checkbox" name="algo_rms_one_shot_enabled" {% if summary.rms.one_shot_enabled %}checked{% endif %}> One-shot disarm</label>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">
+            <div class="tk-field"><span class="tk-lbl">Cooldown (sec)</span><input class="tk-inp" type="number" min="0" name="algo_rms_cooldown_seconds" value="{{ summary.rms.cooldown_seconds }}"></div>
+            <div class="tk-field"><span class="tk-lbl">Max Open Pos</span><input class="tk-inp" type="number" min="1" name="algo_rms_max_open_positions" value="{{ summary.rms.max_open_positions }}"></div>
+            <div class="tk-field"><span class="tk-lbl">Max Qty / Signal</span><input class="tk-inp" type="number" min="1" name="algo_rms_max_qty_per_signal" value="{{ summary.rms.max_qty_per_signal }}"></div>
+            <div class="tk-field"><span class="tk-lbl">Max Daily Signals</span><input class="tk-inp" type="number" min="1" name="algo_rms_max_daily_signals" value="{{ summary.rms.max_daily_signals }}"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Column 2: Symbol-wise Rules -->
+      <div class="tk-section">
+        <div class="tk-section-head" style="justify-content:space-between">
+          <span>Symbol Rules</span>
+          <label class="tk-tog" style="margin:0;font-size:10px"><input type="checkbox" name="algo_rms_symbol_enabled" {% if summary.rms.symbol_rule.enabled %}checked{% endif %}> Enabled</label>
+        </div>
+        <div class="tk-section-body" style="display:block;padding:8px 10px">
+          <div style="margin-bottom:6px">
+            <div class="tk-field"><span class="tk-lbl">Mode</span>
+              <select class="tk-inp" name="algo_rms_symbol_mode" style="height:26px">
+                <option value="amount" {% if summary.rms.symbol_rule.mode == 'amount' %}selected{% endif %}>Amount (Rs)</option>
+                <option value="percent" {% if summary.rms.symbol_rule.mode == 'percent' %}selected{% endif %}>Percentage (%)</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">
+            <div class="tk-field rms-profit"><span class="tk-lbl">Max Profit Amt</span><input class="tk-inp" type="number" step="0.01" min="0" name="algo_rms_symbol_max_profit_amount" value="{{ summary.rms.symbol_rule.max_profit_amount }}"></div>
+            <div class="tk-field rms-profit"><span class="tk-lbl">Max Profit %</span><input class="tk-inp" type="number" step="0.01" min="0" name="algo_rms_symbol_max_profit_pct" value="{{ summary.rms.symbol_rule.max_profit_pct }}"></div>
+            <div class="tk-field rms-profit"><span class="tk-lbl">Min Profit Amt</span><input class="tk-inp" type="number" step="0.01" min="0" name="algo_rms_symbol_min_profit_amount" value="{{ summary.rms.symbol_rule.min_profit_amount }}"></div>
+            <div class="tk-field rms-profit"><span class="tk-lbl">Min Profit %</span><input class="tk-inp" type="number" step="0.01" min="0" name="algo_rms_symbol_min_profit_pct" value="{{ summary.rms.symbol_rule.min_profit_pct }}"></div>
+            <div class="tk-field rms-loss"><span class="tk-lbl">Max Loss Amt</span><input class="tk-inp" type="number" step="0.01" min="0" name="algo_rms_symbol_max_loss_amount" value="{{ summary.rms.symbol_rule.max_loss_amount }}"></div>
+            <div class="tk-field rms-loss"><span class="tk-lbl">Max Loss %</span><input class="tk-inp" type="number" step="0.01" min="0" name="algo_rms_symbol_max_loss_pct" value="{{ summary.rms.symbol_rule.max_loss_pct }}"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Column 3: Account-wide Rules -->
+      <div class="tk-section">
+        <div class="tk-section-head" style="justify-content:space-between">
+          <span>Account Rules</span>
+          <label class="tk-tog" style="margin:0;font-size:10px"><input type="checkbox" name="algo_rms_account_enabled" {% if summary.rms.account_rule.enabled %}checked{% endif %}> Enabled</label>
+        </div>
+        <div class="tk-section-body" style="display:block;padding:8px 10px">
+          <div style="margin-bottom:6px">
+            <div class="tk-field"><span class="tk-lbl">Mode</span>
+              <select class="tk-inp" name="algo_rms_account_mode" style="height:26px">
+                <option value="amount" {% if summary.rms.account_rule.mode == 'amount' %}selected{% endif %}>Amount (Rs)</option>
+                <option value="percent" {% if summary.rms.account_rule.mode == 'percent' %}selected{% endif %}>Percentage (%)</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px">
+            <div class="tk-field rms-profit"><span class="tk-lbl">Max Profit Amt</span><input class="tk-inp" type="number" step="0.01" min="0" name="algo_rms_account_max_profit_amount" value="{{ summary.rms.account_rule.max_profit_amount }}"></div>
+            <div class="tk-field rms-profit"><span class="tk-lbl">Max Profit %</span><input class="tk-inp" type="number" step="0.01" min="0" name="algo_rms_account_max_profit_pct" value="{{ summary.rms.account_rule.max_profit_pct }}"></div>
+            <div class="tk-field rms-profit"><span class="tk-lbl">Min Profit Amt</span><input class="tk-inp" type="number" step="0.01" min="0" name="algo_rms_account_min_profit_amount" value="{{ summary.rms.account_rule.min_profit_amount }}"></div>
+            <div class="tk-field rms-profit"><span class="tk-lbl">Min Profit %</span><input class="tk-inp" type="number" step="0.01" min="0" name="algo_rms_account_min_profit_pct" value="{{ summary.rms.account_rule.min_profit_pct }}"></div>
+            <div class="tk-field rms-loss"><span class="tk-lbl">Max Loss Amt</span><input class="tk-inp" type="number" step="0.01" min="0" name="algo_rms_account_max_loss_amount" value="{{ summary.rms.account_rule.max_loss_amount }}"></div>
+            <div class="tk-field rms-loss"><span class="tk-lbl">Max Loss %</span><input class="tk-inp" type="number" step="0.01" min="0" name="algo_rms_account_max_loss_pct" value="{{ summary.rms.account_rule.max_loss_pct }}"></div>
+          </div>
+        </div>
+      </div>
+    </div><!-- .rms-grid -->
+
+    <div class="tk-acts" style="margin-bottom:10px">
+      <button class="tk-btn p" name="action" value="save_rms_settings">Save RMS Settings</button>
+      <button class="tk-btn s" name="action" value="run_algo_cycle">Run Check Now</button>
+      <button class="tk-btn w" name="action" value="reset_rms_state">Reset State</button>
+    </div>
+  </form>
+
+  <div class="tk-note" style="margin-bottom:8px">{{ summary.rms_snapshot.message or '' }} When Thincred positions are available RMS uses broker positions first; falls back to algo-hub rows otherwise.</div>
+
+  <div class="tk-toolbar" id="algotb-rms_snapshot">
+    <span class="tk-meta" id="algo-rms_snapshot-meta">{{ (summary.rms_snapshot.symbols or [])|length }} rows</span>
+  </div>
+  <div class="tk-wrap" id="algowrap-rms_snapshot">
+    <table id="algo-rms_snapshot-table"><thead></thead><tbody></tbody></table>
+    <div class="tk-empty" id="algo-rms_snapshot-empty" {% if summary.rms_snapshot.symbols %}hidden{% endif %}>No RMS snapshot rows yet.</div>
+  </div>
+</div>
+
+<!-- ===== ALGO LOGS ===== -->
+<div class="tk-pane {{ 'act' if active_tab == 'algo_logs' else '' }}" id="ap-algo_logs">
+  <div class="tk-toolbar" id="algotb-algo_logs">
+    <span class="tk-meta" id="algo-algo_logs-meta">{{ log_rows|length }} rows</span>
+  </div>
+  <div class="tk-wrap" id="algowrap-algo_logs">
+    <table id="algo-algo_logs-table">
+      <thead></thead>
+      <tbody></tbody>
+    </table>
+    <div class="tk-empty" id="algo-algo_logs-empty" {% if log_rows %}hidden{% endif %}>No algo logs yet.</div>
+  </div>
+</div>
+
+<!-- ===== ZERODHA SYMBOLS MAP ===== -->
+<div class="tk-pane {{ 'act' if active_tab == 'zerodha_symbols_map' else '' }}" id="ap-zerodha_symbols_map">
+  <div class="tk-toolbar" id="algotb-zerodha_symbols_map">
+    <span class="tk-meta" id="algo-zerodha_symbols_map-meta">—</span>
+    <span id="zsm-ws-badge" style="font-size:10px;margin-left:6px"></span>
+    <button id="zsm-restart-ws-btn" onclick="window._zsmRestartWs()"
+      style="display:none;font-size:10px;padding:1px 8px;margin-left:6px;background:#dc3545;color:#fff;border:none;border-radius:3px;cursor:pointer"
+      title="Restart zerodha_pg_worker.service">↺ Restart WS</button>
+    <span id="zsm-restart-ws-msg" style="font-size:10px;margin-left:4px;color:#198754"></span>
+    <span id="zsm-latency" style="font-size:9.5px;color:#aaa;margin-left:8px;font-family:monospace" title="End-to-end tick latency (server→browser)"></span>
+    <span id="zsm-refresh-time" style="font-size:10px;color:#bbb;margin-left:auto"></span>
+  </div>
+  <!-- Manual subscribe form -->
+  <div id="zsm-manual-sub-bar" style="padding:6px 10px;background:#f8f9fa;border-bottom:1px solid #dee2e6;display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+    <span style="font-size:11px;font-weight:600;color:#555">Manual Subscribe:</span>
+    <input id="zsm-sub-itoken" type="number" placeholder="Instrument Token" min="1"
+      style="width:150px;font-size:11px;padding:2px 6px;border:1px solid #ccc;border-radius:3px">
+    <span style="font-size:11px;color:#999">or</span>
+    <input id="zsm-sub-etoken" type="number" placeholder="Exchange Token" min="1"
+      style="width:140px;font-size:11px;padding:2px 6px;border:1px solid #ccc;border-radius:3px">
+    <button id="zsm-sub-btn" style="font-size:11px;padding:2px 10px;background:#0d6efd;color:#fff;border:none;border-radius:3px;cursor:pointer">+ Subscribe</button>
+    <span id="zsm-sub-msg" style="font-size:11px;color:#198754"></span>
+    <button id="zsm-clean-btn" style="font-size:11px;padding:2px 10px;background:#6c757d;color:#fff;border:none;border-radius:3px;cursor:pointer;margin-left:12px" title="Remove tokens from ZSM that no longer belong to any active requirement, signal, or hub entry">🧹 Clean Orphans</button>
+    <span id="zsm-clean-msg" style="font-size:11px;color:#198754;margin-left:4px"></span>
+    <button id="zsm-sub-reqs-btn" style="font-size:11px;padding:2px 10px;background:#198754;color:#fff;border:none;border-radius:3px;cursor:pointer;margin-left:12px" title="Subscribe all requirement tokens to Zerodha WebSocket from one place">📡 Subscribe Reqs WS</button>
+  </div>
+  <!-- Subscribe Reqs WS Popup -->
+  <div id="zsm-sub-reqs-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:9998;align-items:center;justify-content:center">
+    <div style="background:#fff;border-radius:6px;box-shadow:0 4px 24px rgba(0,0,0,.18);width:420px;max-width:96vw">
+      <div style="background:#198754;color:#fff;padding:10px 14px;border-radius:6px 6px 0 0;display:flex;justify-content:space-between;align-items:center">
+        <span style="font-size:13px;font-weight:700">📡 Subscribe Requirements to WS</span>
+        <button id="zsm-sub-reqs-close" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;line-height:1;padding:0 2px">&times;</button>
+      </div>
+      <div style="padding:16px">
+        <p style="font-size:11px;color:#666;margin:0 0 14px">Subscribe instrument tokens from your requirements to the Zerodha WebSocket so they appear in the Zerodha Map tab with live LTP.</p>
+        <!-- Individual Requirements -->
+        <div style="border:1px solid #dee2e6;border-radius:4px;padding:12px;margin-bottom:10px">
+          <div style="font-size:12px;font-weight:700;color:#333;margin-bottom:6px">Individual Requirements</div>
+          <div style="font-size:11px;color:#666;margin-bottom:8px">Subscribes all instrument tokens from the Individual Requirements tab.</div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <button id="zsm-sub-ind-btn" style="font-size:11px;padding:3px 12px;background:#0d6efd;color:#fff;border:none;border-radius:3px;cursor:pointer">📡 Subscribe Individual Reqs</button>
+            <span id="zsm-sub-ind-msg" style="font-size:11px;color:#198754"></span>
+          </div>
+        </div>
+        <!-- Options Requirements -->
+        <div style="border:1px solid #dee2e6;border-radius:4px;padding:12px">
+          <div style="font-size:12px;font-weight:700;color:#333;margin-bottom:6px">Options Requirements — All Strikes</div>
+          <div style="font-size:11px;color:#666;margin-bottom:8px">Subscribes all CE/PE strike tokens for all options requirements.</div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <button id="zsm-sub-opt-btn" style="font-size:11px;padding:3px 12px;background:#0d6efd;color:#fff;border:none;border-radius:3px;cursor:pointer">📡 Subscribe Options Strikes</button>
+            <span id="zsm-sub-opt-msg" style="font-size:11px;color:#198754"></span>
+          </div>
+        </div>
+      </div>
+      <div style="padding:8px 16px 12px;text-align:right">
+        <button id="zsm-sub-reqs-done" style="font-size:11px;padding:4px 16px;background:#fff;color:#555;border:1px solid #ddd;border-radius:3px;cursor:pointer">Close</button>
+      </div>
+    </div>
+  </div>
+  <!-- Blocked tokens section -->
+  <div id="zsm-blocked-section" style="display:none;padding:6px 10px;background:#fff3cd;border-bottom:1px solid #ffc107">
+    <div style="font-size:11px;font-weight:600;color:#856404;margin-bottom:4px">
+      Blocked from streaming: <span id="zsm-blocked-count">0</span>
+      <button onclick="document.getElementById('zsm-blocked-list').style.display=document.getElementById('zsm-blocked-list').style.display==='none'?'block':'none'"
+        style="font-size:10px;padding:1px 6px;margin-left:6px;background:#ffc107;border:none;border-radius:3px;cursor:pointer">▼ Details</button>
+    </div>
+    <div id="zsm-blocked-list" style="display:none"></div>
+  </div>
+  <div class="tk-wrap" id="algowrap-zerodha_symbols_map">
+    <table id="algo-zerodha_symbols_map-table"><thead></thead><tbody></tbody></table>
+    <div class="tk-empty" id="algo-zerodha_symbols_map-empty">No Zerodha symbol requests recorded yet.</div>
+  </div>
+</div>
+
+<div class="tk-pane {{ 'act' if active_tab == 'options_edge' else '' }}" id="ap-options_edge">
+  <div class="tk-toolbar" id="algotb-options_edge">
+    <span class="tk-meta" id="algo-options_edge-meta">—</span>
+    <span id="oe-ws-badge" style="font-size:10px;margin-left:6px"></span>
+    <span id="oe-refresh-time" style="font-size:10px;color:#bbb;margin-left:auto"></span>
+  </div>
+  <div class="tk-form-row" style="margin-bottom:8px;padding:8px 10px">
+    <div class="tk-field" style="min-width:150px;max-width:180px">
+      <span class="tk-lbl">Scope</span>
+      <select class="tk-inp" id="oeScope">
+        <option value="all_saved" selected>All Saved Option Symbols</option>
+        <option value="subscribed">Subscribed/WebSocket Universe</option>
+      </select>
+    </div>
+    <div class="tk-field" style="min-width:120px;max-width:140px">
+      <span class="tk-lbl">Expiry (optional)</span>
+      <input class="tk-inp" type="date" id="oeExpiry">
+    </div>
+    <div class="tk-field" style="min-width:120px;max-width:140px">
+      <span class="tk-lbl">Expected Move / Day</span>
+      <input class="tk-inp" type="number" id="oeExpectedMove" value="100" step="0.5">
+    </div>
+    <div class="tk-field" style="min-width:120px;max-width:140px">
+      <span class="tk-lbl">Cost (points)</span>
+      <input class="tk-inp" type="number" id="oeCostPts" value="3" step="0.1">
+    </div>
+    <div class="tk-field" style="min-width:120px;max-width:140px">
+      <span class="tk-lbl">Min Edge</span>
+      <input class="tk-inp" type="number" id="oeMinEdge" value="0" step="0.1">
+    </div>
+    <div class="tk-field" style="min-width:120px;max-width:140px">
+      <span class="tk-lbl">Rows</span>
+      <input class="tk-inp" type="number" id="oeLimit" value="500" min="20" max="2000" step="10">
+    </div>
+    <div class="tk-field" style="min-width:120px;max-width:140px">
+      <span class="tk-lbl">Risk-Free r</span>
+      <input class="tk-inp" type="number" id="oeRiskFree" value="0.06" step="0.005">
+    </div>
+    <div class="tk-field" style="min-width:130px;max-width:150px">
+      <span class="tk-lbl">Include Unscored</span>
+      <label class="tk-inp" style="display:flex;align-items:center;gap:6px;height:30px">
+        <input type="checkbox" id="oeIncludeUnscored" checked>
+        <span>Show skipped rows</span>
+      </label>
+    </div>
+    <div class="tk-field" style="min-width:110px;max-width:130px">
+      <span class="tk-lbl">Fresh Only</span>
+      <label class="tk-inp" style="display:flex;align-items:center;gap:6px;height:30px">
+        <input type="checkbox" id="oeFreshOnly">
+        <span>Fresh ticks</span>
+      </label>
+    </div>
+    <div class="tk-field wide" style="min-width:180px;max-width:220px">
+      <span class="tk-lbl">Underlying (optional)</span>
+      <input class="tk-inp" type="text" id="oeUnderlying" placeholder="NIFTY / BANKNIFTY / SENSEX ...">
+    </div>
+    <div class="tk-acts" style="margin-top:0">
+      <button class="tk-btn p" id="oeRefreshBtn" type="button">Refresh</button>
+    </div>
+    <div class="tk-note" style="margin:0;flex:1;min-width:260px">
+      Edge ≈ θ(short/day) - (|Δ| × expected move) - cost. Rows with positive edge are flagged as opportunities.
+    </div>
+  </div>
+  <div class="tk-wrap" id="algowrap-options_edge">
+    <table id="algo-options_edge-table"><thead></thead><tbody></tbody></table>
+    <div class="tk-empty" id="algo-options_edge-empty">No option-edge rows yet.</div>
+  </div>
+</div>
+
+<!-- ===== ZCLAUDE ALGO Z ===== -->
+<div class="tk-pane {{ 'act' if active_tab == 'zcalogoz' else '' }}" id="ap-zcalogoz">
+
+  <!-- Controls bar -->
+  <div class="tk-section" style="margin-bottom:8px;padding:8px 10px;background:#fff;border-radius:4px;display:flex;align-items:center;flex-wrap:wrap;gap:8px">
+    <span style="font-size:11px;color:#555;font-weight:600;text-transform:uppercase;letter-spacing:.5px">ZClaudeAlgoZ</span>
+    <span id="zcaz-engine-badge" style="font-size:11px;padding:2px 7px;border-radius:10px;background:#f0f0f0;color:#555">Engine: —</span>
+    <span id="zcaz-mode-badge" style="font-size:11px;padding:2px 7px;border-radius:10px;background:#f0f0f0;color:#555">—</span>
+    <button id="zcaz-btn-start" style="font-size:11px;padding:3px 10px;background:#16a34a;color:#fff;border:none;border-radius:3px;cursor:pointer">Start</button>
+    <button id="zcaz-btn-stop" style="font-size:11px;padding:3px 10px;background:#dc2626;color:#fff;border:none;border-radius:3px;cursor:pointer">Stop</button>
+    <label style="font-size:11px;color:#555;display:flex;align-items:center;gap:4px;cursor:pointer">
+      <input type="checkbox" id="zcaz-paper-chk" style="cursor:pointer"> Paper Mode
+    </label>
+    <label style="font-size:11px;color:#555;display:flex;align-items:center;gap:4px">
+      Product:
+      <select id="zcaz-product-sel" style="font-size:11px;background:#fff;color:#555;border:1px solid #ddd;border-radius:3px;padding:1px 4px">
+        <option value="NRML">NRML</option>
+        <option value="MIS">MIS</option>
+        <option value="CNC">CNC</option>
+      </select>
+    </label>
+    <label style="font-size:11px;color:#555;display:flex;align-items:center;gap:4px">
+      Entry Window (min):
+      <input type="number" id="zcaz-window-inp" min="1" max="120" value="15"
+             style="font-size:11px;width:48px;background:#fff;color:#303030;border:1px solid #ddd;border-radius:3px;padding:1px 4px">
+    </label>
+    <button id="zcaz-save-settings" style="font-size:11px;padding:3px 10px;background:#fff;color:#555;border:1px solid #ddd;border-radius:3px;cursor:pointer">Save Settings</button>
+    <button id="zcaz-btn-add-signal" style="font-size:11px;padding:3px 10px;background:#c2770a;color:#fff;border:none;border-radius:3px;cursor:pointer;margin-left:4px">+ Add Signal</button>
+    <span id="zcaz-last-cycle" style="font-size:10px;color:#aaa;margin-left:auto"></span>
+  </div>
+  <div id="zcaz-stale-warning" style="display:none;background:#fef3c7;border:1px solid #f59e0b;border-radius:4px;padding:5px 10px;margin:4px 0;font-size:11.5px;color:#92400e;font-weight:600">
+    ⚠ LTP feed is STALE (&gt;10s without update) — prices may be outdated. Do NOT place orders until feed recovers.
+  </div>
+
+  <!-- Inner tab bar — styled like main tabbar with amber active color -->
+  <div id="zcaz-inner-tabbar" class="tk-tabbar" style="height:auto;min-height:32px;padding:0 2px;margin-bottom:8px">
+    <button class="tt zcaz-it act" data-it="signals">
+      Active Signals <span id="zcaz-signals-count" style="color:#aaa;font-size:10px;font-weight:normal"></span>
+    </button>
+    <button class="tt zcaz-it" data-it="orders">Orders Log</button>
+    <button class="tt zcaz-it" data-it="events">Event Log</button>
+  </div>
+
+  <!-- Add Signal Modal -->
+  <div id="zcaz-modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:9999;align-items:center;justify-content:center">
+    <div style="background:#fff;border-radius:6px;box-shadow:0 8px 32px rgba(0,0,0,.18);width:520px;max-width:95vw;padding:0;overflow:hidden">
+      <!-- Modal header -->
+      <div style="background:#c2770a;color:#fff;padding:10px 16px;display:flex;align-items:center;justify-content:space-between">
+        <span style="font-size:13px;font-weight:600">Add Manual Signal</span>
+        <button id="zcaz-modal-close" style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer;line-height:1;padding:0 2px">&times;</button>
+      </div>
+      <!-- Step 1: Token lookup -->
+      <div style="padding:14px 16px;border-bottom:1px solid #f0f0f0">
+        <div style="font-size:10px;color:#999;text-transform:uppercase;font-weight:700;margin-bottom:8px;letter-spacing:.05em">Step 1 — Look up Instrument</div>
+        <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+          <label style="font-size:11px;color:#555">
+            Token Type
+            <select id="zcaz-add-tok-type" style="display:block;margin-top:3px;height:26px;padding:0 6px;border:1px solid #ddd;border-radius:3px;font-size:11px;background:#fff">
+              <option value="instrument">Instrument Token</option>
+              <option value="exchange">Exchange Token</option>
+            </select>
+          </label>
+          <label style="font-size:11px;color:#555;flex:1;min-width:120px">
+            Token Value
+            <input id="zcaz-add-tok-val" type="number" placeholder="e.g. 738561" style="display:block;margin-top:3px;height:26px;padding:0 7px;border:1px solid #ddd;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box">
+          </label>
+          <button id="zcaz-add-lookup-btn" style="height:26px;padding:0 12px;background:#387ed1;color:#fff;border:none;border-radius:3px;font-size:11px;cursor:pointer;white-space:nowrap">Look Up</button>
+        </div>
+        <!-- Lookup result -->
+        <div id="zcaz-lookup-result" style="margin-top:10px;display:none">
+          <div id="zcaz-lookup-error" style="color:#dc2626;font-size:11px;display:none"></div>
+          <div id="zcaz-lookup-list" style="display:none">
+            <div style="font-size:10px;color:#999;margin-bottom:4px">Select instrument:</div>
+            <div id="zcaz-lookup-rows" style="display:flex;flex-direction:column;gap:4px;max-height:120px;overflow-y:auto"></div>
+          </div>
+          <div id="zcaz-lookup-selected" style="display:none;background:#f8fdf4;border:1px solid #c3e6cb;border-radius:4px;padding:8px 10px;font-size:11px">
+            <div style="font-weight:600;color:#16a34a;margin-bottom:4px" id="zcaz-sel-symbol"></div>
+            <div style="display:flex;gap:16px;flex-wrap:wrap;color:#555" id="zcaz-sel-meta"></div>
+          </div>
+        </div>
+      </div>
+      <!-- Step 2: Signal parameters -->
+      <div id="zcaz-add-params" style="padding:14px 16px;display:none">
+        <div style="font-size:10px;color:#999;text-transform:uppercase;font-weight:700;margin-bottom:10px;letter-spacing:.05em">Step 2 — Signal Parameters</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+          <label style="font-size:11px;color:#555">
+            Side
+            <select id="zcaz-add-side" style="display:block;margin-top:3px;height:26px;padding:0 6px;border:1px solid #ddd;border-radius:3px;font-size:11px;background:#fff;width:100%">
+              <option value="BUY">BUY</option>
+              <option value="SELL">SELL</option>
+            </select>
+          </label>
+          <label style="font-size:11px;color:#555">
+            Qty
+            <input id="zcaz-add-qty" type="number" min="1" value="1" style="display:block;margin-top:3px;height:26px;padding:0 7px;border:1px solid #ddd;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box">
+          </label>
+          <label style="font-size:11px;color:#555">
+            Strategy Tag
+            <input id="zcaz-add-tag" type="text" value="manual" placeholder="manual" style="display:block;margin-top:3px;height:26px;padding:0 7px;border:1px solid #ddd;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box">
+          </label>
+          <label style="font-size:11px;color:#555">
+            Entry Price <span style="color:#aaa">(0 = market)</span>
+            <input id="zcaz-add-entry" type="number" step="0.05" min="0" value="0" style="display:block;margin-top:3px;height:26px;padding:0 7px;border:1px solid #ddd;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box">
+          </label>
+          <label style="font-size:11px;color:#555">
+            Stop Loss
+            <input id="zcaz-add-sl" type="number" step="0.05" min="0" value="0" style="display:block;margin-top:3px;height:26px;padding:0 7px;border:1px solid #ddd;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box">
+          </label>
+          <label style="font-size:11px;color:#555">
+            Target Price
+            <input id="zcaz-add-target" type="number" step="0.05" min="0" value="0" style="display:block;margin-top:3px;height:26px;padding:0 7px;border:1px solid #ddd;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box">
+          </label>
+          <label style="font-size:11px;color:#555">
+            Prev High <span style="color:#aaa">(candle)</span>
+            <input id="zcaz-add-prevhigh" type="number" step="0.05" min="0" value="0" style="display:block;margin-top:3px;height:26px;padding:0 7px;border:1px solid #ddd;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box">
+          </label>
+          <label style="font-size:11px;color:#555">
+            Prev Low <span style="color:#aaa">(candle)</span>
+            <input id="zcaz-add-prevlow" type="number" step="0.05" min="0" value="0" style="display:block;margin-top:3px;height:26px;padding:0 7px;border:1px solid #ddd;border-radius:3px;font-size:11px;width:100%;box-sizing:border-box">
+          </label>
+        </div>
+      </div>
+      <!-- Footer -->
+      <div style="padding:10px 16px;background:#fafafa;border-top:1px solid #eee;display:flex;justify-content:flex-end;gap:8px">
+        <span id="zcaz-add-msg" style="font-size:11px;color:#dc2626;align-self:center;flex:1"></span>
+        <button id="zcaz-modal-cancel" style="height:28px;padding:0 14px;background:#fff;color:#555;border:1px solid #ddd;border-radius:3px;font-size:11px;cursor:pointer">Cancel</button>
+        <button id="zcaz-add-submit" style="height:28px;padding:0 14px;background:#c2770a;color:#fff;border:none;border-radius:3px;font-size:11px;cursor:pointer;display:none">Add Signal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Active Signals pane -->
+  <div class="zcaz-ip" id="zcaz-ip-signals">
+    <div id="zcaz-filter-bar" style="margin-bottom:6px;padding:4px 8px;background:#fff;border-radius:3px;display:flex;align-items:center;gap:8px">
+      <span style="font-size:11px;color:#555;font-weight:600">View:</span>
+      <button id="zcaz-filter-active" class="zcaz-flt-btn zcaz-flt-on">Active Tracking</button>
+      <button id="zcaz-filter-all" class="zcaz-flt-btn">All Signals</button>
+      <span id="zcaz-filter-info" style="font-size:10px;color:#aaa;margin-left:4px"></span>
+    </div>
+    <div class="tk-wrap">
+      <table id="zcaz-signals-table" style="width:100%;border-collapse:collapse;font-size:11px">
+        <thead id="zcaz-signals-thead">
+          <tr style="background:#fafafa;color:#999">
+            <th style="padding:4px 6px;text-align:left;border-bottom:1px solid #e2e2e2">Symbol</th>
+            <th style="padding:4px 6px;text-align:left;border-bottom:1px solid #e2e2e2">Side</th>
+            <th style="padding:4px 6px;text-align:center;border-bottom:1px solid #e2e2e2">State</th>
+            <th style="padding:4px 6px;text-align:right;border-bottom:1px solid #e2e2e2">LTP</th>
+            <th style="padding:4px 6px;text-align:right;border-bottom:1px solid #e2e2e2">Entry</th>
+            <th style="padding:4px 6px;text-align:right;border-bottom:1px solid #e2e2e2">Target</th>
+            <th style="padding:4px 6px;text-align:right;border-bottom:1px solid #e2e2e2">SL</th>
+            <th style="padding:4px 6px;text-align:right;border-bottom:1px solid #e2e2e2">PrevH</th>
+            <th style="padding:4px 6px;text-align:right;border-bottom:1px solid #e2e2e2">PrevL</th>
+            <th style="padding:4px 6px;text-align:right;border-bottom:1px solid #e2e2e2">HardSL</th>
+            <th style="padding:4px 6px;text-align:right;border-bottom:1px solid #e2e2e2">PnL</th>
+            <th style="padding:4px 6px;text-align:right;border-bottom:1px solid #e2e2e2">Qty</th>
+            <th style="padding:4px 6px;text-align:left;border-bottom:1px solid #e2e2e2">Signal TS</th>
+            <th style="padding:4px 6px;text-align:center;border-bottom:1px solid #e2e2e2">Mode</th>
+            <th style="padding:4px 6px;text-align:left;border-bottom:1px solid #e2e2e2;min-width:260px">Tracking</th>
+            <th style="padding:4px 6px;text-align:center;border-bottom:1px solid #e2e2e2">Reset</th>
+          </tr>
+        </thead>
+        <tbody id="zcaz-signals-tbody"></tbody>
+      </table>
+      <div id="zcaz-signals-empty" style="color:#bbb;font-size:11px;padding:20px;text-align:center;display:none">No active signals. Make sure Sheet Signals tab has data and engine is running.</div>
+    </div>
+  </div>
+
+  <!-- Orders Log pane -->
+  <div class="zcaz-ip" id="zcaz-ip-orders" style="display:none">
+    <div class="tk-wrap" style="max-height:calc(100vh - 220px);overflow-y:auto">
+      <table id="zcaz-orders-table" style="width:100%;border-collapse:collapse;font-size:11px">
+        <thead>
+          <tr style="background:#fafafa;color:#999;position:sticky;top:0">
+            <th style="padding:4px 6px;text-align:left;border-bottom:1px solid #e2e2e2">Time</th>
+            <th style="padding:4px 6px;text-align:left;border-bottom:1px solid #e2e2e2">Symbol</th>
+            <th style="padding:4px 6px;text-align:left;border-bottom:1px solid #e2e2e2">Side</th>
+            <th style="padding:4px 6px;text-align:right;border-bottom:1px solid #e2e2e2">Qty</th>
+            <th style="padding:4px 6px;text-align:right;border-bottom:1px solid #e2e2e2">Price</th>
+            <th style="padding:4px 6px;text-align:left;border-bottom:1px solid #e2e2e2">Type</th>
+            <th style="padding:4px 6px;text-align:left;border-bottom:1px solid #e2e2e2">Status</th>
+            <th style="padding:4px 6px;text-align:left;border-bottom:1px solid #e2e2e2">Reason</th>
+            <th style="padding:4px 6px;text-align:left;border-bottom:1px solid #e2e2e2">BrokerID</th>
+          </tr>
+        </thead>
+        <tbody id="zcaz-orders-tbody"><tr><td colspan="9" style="color:#bbb;padding:20px;text-align:center;font-size:11px">No orders yet.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Event Log pane -->
+  <div class="zcaz-ip" id="zcaz-ip-events" style="display:none">
+    <div class="tk-wrap" style="max-height:calc(100vh - 220px);overflow-y:auto">
+      <table id="zcaz-log-table" style="width:100%;border-collapse:collapse;font-size:11px">
+        <thead>
+          <tr style="background:#fafafa;color:#999;position:sticky;top:0">
+            <th style="padding:4px 6px;text-align:left;border-bottom:1px solid #e2e2e2">Time</th>
+            <th style="padding:4px 6px;text-align:left;border-bottom:1px solid #e2e2e2">Signal</th>
+            <th style="padding:4px 6px;text-align:left;border-bottom:1px solid #e2e2e2">Event</th>
+            <th style="padding:4px 6px;text-align:right;border-bottom:1px solid #e2e2e2">LTP</th>
+            <th style="padding:4px 6px;text-align:left;border-bottom:1px solid #e2e2e2">Message</th>
+          </tr>
+        </thead>
+        <tbody id="zcaz-log-tbody"><tr><td colspan="5" style="color:#bbb;padding:20px;text-align:center;font-size:11px">No events yet.</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+<!-- ===== THINCRED: LOGIN ===== -->
+<div class="tk-pane {{ 'act' if active_tab == 'thincred_login' else '' }}" id="ap-thincred_login">
+  <!-- Thincred status strip (inline for this tab) -->
+  <div class="tc-tiles" style="margin-bottom:10px">
+    <div class="tc-tile"><span class="tk-lbl">Host</span><div class="tc-tile-val tk-val" id="tcHostCard">{{ tc_status.host or '-' }}</div></div>
+    <div class="tc-tile"><span class="tk-lbl">Interactive</span><div class="tk-val"><span class="tk-dot {{ 'on' if tc_status.interactive_connected else 'off' }}" id="tcIntDot"></span> <span id="tcInteractiveBadge">{{ 'On' if tc_status.interactive_connected else 'Off' }}</span></div></div>
+    <div class="tc-tile"><span class="tk-lbl">Market Data</span><div class="tk-val"><span class="tk-dot {{ 'on' if tc_status.market_data_connected else 'off' }}" id="tcMktDot"></span> <span id="tcMarketBadge">{{ 'On' if tc_status.market_data_connected else 'Off' }}</span></div></div>
+    <div class="tc-tile"><span class="tk-lbl">Socket</span><div class="tk-val"><span class="tk-dot {{ 'on' if tc_status.interactive_socket_connected else 'off' }}" id="tcSocketDot"></span> <span id="tcSocketBadge">{{ 'On' if tc_status.interactive_socket_connected else 'Off' }}</span></div></div>
+    <div class="tc-tile"><span class="tk-lbl">Last Login</span><div class="tk-val" id="tcLastLogin" style="font-size:11px">{{ tc_status.last_login_at or '-' }}</div></div>
+    <div class="tc-tile" style="flex:2"><span class="tk-lbl">Status</span><div class="tk-val" id="tcLastMsg" style="font-size:11px;font-weight:400">{{ tc_status.last_status_message or 'Idle' }}</div></div>
+  </div>
+  <div class="tk-section">
+    <div class="tk-section-head">Session Credentials</div>
+    <div class="tk-section-body" style="display:block;padding:9px 11px">
+      <form method="POST" action="/thincred_connect">
+        <input type="hidden" name="thincred_tab" value="login">
+        <input type="hidden" name="zt_next" value="algo_execution">
+        <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:flex-end;margin-bottom:6px">
+          <div class="tk-field wide"><span class="tk-lbl">Host</span><input class="tk-inp" name="host" value="{{ tc_host or 'https://sky.thincredblu.com' }}"></div>
+          <div class="tk-field"><span class="tk-lbl">User ID</span><input class="tk-inp" name="user_id" value="{{ tc_user_id }}"></div>
+          <div class="tk-field"><span class="tk-lbl">Password</span><input class="tk-inp" type="password" name="password" value="{{ tc_password }}"></div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:flex-end;margin-bottom:6px">
+          <div class="tk-field"><span class="tk-lbl">Market API Key</span><input class="tk-inp" name="market_api_key" value="{{ tc_market_api_key }}"></div>
+          <div class="tk-field"><span class="tk-lbl">Market API Secret</span><input class="tk-inp" name="market_api_secret" value="{{ tc_market_api_secret }}"></div>
+          <div class="tk-field"><span class="tk-lbl">Interactive API Key</span><input class="tk-inp" name="interactive_api_key" value="{{ tc_interactive_api_key }}"></div>
+          <div class="tk-field"><span class="tk-lbl">Interactive API Secret</span><input class="tk-inp" name="interactive_api_secret" value="{{ tc_interactive_api_secret }}"></div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:flex-end;margin-bottom:6px">
+          <div class="tk-field wide"><span class="tk-lbl">TOTP Secret (BASE32)</span><input class="tk-inp" name="totp_secret" value="{{ tc_totp_secret }}" placeholder="BASE32 secret for 2FA"></div>
+          <div class="tk-field"><span class="tk-lbl">TOTP Code Override</span><input class="tk-inp" name="totp_code" placeholder="Optional 6-digit override"></div>
+          <div class="tk-field" style="flex:0;min-width:auto;justify-content:flex-end">
+            <span class="tk-lbl">&nbsp;</span>
+            <label class="tk-tog"><input type="checkbox" name="interactive_socket_enabled" {% if tc_socket_enabled %}checked{% endif %}> Enable Socket Updates</label>
+          </div>
+        </div>
+        <div class="tk-acts">
+          <button class="tk-btn p" name="action" value="save_thincred_credentials">Save</button>
+          <button class="tk-btn s" name="action" value="thincred_login">Login + Create Sessions</button>
+          <button class="tk-btn g" name="action" value="thincred_verify">Verify Sessions</button>
+          <button class="tk-btn d" name="action" value="thincred_clear_tokens">Clear Tokens</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="tc-tiles">
+    <div class="tc-tile"><span class="tk-lbl">Interactive Token</span><div class="tk-val" id="tcInteractiveToken" style="font-size:11px;word-break:break-all">{{ tc_status.interactive_token_masked or '-' }}</div></div>
+    <div class="tc-tile"><span class="tk-lbl">Market Data Token</span><div class="tk-val" id="tcMarketToken" style="font-size:11px;word-break:break-all">{{ tc_status.market_data_token_masked or '-' }}</div></div>
+    <div class="tc-tile"><span class="tk-lbl">Socket Last Msg</span><div class="tk-val" id="tcSocketLastMessage" style="font-size:11px">{{ tc_status.interactive_socket_last_message_at or '-' }}</div></div>
+    <div class="tc-tile"><span class="tk-lbl">Socket Error</span><div class="tk-val" id="tcSocketError" style="font-size:11px;color:#c0392b">{{ tc_status.interactive_socket_error or '-' }}</div></div>
+  </div>
+</div>
+
+<!-- ===== THINCRED: PLACE ORDER ===== -->
+<div id="tc-session-expired-banner" style="display:none;background:#fee2e2;border:1px solid #ef4444;border-radius:4px;padding:6px 12px;margin:4px 0;font-size:11.5px;color:#991b1b;font-weight:600">
+  ⚠ Thincred session EXPIRED — data shown is STALE. Reconnect via the Login tab before placing any orders.
+</div>
+<div class="tk-pane {{ 'act' if active_tab == 'thincred_order' else '' }}" id="ap-thincred_order">
+  <div class="tk-section">
+    <div class="tk-section-head">Manual Order Entry (Thincred)</div>
+    <div class="tk-section-body" style="display:block;padding:9px 11px">
+      <form method="POST" action="/thincred_connect">
+        <input type="hidden" name="thincred_tab" value="place_order">
+        <input type="hidden" name="zt_next" value="algo_execution">
+        <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:flex-end;margin-bottom:6px">
+          <div class="tk-field"><span class="tk-lbl">Exchange Segment</span><input class="tk-inp" name="order_exchange_segment" value="{{ tc_manual_order.exchange_segment }}" placeholder="NSECM"></div>
+          <div class="tk-field"><span class="tk-lbl">Instrument ID</span><input class="tk-inp" name="order_instrument_id" value="{{ tc_manual_order.instrument_id }}" placeholder="3045"></div>
+          <div class="tk-field" style="min-width:90px;max-width:120px"><span class="tk-lbl">Quantity</span><input class="tk-inp" type="number" min="1" step="1" name="order_quantity" value="{{ tc_manual_order.quantity }}"></div>
+          <div class="tk-field" style="min-width:100px;max-width:130px">
+            <span class="tk-lbl">Product Type</span>
+            <select class="tk-inp" name="order_product_type" style="height:26px">
+              {% for v in ['MIS','NRML','CNC','CO','BO'] %}
+              <option value="{{ v }}" {% if tc_manual_order.product_type == v %}selected{% endif %}>{{ v }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="tk-field" style="min-width:110px;max-width:145px">
+            <span class="tk-lbl">Order Type</span>
+            <select class="tk-inp" name="order_type" style="height:26px">
+              {% for v in ['Market','Limit','StopMarket','StopLimit'] %}
+              <option value="{{ v }}" {% if tc_manual_order.order_type == v %}selected{% endif %}>{{ v }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="tk-field" style="min-width:80px;max-width:100px">
+            <span class="tk-lbl">Side</span>
+            <select class="tk-inp" name="order_side" style="height:26px">
+              {% for v in ['BUY','SELL'] %}
+              <option value="{{ v }}" {% if tc_manual_order.order_side == v %}selected{% endif %}>{{ v }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="tk-field" style="min-width:90px;max-width:130px"><span class="tk-lbl">Limit Price</span><input class="tk-inp" type="number" min="0" step="0.01" name="order_limit_price" value="{{ tc_manual_order.limit_price }}"></div>
+          <div class="tk-field" style="min-width:90px;max-width:130px"><span class="tk-lbl">Stop Price</span><input class="tk-inp" type="number" min="0" step="0.01" name="order_stop_price" value="{{ tc_manual_order.stop_price }}"></div>
+        </div>
+        <div class="tk-acts">
+          <button class="tk-btn g" name="action" value="save_manual_order_defaults">Save Defaults</button>
+          <button class="tk-btn s" name="action" value="place_manual_order">Place Order</button>
+        </div>
+      </form>
+      <div class="tk-note">Segment and instrument required, positive quantity. Market/StopMarket force limit price to 0; non-stop orders force stop price to 0.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== THINCRED: DATA TABS (Orders, Trades, Positions, Holdings, Logs) ===== -->
+{% for tc_kind, tc_label, tc_note in [
+  ('orders','Orders','REST snapshot with auto-refresh and Thincred socket merge where available.'),
+  ('trades','Trades','REST snapshot with auto-refresh and Thincred socket merge where available.'),
+  ('positions','Positions','Includes live Zerodha LTP enrichment from the Zerodha websocket cache.'),
+  ('holdings','Holdings','REST snapshot with auto-refresh.'),
+  ('logs','TC Logs','All Thincred login, account fetch, socket, and order messages.')
+] %}
+<div class="tk-pane {{ 'act' if active_tab == ('thincred_' + tc_kind) else '' }}" id="ap-thincred_{{ tc_kind }}">
+  <div class="tk-toolbar" id="tctb-{{ tc_kind }}">
+    <button class="tk-btn g" data-tc-refresh="{{ tc_kind }}" style="height:24px;font-size:11px;padding:0 9px">&#x21BB; Refresh</button>
+    <select class="tk-sel tc-auto-refresh" title="Auto-refresh interval" style="height:24px;font-size:11px">
+      <option value="0">Auto: Off</option>
+      <option value="5">5s</option>
+      <option value="10" selected>10s</option>
+      <option value="15">15s</option>
+      <option value="30">30s</option>
+    </select>
+    <span class="tk-meta" id="tc-{{ tc_kind }}-meta">Waiting to load&#8230;</span>
+  </div>
+  <div class="tk-wrap" id="tcwrap-{{ tc_kind }}">
+    <table id="tc-{{ tc_kind }}-table" hidden>
+      <thead id="tc-{{ tc_kind }}-thead"></thead>
+      <tbody id="tc-{{ tc_kind }}-tbody"></tbody>
+    </table>
+    <div class="tk-empty" id="tc-{{ tc_kind }}-empty">Click Refresh to load {{ tc_label }}.</div>
+  </div>
+  <div class="tk-note">{{ tc_note }}</div>
+</div>
+{% endfor %}
+
+</div><!-- .tk -->
+
+<script>
+// ── Lazy-load html2canvas with multi-CDN fallback ─────────────────────────────
+var _h2cLoading = false, _h2cReady = false, _h2cQueue = [];
+function _loadH2C(cb) {
+  if (_h2cReady) { cb(null); return; }
+  _h2cQueue.push(cb);
+  if (_h2cLoading) return;
+  _h2cLoading = true;
+  var cdns = [
+    'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+    'https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js'
+  ];
+  function tryNext(i) {
+    if (i >= cdns.length) {
+      _h2cLoading = false;
+      _h2cQueue.forEach(function(fn){ fn(new Error('All CDNs failed')); });
+      _h2cQueue = [];
+      return;
+    }
+    var s = document.createElement('script');
+    s.src = cdns[i];
+    s.onload = function() {
+      _h2cReady = true; _h2cLoading = false;
+      _h2cQueue.forEach(function(fn){ fn(null); });
+      _h2cQueue = [];
+    };
+    s.onerror = function() { document.head.removeChild(s); tryNext(i+1); };
+    document.head.appendChild(s);
+  }
+  tryNext(0);
+}
+function exportPaneImage(paneEl, label) {
+  _loadH2C(function(err) {
+    if (err) { alert('Image export: could not load library (' + err.message + '). Check internet.'); return; }
+    var ts = new Date().toISOString().slice(0,16).replace('T','_').replace(':','');
+    html2canvas(paneEl, { backgroundColor: '#f8f8f8', scale: 2, useCORS: true, logging: false })
+      .then(function(canvas) {
+        var a = document.createElement('a');
+        a.download = label + '_' + ts + '.png';
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      })
+      .catch(function(e) { alert('Image export failed: ' + e.message); });
+  });
+}
+
+// ========== TkTable class ==========
+class TkTable {
+  constructor(kind, containerEl) {
+    this.kind = kind;
+    this.el = containerEl;
+    this.storageKey = 'tktbl_' + kind;
+    this.allCols = [];
+    this.colState = {};
+    this.currentData = null;
+    this.query = '';
+    this._pickerOpen = false;
+    this._pickerEl = null;
+    this._pickerWrap = null;
+  }
+  setData(columns, rows) {
+    this.currentData = {columns, rows};
+    if (!this.allCols.length) this._initCols(columns);
+    this._render();
+  }
+  _storageLoad() {
+    try { return JSON.parse(localStorage.getItem(this.storageKey) || 'null'); } catch(_){ return null; }
+  }
+  _storageSave() {
+    const state = {};
+    this.allCols.forEach(c => {
+      state[c.key] = { visible: this.colState[c.key].visible, order: this.colState[c.key].order };
+    });
+    try { localStorage.setItem(this.storageKey, JSON.stringify(state)); } catch(_){}
+  }
+  _initCols(columns) {
+    const saved = this._storageLoad();
+    this.allCols = columns.map((c, i) => ({ key: c, label: c }));
+    this.allCols.forEach((c, i) => {
+      this.colState[c.key] = {
+        visible: saved?.[c.key]?.visible !== false,
+        order: saved?.[c.key]?.order ?? i
+      };
+    });
+  }
+  _orderedCols() {
+    return [...this.allCols].sort((a, b) =>
+      (this.colState[a.key]?.order ?? 0) - (this.colState[b.key]?.order ?? 0)
+    );
+  }
+  _visibleCols() {
+    return this._orderedCols().filter(c => this.colState[c.key]?.visible !== false);
+  }
+  _matchRow(row, idxMap) {
+    if (!this.query) return true;
+    const q = this.query.toLowerCase();
+    return row.some(cell => String(cell ?? '').toLowerCase().includes(q));
+  }
+  _render() {
+    if (!this.currentData) return;
+    const { columns, rows } = this.currentData;
+    const idxMap = {};
+    columns.forEach((c, i) => { idxMap[c] = i; });
+    const visCols = this._visibleCols();
+    const filteredRows = rows.filter(row => this._matchRow(row, idxMap));
+    const thead = this.el.querySelector('thead');
+    const tbody = this.el.querySelector('tbody');
+    const tbl   = this.el.querySelector('table');
+    const empty = this.el.querySelector('.tk-empty');
+    const meta  = document.getElementById('algo-' + this.kind + '-meta');
+    if (!thead || !tbody) return;
+    const NUM_COLS = new Set(['ltp','zerodha_live_ltp','pnl','mtm','unrealizedmtm','urpl',
+      'qty','quantity','netquantity','positionquantity','buyaverageprice','sellaverageprice',
+      'averageprice','price','triggerprice','tradedprice','tradedquantity','filledquantity',
+      'entry','entry_price','resolved_token','resolved_instrument_token']);
+    thead.innerHTML = '<tr>' + visCols.map(c => {
+      const k = c.key.toLowerCase();
+      const r = NUM_COLS.has(k);
+      return `<th class="${r?'r':''}">${c.label}</th>`;
+    }).join('') + '</tr>';
+    tbody.innerHTML = filteredRows.map(row => {
+      return '<tr>' + visCols.map(c => {
+        const origIdx = idxMap[c.key];
+        const val = origIdx !== undefined ? row[origIdx] : '';
+        const txt = val == null ? '' : String(val);
+        const k = c.key.toLowerCase();
+        const cls = [];
+        if (NUM_COLS.has(k)) cls.push('tk-r');
+        const n = parseFloat(txt);
+        if (!isNaN(n) && /pnl|mtm|urpl/.test(k)) cls.push(n >= 0 ? 'tk-up' : 'tk-dn');
+        if (k === 'zerodha_live_ltp') cls.push('tk-lv');
+        if (k === 'level') {
+          if (txt === 'ERROR') cls.push('tk-dn');
+          else if (txt === 'WARN' || txt === 'WARNING') cls.push('tk-warn');
+        }
+        let display = txt;
+        if (k === 'ltp_source' && txt) {
+          if (txt === 'stream')
+            display = '<span style="display:inline-block;padding:1px 7px;border-radius:8px;background:#d1fae5;color:#065f46;font-size:10px;font-weight:700">⚡ stream</span>';
+          else if (txt === 'poll')
+            display = '<span style="display:inline-block;padding:1px 7px;border-radius:8px;background:#fef3c7;color:#92400e;font-size:10px;font-weight:600">↻ poll</span>';
+        } else if (k === 'subscribed') {
+          if (txt === 'Y')
+            display = '<span style="display:inline-block;padding:1px 7px;border-radius:8px;background:#d1fae5;color:#065f46;font-size:10px;font-weight:600">● Subscribed</span>';
+          else if (txt === 'D')
+            display = '<span style="display:inline-block;padding:1px 7px;border-radius:8px;background:#fef9c3;color:#92400e;font-size:10px;font-weight:600">⟳ Reconnecting</span>';
+          else if (txt === 'N')
+            display = '<span style="display:inline-block;padding:1px 7px;border-radius:8px;background:#f3f4f6;color:#9ca3af;font-size:10px">○ Unsubscribed</span>';
+        }
+        return `<td class="${cls.join(' ')}">${display}</td>`;
+      }).join('') + '</tr>';
+    }).join('');
+    if (tbl) tbl.hidden = false;
+    if (empty) {
+      empty.hidden = filteredRows.length > 0;
+      if (!filteredRows.length) empty.textContent = this.query ? 'No matching rows.' : 'No records.';
+    }
+    if (meta) meta.textContent = `${filteredRows.length}/${rows.length} rows`;
+  }
+  toggleCol(key) {
+    if (this.colState[key]) this.colState[key].visible = !this.colState[key].visible;
+    this._storageSave(); this._render(); this._refreshPicker();
+  }
+  moveCol(key, dir) {
+    const ordered = this._orderedCols();
+    const idx = ordered.findIndex(c => c.key === key);
+    const swapIdx = idx + dir;
+    if (swapIdx < 0 || swapIdx >= ordered.length) return;
+    const a = ordered[idx], b = ordered[swapIdx];
+    const tmp = this.colState[a.key].order;
+    this.colState[a.key].order = this.colState[b.key].order;
+    this.colState[b.key].order = tmp;
+    this._storageSave(); this._render(); this._refreshPicker();
+  }
+  exportCSV() {
+    if (!this.currentData) return;
+    const { columns, rows } = this.currentData;
+    const idxMap = {};
+    columns.forEach((c, i) => { idxMap[c] = i; });
+    const visCols = this._visibleCols();
+    const filteredRows = rows.filter(row => this._matchRow(row, idxMap));
+    const esc = v => { const s=String(v??''); return s.includes(',')||s.includes('"')||s.includes('\n') ? '"'+s.replace(/"/g,'""')+'"' : s; };
+    const csv = [visCols.map(c => esc(c.label)).join(','),
+      ...filteredRows.map(row => visCols.map(c => esc(row[idxMap[c.key]] ?? '')).join(','))
+    ].join('\n');
+    const blob = new Blob([csv], {type:'text/csv'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = this.kind + '_' + new Date().toISOString().slice(0,10) + '.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+  resetCols() {
+    this.allCols.forEach((c, i) => { this.colState[c.key] = { visible: true, order: i }; });
+    this._storageSave(); this._render(); this._refreshPicker();
+  }
+  buildControls(toolbarEl) {
+    const search = document.createElement('input');
+    search.className = 'tk-inp tk-search';
+    search.placeholder = 'Search\u2026';
+    search.style.cssText = 'width:160px;height:24px;font-size:11px';
+    search.addEventListener('input', e => { this.query = e.target.value.trim(); this._render(); });
+    toolbarEl.insertBefore(search, toolbarEl.firstChild);
+    const exp = document.createElement('button');
+    exp.className = 'tk-btn g';
+    exp.style.cssText = 'height:24px;font-size:11px;padding:0 9px';
+    exp.textContent = '\u2193 CSV';
+    exp.title = 'Export visible rows as CSV';
+    exp.addEventListener('click', () => this.exportCSV());
+    toolbarEl.insertBefore(exp, toolbarEl.children[1]);
+    const wrap = document.createElement('div');
+    wrap.style.cssText = 'position:relative;display:inline-block';
+    const colBtn = document.createElement('button');
+    colBtn.className = 'tk-btn g';
+    colBtn.style.cssText = 'height:24px;font-size:11px;padding:0 9px';
+    colBtn.textContent = '\u229e Columns';
+    colBtn.title = 'Show/hide and reorder columns \u2014 saved automatically';
+    colBtn.addEventListener('click', e => { e.stopPropagation(); this._togglePicker(wrap); });
+    this._pickerWrap = wrap;
+    wrap.appendChild(colBtn);
+    toolbarEl.insertBefore(wrap, toolbarEl.children[2]);
+    // 4. Image export
+    const imgBtn = document.createElement('button');
+    imgBtn.className = 'tk-btn g';
+    imgBtn.style.cssText = 'height:24px;font-size:11px;padding:0 9px';
+    imgBtn.textContent = '\u2750 Image';
+    imgBtn.title = 'Export this tab as PNG image';
+    imgBtn.addEventListener('click', () => {
+      const pane = this.el.closest('.tk-pane');
+      exportPaneImage(pane || this.el, this.kind);
+    });
+    toolbarEl.insertBefore(imgBtn, toolbarEl.children[3]);
+    document.addEventListener('click', () => { this._closePicker(); });
+  }
+  _togglePicker(wrap) {
+    const existing = wrap.querySelector('.tk-col-picker');
+    if (existing) { existing.remove(); this._pickerOpen = false; return; }
+    this._openPicker(wrap);
+  }
+  _openPicker(wrap) {
+    this._pickerOpen = true;
+    const picker = document.createElement('div');
+    picker.className = 'tk-col-picker';
+    picker.style.cssText = 'position:absolute;right:0;top:28px;z-index:999;background:#fff;border:1px solid #ddd;border-radius:4px;box-shadow:0 4px 16px rgba(0,0,0,.12);min-width:200px;max-height:280px;overflow-y:auto;padding:4px 0';
+    picker.addEventListener('click', e => e.stopPropagation());
+    const resetRow = document.createElement('div');
+    resetRow.style.cssText = 'padding:4px 8px;border-bottom:1px solid #f0f0f0;text-align:right';
+    const resetBtn = document.createElement('button');
+    resetBtn.textContent = 'Reset';
+    resetBtn.style.cssText = 'font-size:10px;padding:1px 7px;border:1px solid #ddd;border-radius:3px;background:#f8f8f8;cursor:pointer;color:#555';
+    resetBtn.addEventListener('click', () => this.resetCols());
+    resetRow.appendChild(resetBtn);
+    picker.appendChild(resetRow);
+    this._pickerEl = picker;
+    this._buildPickerRows(picker);
+    wrap.appendChild(picker);
+  }
+  _buildPickerRows(picker) {
+    const ordered = this._orderedCols();
+    ordered.forEach((c, idx) => {
+      const row = document.createElement('div');
+      row.dataset.key = c.key;
+      row.style.cssText = 'display:flex;align-items:center;gap:5px;padding:3px 8px;font-size:11px;color:#303030;';
+      row.onmouseover = () => row.style.background = '#f5f8ff';
+      row.onmouseout = () => row.style.background = '';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = this.colState[c.key]?.visible !== false;
+      cb.style.cssText = 'accent-color:#387ed1;cursor:pointer;flex-shrink:0';
+      cb.addEventListener('change', () => this.toggleCol(c.key));
+      const lbl = document.createElement('span');
+      lbl.textContent = c.label;
+      lbl.style.cssText = 'flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      const btnL = document.createElement('button');
+      btnL.textContent = '\u2190';
+      btnL.title = 'Move left';
+      btnL.style.cssText = 'font-size:10px;padding:0 4px;border:1px solid #e0e0e0;border-radius:2px;background:#fafafa;cursor:pointer;color:#555;line-height:16px';
+      btnL.disabled = idx === 0;
+      btnL.addEventListener('click', () => this.moveCol(c.key, -1));
+      const btnR = document.createElement('button');
+      btnR.textContent = '\u2192';
+      btnR.title = 'Move right';
+      btnR.style.cssText = 'font-size:10px;padding:0 4px;border:1px solid #e0e0e0;border-radius:2px;background:#fafafa;cursor:pointer;color:#555;line-height:16px';
+      btnR.disabled = idx === ordered.length - 1;
+      btnR.addEventListener('click', () => this.moveCol(c.key, 1));
+      row.appendChild(cb); row.appendChild(lbl); row.appendChild(btnL); row.appendChild(btnR);
+      picker.appendChild(row);
+    });
+  }
+  _refreshPicker() {
+    if (!this._pickerEl || !this._pickerWrap) return;
+    while (this._pickerEl.children.length > 1) this._pickerEl.removeChild(this._pickerEl.lastChild);
+    this._buildPickerRows(this._pickerEl);
+  }
+  _closePicker() {
+    if (this._pickerWrap) {
+      const p = this._pickerWrap.querySelector('.tk-col-picker');
+      if (p) { p.remove(); this._pickerOpen = false; }
+    }
+  }
+}
+// ========== End TkTable ==========
+
+(() => {
+  // Jinja2 data as JS
+  const SIGNAL_ROWS_RAW = {{ signal_rows | tojson }};
+  const HUB_ROWS_RAW    = {{ hub_rows | tojson }};
+  const LOG_ROWS_RAW    = {{ log_rows | tojson }};
+  const RMS_SNAP_RAW    = {{ (summary.rms_snapshot.symbols or []) | tojson }};
+
+  // Convert object-based rows to [columns, rows[]] format
+  function objsToTable(objs) {
+    if (!objs || !objs.length) return { columns: [], rows: [] };
+    const columns = Object.keys(objs[0]);
+    const rows = objs.map(o => columns.map(c => o[c] ?? null));
+    return { columns, rows };
+  }
+
+  // For signal_rows which are objects (from Jinja2 Row proxies)
+  function rowProxyToTable(rawList, colNames) {
+    if (!rawList || !rawList.length) return { columns: colNames, rows: [] };
+    // rawList may be list of objects or list of lists depending on backend serialization
+    if (Array.isArray(rawList[0])) {
+      return { columns: colNames, rows: rawList };
+    }
+    const columns = colNames.length ? colNames : Object.keys(rawList[0]);
+    const rows = rawList.map(o => columns.map(c => o[c] ?? null));
+    return { columns, rows };
+  }
+
+  const SIG_COLS  = ['signal_key','signal_code','symbol','exchange','segment','resolved_instrument_token','resolved_tradingsymbol','resolved_instrument_type','resolve_status','side','qty','entry_price','strategy_tag','signal_ts','status','updated_at'];
+  const HUB_COLS  = ['signal_key','signal_code','symbol','resolved_instrument_token','resolved_tradingsymbol','resolved_instrument_type','side','qty','strategy_tag','stage','rms_state','action_state','note','last_signal_ts','updated_at'];
+  const LOG_COLS  = ['id','level','source','message','created_at'];
+  const RMS_COLS  = ['symbol','exchange','segment','instrument_type','quantity','urpl','profit_pct'];
+
+  const sigData  = rowProxyToTable(SIGNAL_ROWS_RAW, SIG_COLS);
+  const hubData  = rowProxyToTable(HUB_ROWS_RAW,    HUB_COLS);
+  const logData  = rowProxyToTable(LOG_ROWS_RAW,    LOG_COLS);
+
+  // RMS snapshot symbols are dicts
+  function rmsSnapToTable(snap) {
+    if (!snap || !snap.length) return { columns: RMS_COLS, rows: [] };
+    if (Array.isArray(snap[0])) return { columns: RMS_COLS, rows: snap };
+    const rows = snap.map(o => [
+      o.symbol || o.key || '',
+      o.exchange || '',
+      o.segment || '',
+      o.instrument_type || '',
+      o.quantity ?? '',
+      (o.urpl != null ? parseFloat(o.urpl).toFixed(2) : ''),
+      (o.profit_pct != null ? parseFloat(o.profit_pct).toFixed(2) : '')
+    ]);
+    return { columns: RMS_COLS, rows };
+  }
+  const rmsData  = rmsSnapToTable(RMS_SNAP_RAW);
+
+  // Initialize tables
+  window._algoTables = {};
+  const tables = window._algoTables;
+  const tableConfigs = [
+    { kind: 'sheet_signals',      data: sigData  },
+    { kind: 'algo_hub',           data: hubData  },
+    { kind: 'rms_snapshot',       data: rmsData  },
+    { kind: 'algo_logs',          data: logData  },
+    { kind: 'zerodha_symbols_map', data: { columns: [], rows: [] } },
+    { kind: 'options_edge', data: { columns: [], rows: [] } },
+    { kind: 'zcalogoz', data: { columns: [], rows: [] } },
+  ];
+
+  tableConfigs.forEach(({ kind, data }) => {
+    const wrap = document.getElementById('algowrap-' + kind);
+    const tb   = document.getElementById('algotb-' + kind);
+    if (!wrap || !tb) return;
+    const t = new TkTable(kind, wrap);
+    tables[kind] = t;
+    t.buildControls(tb);
+    if (data.columns.length) t.setData(data.columns, data.rows);
+  });
+
+})();
+
+/* ── Pane-level search + image export for ALL algo tabs ── */
+(function() {
+  // Add a search+image toolbar at top of each tk-pane
+  // For data panes, TkTable already adds search/CSV/columns; we add a pane-level image button
+  // For the RMS pane (form-heavy, no single TkTable as entrypoint), we add search+image
+  function buildPaneBar(paneId, label) {
+    var pane = document.getElementById(paneId);
+    if (!pane) return;
+    // Check if pane already has a toolbar (data panes have algotb-* inside)
+    // For all panes, prepend a thin toolbar with search + image
+    var bar = document.createElement('div');
+    bar.className = 'tk-toolbar'; bar.id = 'algopanebar-' + paneId;
+    bar.style.cssText = 'border-bottom:1px solid #f0f0f0;padding-bottom:6px;margin-bottom:2px';
+    // Search — highlights matching text in tile labels/values/notes
+    var search = document.createElement('input');
+    search.className = 'tk-inp'; search.placeholder = 'Search\u2026';
+    search.style.cssText = 'width:160px;height:24px;font-size:11px';
+    search.addEventListener('input', function(e) {
+      var q = e.target.value.trim().toLowerCase();
+      pane.querySelectorAll('.tk-lbl, .tk-val, .tk-note, .tk-inp, .tk-section-head').forEach(function(el) {
+        var txt = (el.tagName === 'INPUT' ? el.value : el.textContent).toLowerCase();
+        if (q && txt.includes(q)) el.classList.add('tk-hl');
+        else el.classList.remove('tk-hl');
+      });
+    });
+    bar.appendChild(search);
+    // Image export
+    var imgBtn = document.createElement('button');
+    imgBtn.className = 'tk-btn g';
+    imgBtn.style.cssText = 'height:24px;font-size:11px;padding:0 9px';
+    imgBtn.textContent = '\u2750 Image';
+    imgBtn.title = 'Export this tab as PNG image';
+    imgBtn.addEventListener('click', function() { exportPaneImage(pane, label); });
+    bar.appendChild(imgBtn);
+    pane.insertBefore(bar, pane.firstChild);
+  }
+  buildPaneBar('ap-sheet_signals',       'sheet_signals');
+  buildPaneBar('ap-algo_hub',            'algo_hub');
+  buildPaneBar('ap-rms',                 'rms');
+  buildPaneBar('ap-algo_logs',           'algo_logs');
+  // ap-zerodha_symbols_map already gets search+CSV+columns+image from SortableTable.buildControls
+  buildPaneBar('ap-options_edge', 'options_edge');
+  buildPaneBar('ap-zcalogoz', 'zcalogoz');
+})();
+
+/* ── Global session-expired / 502 banner ─────────────────────────────────── */
+(function() {
+  // Inject a fixed banner that shows on session expiry or server errors
+  var _banner = document.createElement('div');
+  _banner.id = 'zpl-session-banner';
+  _banner.style.cssText = 'display:none;position:fixed;top:0;left:0;right:0;z-index:99999;' +
+    'background:#dc3545;color:#fff;font-size:13px;font-weight:600;padding:8px 16px;' +
+    'text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.3)';
+  _banner.innerHTML = '⚠ <span id="zpl-session-banner-msg">Session expired — please reload the page and log in.</span>' +
+    ' &nbsp;<a href="/login" style="color:#ffe;text-decoration:underline;margin-left:8px">Go to Login</a>' +
+    ' &nbsp;<button onclick="location.reload()" style="margin-left:8px;background:rgba(255,255,255,.2);' +
+    'color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:3px;padding:1px 8px;cursor:pointer;font-size:12px">Reload</button>' +
+    ' &nbsp;<button onclick="document.getElementById(\'zpl-session-banner\').style.display=\'none\'" ' +
+    'style="margin-left:8px;background:transparent;color:rgba(255,255,255,.7);border:none;cursor:pointer;font-size:14px">✕</button>';
+  document.body ? document.body.appendChild(_banner) : document.addEventListener('DOMContentLoaded', function() { document.body.appendChild(_banner); });
+
+  // Expose globally so fetch wrappers can call it
+  window._zplShowSessionError = function(msg) {
+    var el = document.getElementById('zpl-session-banner');
+    var msgEl = document.getElementById('zpl-session-banner-msg');
+    if (msgEl && msg) msgEl.textContent = msg;
+    if (el) el.style.display = '';
+  };
+
+  // Wrap global fetch to intercept 401/403/502 uniformly
+  var _origFetch = window.fetch;
+  window.fetch = function(url, opts) {
+    return _origFetch.apply(this, arguments).then(function(resp) {
+      if (resp.status === 401) {
+        // Clone before consuming — let original caller also see the response
+        resp.clone().json().then(function(d) {
+          if (d && d.error === 'session_expired') {
+            window._zplShowSessionError('Session expired — please reload the page and log in again.');
+          }
+        }).catch(function() {
+          window._zplShowSessionError('Session expired — please reload the page and log in again.');
+        });
+      } else if (resp.status === 502 || resp.status === 503) {
+        window._zplShowSessionError('Server temporarily unavailable (502). Retrying automatically…');
+      }
+      return resp;
+    });
+  };
+})();
+
+/* ── Shared live-tick stream ────────────────────────────────────────────────
+   One SSE connection feeds all active tabs.  Handlers registered with
+   subscribe(id, fn) receive (delta, fullTicks, running, latMs) on every event.
+   The full tick map is maintained here and passed to each handler so callers
+   don't need to accumulate deltas themselves.
+   ──────────────────────────────────────────────────────────────────────── */
+window._liveStream = (function() {
+  var _es = null;
+  var _esErrCnt = 0;
+  var _reconnDelay = 2000;   // ms; doubles on each failure, capped at 30s
+  var _reconnTimer = null;
+  var _fullTicks = {};       // maintained full map — deltas applied in-place
+  var _running   = false;
+  var _latMs     = null;     // last server→browser latency (ms)
+  var _handlers  = {};       // {id: fn(delta, fullTicks, running, latMs)}
+  var _refCnt    = 0;
+  var _saveTicksTimer = null; // debounce handle for sessionStorage persist
+
+  function _dispatch(delta, running, latMs) {
+    var ids = Object.keys(_handlers);
+    for (var i = 0; i < ids.length; i++) {
+      try { _handlers[ids[i]](delta, _fullTicks, running, latMs); } catch(_e) {}
+    }
+  }
+
+  function _scheduleReconnect() {
+    if (_reconnTimer) return;
+    if (_refCnt <= 0) return;
+    _reconnTimer = setTimeout(function() {
+      _reconnTimer = null;
+      if (_refCnt > 0) _start();
+    }, _reconnDelay);
+    _reconnDelay = Math.min(_reconnDelay * 2, 30000);  // exponential backoff, cap 30s
+  }
+
+  function _start() {
+    if (_es) return;
+    _esErrCnt = 0;
+    // Restore recent fullTicks from sessionStorage for instant LTP on reconnect/tab-switch
+    try {
+      var _cached = JSON.parse(sessionStorage.getItem('zpl_full_ticks') || 'null');
+      if (_cached && _cached.ts && _cached.ticks && (Date.now() - _cached.ts < 30000)) {
+        _fullTicks = _cached.ticks;
+      }
+    } catch(_e) {}
+    _es = new EventSource('/algo_execution/api/zerodha_ltp_stream');
+    _es.onmessage = function(e) {
+      _esErrCnt = 0;
+      _reconnDelay = 2000;   // reset backoff on successful message
+      // Clear server-down banner if it was showing (stream is back)
+      var _b = document.getElementById('zpl-session-banner');
+      var _bm = document.getElementById('zpl-session-banner-msg');
+      if (_b && _bm && _bm.textContent.indexOf('stream') >= 0) _b.style.display = 'none';
+      try {
+        var d = JSON.parse(e.data);
+        if (d.heartbeat) return;   // keepalive — ignore
+        var latMs = d.server_ts ? (Date.now() - d.server_ts) : null;
+        _running = !!d.running;
+        _latMs   = latMs;
+        var delta = {};
+        if (d.ticks) {
+          // Full map (first event or reset): replace fullTicks entirely
+          _fullTicks = {};
+          for (var tok in d.ticks) { _fullTicks[tok] = d.ticks[tok]; delta[tok] = d.ticks[tok]; }
+        } else if (d.delta) {
+          // Delta update: patch only changed tokens
+          for (var tok in d.delta) {
+            if (d.delta[tok] > 0) { _fullTicks[tok] = d.delta[tok]; }
+            else { delete _fullTicks[tok]; }
+            delta[tok] = d.delta[tok];
+          }
+        }
+        _dispatch(delta, _running, latMs);
+        // Debounce-persist fullTicks to sessionStorage (500 ms) for instant restore on next load
+        if (_saveTicksTimer) clearTimeout(_saveTicksTimer);
+        _saveTicksTimer = setTimeout(function() {
+          try { sessionStorage.setItem('zpl_full_ticks', JSON.stringify({ticks: _fullTicks, ts: Date.now()})); } catch(_e) {}
+        }, 500);
+      } catch(_e) {}
+    };
+    _es.onerror = function() {
+      _esErrCnt++;
+      if (_esErrCnt >= 2) {
+        _es.close(); _es = null; _esErrCnt = 0;
+        _running = false;
+        _dispatch({}, false, null);
+        _scheduleReconnect();
+      }
+      // After 6 consecutive failures (~12s), surface a server-down warning
+      if (_esErrCnt >= 6) {
+        window._zplShowSessionError && window._zplShowSessionError(
+          'Live stream disconnected — server may be restarting. Reconnecting automatically…');
+      }
+    };
+  }
+
+  function _stop() {
+    if (_reconnTimer) { clearTimeout(_reconnTimer); _reconnTimer = null; }
+    if (_es) { _es.close(); _es = null; }
+    _esErrCnt = 0;
+    _reconnDelay = 2000;
+  }
+
+  return {
+    subscribe: function(id, fn) {
+      if (!_handlers[id]) _refCnt++;
+      _handlers[id] = fn;
+      if (_refCnt === 1) _start();
+    },
+    unsubscribe: function(id) {
+      if (_handlers[id]) { delete _handlers[id]; _refCnt = Math.max(0, _refCnt - 1); }
+      if (_refCnt === 0) _stop();
+    },
+    getFullTicks: function() { return _fullTicks; },
+    isRunning:    function() { return _running;   },
+    getLatency:   function() { return _latMs;     }
+  };
+})();
+
+/* ── Page Visibility: pause SSE + polling when tab is hidden, resume on visible ── */
+(function() {
+  var _hidden = false;
+  function _onVisibilityChange() {
+    var nowHidden = document.hidden || document.visibilityState === 'hidden';
+    if (nowHidden === _hidden) return;
+    _hidden = nowHidden;
+    if (!nowHidden) {
+      // Tab became visible — force an immediate refresh on active panes
+      var zsm = document.getElementById('ap-zerodha_symbols_map');
+      if (zsm && zsm.classList.contains('act')) {
+        // Trigger a fast full-refresh so data is current immediately
+        try { window._zsmForceRefresh && window._zsmForceRefresh(); } catch(_e) {}
+      }
+    }
+  }
+  document.addEventListener('visibilitychange', _onVisibilityChange);
+})();
+
+/* ── Zerodha Symbols Map — SSE push + slow full refresh ── */
+(function() {
+  var ZSM_SLOW_MS = 8000;   // full table refresh every 8s; SSE handles live LTP
+  var _slowTimer = null;
+  var _staleTimer = null;
+  var _zsmActive = false;
+  var _zsmLtpTs = {};            // tok -> epochMs of last received SSE LTP (for stale detection)
+  var _zsmRowIndex = {};         // tok -> tr element (rebuilt after each setData)
+  var _zsmLastTick = {};         // tok -> { ltp, src, upd } (replay after setData)
+  var _zsmColCacheKey = '';      // fingerprint of visibleCols
+  var _zsmColIdx = { ltp: -1, upd: -1, src: -1, tok: -1 };
+  var _zsmCurrentTokens = '';    // CSV of current row tokens (for row-set diff)
+
+  // ── Build row index (tok -> tr) and refresh column index. Call after setData. ──
+  function _zsmBuildRowIndex(tbody) {
+    _zsmRowIndex = {};
+    var tbl = (window._algoTables || {})['zerodha_symbols_map'];
+    var visCols = (tbl && tbl._visibleCols) ? tbl._visibleCols() : [];
+    var sig = visCols.map(function(c){return c.key;}).join('|');
+    if (sig !== _zsmColCacheKey) {
+      _zsmColCacheKey = sig;
+      _zsmColIdx = { ltp: -1, upd: -1, src: -1, tok: -1 };
+      for (var i = 0; i < visCols.length; i++) {
+        var k = visCols[i].key;
+        if (k === 'ltp')                 _zsmColIdx.ltp = i;
+        else if (k === 'ltp_updated_at') _zsmColIdx.upd = i;
+        else if (k === 'ltp_source')     _zsmColIdx.src = i;
+        else if (k === 'instrument_token') _zsmColIdx.tok = i;
+      }
+    }
+    var tokIdx = _zsmColIdx.tok >= 0 ? _zsmColIdx.tok : 0;
+    var trs = tbody.children;
+    var toks = [];
+    for (var j = 0; j < trs.length; j++) {
+      var tr = trs[j];
+      var cells = tr.cells;
+      if (!cells || tokIdx >= cells.length) continue;
+      var tok = cells[tokIdx].textContent.trim();
+      if (!tok) continue;
+      tr._zsmTok = tok;
+      _zsmRowIndex[tok] = tr;
+      toks.push(tok);
+    }
+    _zsmCurrentTokens = toks.join(',');
+  }
+
+  // ── Format ltp_source cell as a styled pill (idempotent via cell._zsmSrc) ──
+  function _zsmFormatSourceCell(cell, src) {
+    var v = (src || '').trim().toLowerCase() || 'none';
+    if (cell._zsmSrc === v) return;
+    cell._zsmSrc = v;
+    var label = v === 'none' ? '\u2014' : v;
+    var cls = 'ltps ltps-' + (v === 'stream' || v === 'poll' ? v : 'none');
+    cell.innerHTML = '<span class="' + cls + '">' + label + '</span>';
+  }
+
+  // ── FAST PATH: apply SSE delta ticks via cached row index, CSS-class flash ──
+  function _applyTicks(ticks, running) {
+    var tbl = (window._algoTables || {})['zerodha_symbols_map'];
+    if (!tbl) return;
+    var tbody = document.querySelector('#algo-zerodha_symbols_map-table tbody');
+    if (!tbody) return;
+    // Lazy index rebuild if invalidated by external setData (row count mismatch)
+    if (!Object.keys(_zsmRowIndex).length || tbody.children.length !== Object.keys(_zsmRowIndex).length) {
+      _zsmBuildRowIndex(tbody);
+    }
+    var ltpIdx = _zsmColIdx.ltp;
+    if (ltpIdx < 0) return;
+    var updIdx = _zsmColIdx.upd, srcIdx = _zsmColIdx.src;
+    var nowMs = Date.now();
+    var nowIST = '';
+    // Iterate the delta — usually MUCH smaller than full row count, so this is the fastest path
+    for (var tok in ticks) {
+      var tr = _zsmRowIndex[tok];
+      if (!tr) continue;
+      var ltp = ticks[tok];
+      if (ltp === undefined || ltp <= 0) continue;
+      var cells = tr.cells;
+      if (!cells || ltpIdx >= cells.length) continue;
+      _zsmLtpTs[tok] = nowMs;
+      var ltpCell = cells[ltpIdx];
+      var newVal = ltp.toFixed(2);
+      var prev = _zsmLastTick[tok];
+      var prevLtp = prev ? prev.ltp : NaN;
+      if (!prev) prev = _zsmLastTick[tok] = { ltp: 0, src: '', upd: '' };
+      prev.ltp = ltp;
+      prev.src = 'stream';
+      // Clear stale highlight whenever we get a fresh tick
+      if (ltpCell.classList.contains('zsm-stale')) ltpCell.classList.remove('zsm-stale');
+      if (ltpCell.textContent !== newVal) {
+        ltpCell.textContent = newVal;
+        // Restart CSS flash animation cleanly (force reflow so it restarts on rapid ticks)
+        ltpCell.classList.remove('zsm-flash-up', 'zsm-flash-down');
+        void ltpCell.offsetWidth;
+        ltpCell.classList.add(ltp > prevLtp ? 'zsm-flash-up' : 'zsm-flash-down');
+        if (updIdx >= 0 && cells[updIdx]) {
+          if (!nowIST) {
+            nowIST = new Date(nowMs).toLocaleTimeString('en-IN', {
+              hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'Asia/Kolkata'
+            }) + ' IST';
+          }
+          cells[updIdx].textContent = nowIST;
+          prev.upd = nowIST;
+          cells[updIdx].classList.remove('zsm-upd-fresh');
+          void cells[updIdx].offsetWidth;
+          cells[updIdx].classList.add('zsm-upd-fresh');
+        }
+        if (srcIdx >= 0 && cells[srcIdx]) {
+          _zsmFormatSourceCell(cells[srcIdx], 'stream');
+        }
+      } else {
+        // Same value, fresh tick — keep source as 'stream' pill
+        if (srcIdx >= 0 && cells[srcIdx]) {
+          _zsmFormatSourceCell(cells[srcIdx], 'stream');
+        }
+      }
+    }
+    // Update WS running indicator
+    var badge = document.getElementById('zsm-ws-badge');
+    if (badge && running !== undefined) {
+      var dot = badge.querySelector('span');
+      if (dot) {
+        dot.style.color = running ? '#178a44' : '#dc3545';
+        dot.textContent = '\u25cf WS ' + (running ? 'LIVE' : 'OFF');
+      }
+    }
+    var rt = document.getElementById('zsm-refresh-time');
+    if (rt) rt.textContent = '\u26a1 ' + new Date().toLocaleTimeString('en-IN', {hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'Asia/Kolkata'}) + ' IST';
+  }
+
+  // ── Stale-LTP checker: marks cells with .zsm-stale class when no SSE tick for > 3 s ──
+  function _zsmCheckStaleness() {
+    if (!_zsmActive) return;
+    var ltpIdx = _zsmColIdx.ltp;
+    if (ltpIdx < 0) return;
+    var nowMs = Date.now();
+    for (var tok in _zsmRowIndex) {
+      var tr = _zsmRowIndex[tok];
+      if (!tr || !tr.cells || ltpIdx >= tr.cells.length) continue;
+      var ltpCell = tr.cells[ltpIdx];
+      if (!ltpCell.textContent) continue;
+      var lastTs = _zsmLtpTs[tok];
+      if (!lastTs) continue;
+      var isStale = (nowMs - lastTs) > 3000;
+      var hasClass = ltpCell.classList.contains('zsm-stale');
+      if (isStale && !hasClass) ltpCell.classList.add('zsm-stale');
+      else if (!isStale && hasClass) ltpCell.classList.remove('zsm-stale');
+    }
+  }
+
+  // ── CSRF helper ──
+  function _zsmCsrf() {
+    return (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+  }
+  function _zsmHeaders() {
+    return {'Content-Type': 'application/json', 'X-CSRF-Token': _zsmCsrf()};
+  }
+
+  // ── Block a token (remove from stream) ──
+  window._zsmBlockToken = function(tok, sym, sources) {
+    var reason = prompt('Block ' + sym + ' from streaming?\nIt is subscribed from: ' + (sources || 'ZWS') + '\n\nEnter reason (optional):');
+    if (reason === null) return;  // user cancelled
+    fetch('/algo_execution/api/zerodha_block_token', {
+      method: 'POST', headers: _zsmHeaders(),
+      body: JSON.stringify({instrument_token: parseInt(tok), reason: reason, sources: sources, tradingsymbol: sym})
+    }).then(function(r) { return r.json(); }).then(function(d) {
+      if (d.ok) { _slowRefresh(); }
+      else { alert('Error: ' + (d.message || 'Unknown')); }
+    }).catch(function() {});
+  };
+
+  // ── Unblock a token (re-enable) ──
+  window._zsmUnblockToken = function(tok, sym) {
+    if (!confirm('Re-enable streaming for ' + sym + '?\nIt will be re-subscribed within 60s.')) return;
+    fetch('/algo_execution/api/zerodha_unblock_token', {
+      method: 'POST', headers: _zsmHeaders(),
+      body: JSON.stringify({instrument_token: parseInt(tok)})
+    }).then(function(r) { return r.json(); }).then(function(d) {
+      if (d.ok) { _slowRefresh(); }
+      else { alert('Error: ' + (d.message || 'Unknown')); }
+    }).catch(function() {});
+  };
+
+  // ── Render blocked tokens section ──
+  function _renderBlockedSection(blockedList) {
+    var sec = document.getElementById('zsm-blocked-section');
+    var cnt = document.getElementById('zsm-blocked-count');
+    var lst = document.getElementById('zsm-blocked-list');
+    if (!sec || !cnt || !lst) return;
+    if (!blockedList || !blockedList.length) { sec.style.display = 'none'; return; }
+    sec.style.display = '';
+    cnt.textContent = blockedList.length;
+    var html = '<table style="font-size:11px;border-collapse:collapse;width:100%">' +
+      '<tr style="color:#856404"><th style="padding:2px 8px;text-align:left">Symbol</th>' +
+      '<th style="padding:2px 8px;text-align:left">Token</th>' +
+      '<th style="padding:2px 8px;text-align:left">Was subscribed from</th>' +
+      '<th style="padding:2px 8px;text-align:left">Reason</th>' +
+      '<th style="padding:2px 8px;text-align:left">Removed at</th>' +
+      '<th style="padding:2px 8px"></th></tr>';
+    blockedList.forEach(function(e) {
+      var tok = e.token; var sym = e.tradingsymbol || tok;
+      var sources = e.sources || '—'; var reason = e.reason || '—'; var at = e.removed_at || '';
+      html += '<tr style="border-top:1px solid #ffeeba">' +
+        '<td style="padding:2px 8px;font-weight:600">' + sym + '</td>' +
+        '<td style="padding:2px 8px;color:#888">' + tok + '</td>' +
+        '<td style="padding:2px 8px;color:#0d6efd">' + sources + '</td>' +
+        '<td style="padding:2px 8px">' + reason + '</td>' +
+        '<td style="padding:2px 8px;color:#888">' + at + '</td>' +
+        '<td style="padding:2px 8px">' +
+        '<button data-tok="' + tok + '" data-sym="' + sym.replace(/"/g,'') + '" class="zsm-unblock-btn"' +
+        ' style="font-size:10px;padding:1px 8px;background:#198754;color:#fff;border:none;border-radius:3px;cursor:pointer">Re-enable</button>' +
+        '</td></tr>';
+    });
+    html += '</table>';
+    lst.innerHTML = html;
+    // Event delegation for re-enable buttons
+    if (!lst._unblockBound) {
+      lst._unblockBound = true;
+      lst.addEventListener('click', function(e) {
+        var btn = e.target.closest('.zsm-unblock-btn');
+        if (btn) window._zsmUnblockToken(btn.getAttribute('data-tok'), btn.getAttribute('data-sym'));
+      });
+    }
+  }
+
+  // ── Add block button to each row ──
+  function _addBlockButtons(blockedSet) {
+    var tbody = document.querySelector('#algo-zerodha_symbols_map-table tbody');
+    if (!tbody) return;
+    var tbl = (window._algoTables || {})['zerodha_symbols_map'];
+    var visCols = tbl ? (tbl._visibleCols ? tbl._visibleCols() : []) : [];
+    var iSrc = -1, iSym = -1, iBlk = -1;
+    for (var i = 0; i < visCols.length; i++) {
+      if (visCols[i].key === 'sources') iSrc = i;
+      if (visCols[i].key === 'tradingsymbol') iSym = i;
+      if (visCols[i].key === 'blocked') iBlk = i;
+    }
+    tbody.querySelectorAll('tr').forEach(function(tr) {
+      if (tr._zsmBtnAdded) return;
+      tr._zsmBtnAdded = true;
+      var cells = tr.querySelectorAll('td');
+      if (!cells.length) return;
+      var tok = cells[0] ? cells[0].textContent.trim() : '';
+      if (!tok) return;
+      var sym = iSym >= 0 && cells[iSym] ? cells[iSym].textContent.trim() : tok;
+      var sources = iSrc >= 0 && cells[iSrc] ? cells[iSrc].textContent.trim() : '';
+      var isBlocked = blockedSet && blockedSet[tok];
+      // Apply blocked row styling
+      if (isBlocked) {
+        tr.style.opacity = '0.5';
+        tr.style.textDecoration = 'line-through';
+      }
+      // Add action cell
+      var td = document.createElement('td');
+      td.style.cssText = 'padding:1px 4px;white-space:nowrap';
+      if (isBlocked) {
+        var btn = document.createElement('button');
+        btn.textContent = '↺ Restore';
+        btn.style.cssText = 'font-size:10px;padding:1px 6px;background:#198754;color:#fff;border:none;border-radius:3px;cursor:pointer';
+        btn.onclick = function() { window._zsmUnblockToken(tok, sym); };
+        td.appendChild(btn);
+      } else {
+        var btn2 = document.createElement('button');
+        btn2.textContent = '✕ Block';
+        btn2.style.cssText = 'font-size:10px;padding:1px 6px;background:#dc3545;color:#fff;border:none;border-radius:3px;cursor:pointer;opacity:0.7';
+        btn2.onclick = function() { window._zsmBlockToken(tok, sym, sources); };
+        td.appendChild(btn2);
+      }
+      tr.appendChild(td);
+    });
+  }
+
+  // ── Source-badge formatter: replaces plain text with colored pills ──
+  var _SRC_STYLE = {
+    'Algo Hub':     'background:#dbeafe;color:#1e40af',
+    'Sheet Signals':'background:#fef3c7;color:#92400e',
+    'Manual':       'background:#ede9fe;color:#5b21b6',
+    'Zerodha WS':   'background:#dcfce7;color:#166534',
+  };
+  function _zsmFormatSources() {
+    var tbl = (window._algoTables || {})['zerodha_symbols_map'];
+    if (!tbl) return;
+    var visCols = tbl._visibleCols ? tbl._visibleCols() : [];
+    var srcIdx = -1;
+    for (var i = 0; i < visCols.length; i++) {
+      if (visCols[i].key === 'sources') { srcIdx = i; break; }
+    }
+    if (srcIdx < 0) return;
+    var tbody = document.querySelector('#algo-zerodha_symbols_map-table tbody');
+    if (!tbody) return;
+    tbody.querySelectorAll('tr').forEach(function(tr) {
+      var cells = tr.querySelectorAll('td');
+      if (srcIdx >= cells.length) return;
+      var cell = cells[srcIdx];
+      var text = cell.textContent.trim();
+      if (!text || cell._zsmSrcFmt === text) return;
+      cell._zsmSrcFmt = text;
+      var parts = text.split(',').map(function(s) { return s.trim(); }).filter(Boolean);
+      cell.innerHTML = parts.map(function(p) {
+        var st = _SRC_STYLE[p] || 'background:#f3f4f6;color:#374151';
+        return '<span style="' + st + ';padding:1px 5px;border-radius:8px;font-size:10px;white-space:nowrap;display:inline-block;margin-right:2px">' + p + '</span>';
+      }).join('');
+    });
+  }
+
+  // ── Restart WS handler ──
+  window._zsmRestartWs = function() {
+    var btn = document.getElementById('zsm-restart-ws-btn');
+    var msg = document.getElementById('zsm-restart-ws-msg');
+    if (btn) { btn.disabled = true; btn.textContent = '…restarting'; }
+    if (msg) msg.textContent = '';
+    fetch('/algo_execution/api/zerodha_restart_ws', {
+      method: 'POST', headers: _zsmHeaders()
+    }).then(function(r) { return r.json(); })
+    .then(function(d) {
+      if (btn) { btn.disabled = false; btn.textContent = '↺ Restart WS'; }
+      if (msg) {
+        msg.textContent = d.ok ? '✓ Restart sent — WS reconnects in ~10 s' : ('✗ ' + (d.message || 'failed'));
+        msg.style.color = d.ok ? '#198754' : '#dc3545';
+        setTimeout(function() { if (msg) msg.textContent = ''; }, 8000);
+      }
+      if (d.ok) setTimeout(function() { if (_zsmActive) _slowRefresh(); }, 6000);
+    }).catch(function() {
+      if (btn) { btn.disabled = false; btn.textContent = '↺ Restart WS'; }
+      if (msg) { msg.textContent = '✗ request failed'; msg.style.color = '#dc3545'; }
+    });
+  };
+
+  // ── Helper: rebuild row index after setData and replay cached LTP/source ──
+  function _zsmAfterSetData() {
+    var tbody = document.querySelector('#algo-zerodha_symbols_map-table tbody');
+    if (!tbody) return;
+    _zsmBuildRowIndex(tbody);
+    var ltpIdx = _zsmColIdx.ltp, srcIdx = _zsmColIdx.src, updIdx = _zsmColIdx.upd;
+    if (ltpIdx < 0) return;
+    for (var tok in _zsmLastTick) {
+      var tr = _zsmRowIndex[tok];
+      if (!tr || !tr.cells || ltpIdx >= tr.cells.length) continue;
+      var cached = _zsmLastTick[tok];
+      var ltpCell = tr.cells[ltpIdx];
+      var newVal = cached.ltp.toFixed(2);
+      if (ltpCell.textContent !== newVal) ltpCell.textContent = newVal;
+      if (srcIdx >= 0 && tr.cells[srcIdx]) _zsmFormatSourceCell(tr.cells[srcIdx], cached.src || 'stream');
+      if (updIdx >= 0 && tr.cells[updIdx] && cached.upd) tr.cells[updIdx].textContent = cached.upd;
+    }
+  }
+
+  // ── Full refresh: structural data only; LTP cells are managed by SSE ──
+  function _slowRefresh() {
+    fetch('/algo_execution/api/zerodha_symbols_map')
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(data) {
+        if (!data || !data.ok) return;
+        var tbl = (window._algoTables || {})['zerodha_symbols_map'];
+        if (tbl && data.columns && data.columns.length) {
+          var newTokIdx = data.columns.indexOf('instrument_token');
+          var newToks = [];
+          if (newTokIdx >= 0 && data.rows) {
+            for (var r = 0; r < data.rows.length; r++) newToks.push(String(data.rows[r][newTokIdx] || ''));
+          }
+          var newTokenCSV = newToks.join(',');
+          var sameRowSet = newTokenCSV === _zsmCurrentTokens && newTokenCSV.length > 0;
+          if (sameRowSet) {
+            // In-place merge: only touch non-LTP columns
+            var skipKeys = { 'ltp': 1, 'ltp_source': 1, 'ltp_updated_at': 1 };
+            var keyToDataIdx = {};
+            for (var ci = 0; ci < data.columns.length; ci++) keyToDataIdx[data.columns[ci]] = ci;
+            var visCols = tbl._visibleCols ? tbl._visibleCols() : [];
+            for (var ri = 0; ri < newToks.length; ri++) {
+              var tok = newToks[ri];
+              var tr = _zsmRowIndex[tok];
+              if (!tr || !tr.cells) continue;
+              var rowData = data.rows[ri];
+              for (var vi = 0; vi < visCols.length && vi < tr.cells.length; vi++) {
+                var key = visCols[vi].key;
+                if (skipKeys[key]) continue;            // SSE owns these
+                if (key === 'instrument_token') continue;
+                var dataIdx = keyToDataIdx[key];
+                if (dataIdx === undefined) continue;
+                var cell = tr.cells[vi];
+                var newText = String(rowData[dataIdx] !== undefined && rowData[dataIdx] !== null ? rowData[dataIdx] : '');
+                if (cell.textContent !== newText && !cell.firstElementChild) {
+                  cell.textContent = newText;
+                }
+              }
+            }
+            setTimeout(_zsmFormatSources, 10);
+          } else {
+            // Row set changed — fall back to full setData, then replay cache
+            tbl.setData(data.columns, data.rows);
+            setTimeout(function() { _zsmAfterSetData(); _zsmFormatSources(); }, 20);
+          }
+        }
+        // Seed stale-timestamp map from DB data so existing values are protected immediately
+        var tokIdx = (data.columns || []).indexOf('instrument_token');
+        var ltpIdx = (data.columns || []).indexOf('ltp');
+        if (tokIdx >= 0 && ltpIdx >= 0 && data.rows) {
+          var nowMs = Date.now();
+          data.rows.forEach(function(row) {
+            var tok = String(row[tokIdx] || '');
+            var ltp = parseFloat(row[ltpIdx] || 0);
+            if (tok && ltp > 0 && !_zsmLtpTs[tok]) _zsmLtpTs[tok] = nowMs;
+          });
+        }
+        // Persist metadata to localStorage for instant render on next tab activation (2 min TTL)
+        try {
+          localStorage.setItem('zpl_zsm_meta', JSON.stringify({
+            cols: data.columns, rows: data.rows, ts: Date.now()
+          }));
+        } catch(_e) {}
+        // Render blocked section
+        var blockedList = data.blocked_tokens || [];
+        _renderBlockedSection(blockedList);
+        var blockedSet = {};
+        blockedList.forEach(function(e) { blockedSet[String(e.token)] = true; });
+        setTimeout(function() { _addBlockButtons(blockedSet); }, 50);
+        var badge = document.getElementById('zsm-ws-badge');
+        if (badge) {
+          var run = data.ws_running;
+          // Build badge safely — last_tick_at set via textContent to prevent XSS
+          badge.innerHTML =
+            '<span style="font-weight:700;color:' + (run ? '#178a44' : '#dc3545') + '">' +
+            '\u25cf WS ' + (run ? 'LIVE' : 'OFF') + '</span>' +
+            ' &nbsp;\u00b7&nbsp; <span style="color:#555">Subscribed: <strong>' + (data.subscribed_count || 0) + '</strong>' +
+            (data.desired_count && data.desired_count !== data.subscribed_count ? ' / Desired: <strong style="color:#92400e">' + data.desired_count + '</strong>' : '') +
+            '</span>' +
+            (data.last_tick_at ? ' &nbsp;\u00b7&nbsp; <span id="zsm-last-tick-at" style="color:#999"></span>' : '') +
+            ' &nbsp;<a href="/algo_execution/api/zerodha_symbols_map/watch" target="_blank" style="font-size:10px;color:#aaa;text-decoration:none" title="Open watcher log">🔍 watch</a>';
+          if (data.last_tick_at) {
+            var tsEl = document.getElementById('zsm-last-tick-at');
+            if (tsEl) tsEl.textContent = data.last_tick_at;
+          }
+          // Show/hide the restart button — always visible when WS is OFF; dimmed when LIVE
+          var restartBtn = document.getElementById('zsm-restart-ws-btn');
+          if (restartBtn) {
+            restartBtn.style.display = '';
+            restartBtn.style.background = run ? '#6c757d' : '#dc3545';
+            restartBtn.title = run
+              ? 'WS is LIVE — click to force-restart zerodha_pg_worker'
+              : 'WS is OFF — click to restart zerodha_pg_worker.service';
+          }
+        }
+        var rt = document.getElementById('zsm-refresh-time');
+        if (rt) rt.textContent = 'Sync ' + new Date().toLocaleTimeString('en-IN', {timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit',second:'2-digit'}) + ' IST';
+      })
+      .catch(function() {});
+  }
+
+  // ── Shared-stream tick handler for ZSM ──
+  function _onStreamTick(delta, fullTicks, running, latMs) {
+    if (!_zsmActive) return;
+    // Apply delta ticks in-place; pass fullTicks if delta is empty (first event or reset)
+    var ticks = (delta && Object.keys(delta).length) ? delta : fullTicks;
+    _applyTicks(ticks, running);
+    // Update end-to-end latency badge
+    if (latMs !== null) {
+      var latEl = document.getElementById('zsm-latency');
+      if (latEl) latEl.textContent = latMs + 'ms';
+    }
+  }
+
+  // ── Wire manual subscribe button ──
+  (function() {
+    var btn = document.getElementById('zsm-sub-btn');
+    if (!btn) return;
+    btn.addEventListener('click', function() {
+      var itok = parseInt(document.getElementById('zsm-sub-itoken').value || '0');
+      var etok = parseInt(document.getElementById('zsm-sub-etoken').value || '0');
+      var msg = document.getElementById('zsm-sub-msg');
+      if (!itok && !etok) { if (msg) { msg.style.color='#dc3545'; msg.textContent='Enter token first.'; } return; }
+      fetch('/algo_execution/api/zerodha_manual_subscribe', {
+        method: 'POST', headers: _zsmHeaders(),
+        body: JSON.stringify({instrument_token: itok || 0, exchange_token: etok || 0})
+      }).then(function(r) { return r.json(); }).then(function(d) {
+        if (msg) {
+          msg.style.color = d.ok ? '#198754' : '#dc3545';
+          msg.textContent = d.ok ? ('✓ ' + (d.tradingsymbol || d.instrument_token) + ' subscribed') : (d.message || 'Error');
+        }
+        if (d.ok) {
+          document.getElementById('zsm-sub-itoken').value = '';
+          document.getElementById('zsm-sub-etoken').value = '';
+          setTimeout(_slowRefresh, 500);
+        }
+      }).catch(function(e) { if (msg) { msg.style.color='#dc3545'; msg.textContent='Request failed'; } });
+    });
+    var cleanBtn = document.getElementById('zsm-clean-btn');
+    if (cleanBtn) {
+      cleanBtn.addEventListener('click', function() {
+        var cmsg = document.getElementById('zsm-clean-msg');
+        cleanBtn.disabled = true;
+        cleanBtn.textContent = '⏳ Cleaning...';
+        if (cmsg) { cmsg.style.color='#888'; cmsg.textContent=''; }
+        fetch('/algo_execution/api/zsm_cleanup', {
+          method: 'POST', headers: _zsmHeaders(), body: JSON.stringify({})
+        }).then(function(r) { return r.json(); }).then(function(d) {
+          cleanBtn.disabled = false;
+          cleanBtn.textContent = '🧹 Clean Orphans';
+          if (cmsg) {
+            cmsg.style.color = d.ok ? '#198754' : '#dc3545';
+            cmsg.textContent = d.ok ? ('✓ ' + d.message) : (d.message || 'Error');
+          }
+          if (d.ok && d.removed > 0) setTimeout(_slowRefresh, 600);
+        }).catch(function(e) {
+          cleanBtn.disabled = false;
+          cleanBtn.textContent = '🧹 Clean Orphans';
+          if (cmsg) { cmsg.style.color='#dc3545'; cmsg.textContent='Request failed'; }
+        });
+      });
+    }
+    // ── Subscribe Reqs WS popup ──
+    var subReqsBtn  = document.getElementById('zsm-sub-reqs-btn');
+    var subReqsOver = document.getElementById('zsm-sub-reqs-overlay');
+    var subReqsClose = document.getElementById('zsm-sub-reqs-close');
+    var subReqsDone  = document.getElementById('zsm-sub-reqs-done');
+    if (subReqsBtn && subReqsOver) {
+      subReqsBtn.addEventListener('click', function() { subReqsOver.style.display = 'flex'; });
+      function _closeSubReqsPopup() { subReqsOver.style.display = 'none'; }
+      if (subReqsClose) subReqsClose.addEventListener('click', _closeSubReqsPopup);
+      if (subReqsDone)  subReqsDone.addEventListener('click', _closeSubReqsPopup);
+      subReqsOver.addEventListener('click', function(e) { if (e.target === subReqsOver) _closeSubReqsPopup(); });
+
+      function _doSubscribe(btnId, msgId, url) {
+        var btn = document.getElementById(btnId);
+        var msg = document.getElementById(msgId);
+        if (!btn) return;
+        btn.addEventListener('click', function() {
+          btn.disabled = true; btn.textContent = '⏳ Subscribing...';
+          if (msg) msg.textContent = '';
+          fetch(url)
+            .then(function(r) { return r.json(); })
+            .then(function(d) {
+              btn.disabled = false;
+              btn.textContent = btn.textContent.indexOf('Individual') >= 0 || url.indexOf('ind') >= 0
+                ? '📡 Subscribe Individual Reqs' : '📡 Subscribe Options Strikes';
+              // Reset label based on URL
+              btn.textContent = url.indexOf('ind') >= 0 ? '📡 Subscribe Individual Reqs' : '📡 Subscribe Options Strikes';
+              if (msg) {
+                if (d.ok) {
+                  var live = Object.values(d.ltps || {}).filter(function(v) { return v.ltp > 0; }).length;
+                  msg.style.color = '#198754';
+                  msg.textContent = '✓ ' + (d.token_count || 0) + ' tokens subscribed, ' + live + ' live LTP. See Zerodha Map.';
+                  setTimeout(_slowRefresh, 600);
+                } else {
+                  msg.style.color = '#dc3545';
+                  msg.textContent = d.error || 'Error';
+                }
+              }
+            })
+            .catch(function() {
+              btn.disabled = false;
+              btn.textContent = url.indexOf('ind') >= 0 ? '📡 Subscribe Individual Reqs' : '📡 Subscribe Options Strikes';
+              if (msg) { msg.style.color = '#dc3545'; msg.textContent = 'Request failed.'; }
+            });
+        });
+      }
+      _doSubscribe('zsm-sub-ind-btn', 'zsm-sub-ind-msg', '/algo_execution/api/subscribe_ind_reqs');
+      _doSubscribe('zsm-sub-opt-btn', 'zsm-sub-opt-msg', '/algo_execution/api/subscribe_opt_strikes');
+    }
+  })();
+
+  window._zsmForceRefresh = function() { if (_zsmActive) _slowRefresh(); };
+
+  function _zsmStart() {
+    if (_zsmActive) return;
+    _zsmActive = true;
+    if (_slowTimer)  { clearInterval(_slowTimer);  _slowTimer = null; }
+    if (_staleTimer) { clearInterval(_staleTimer); _staleTimer = null; }
+    // Instant render from localStorage metadata cache (up to 2 min old) — avoids blank table flicker
+    try {
+      var _zsmCached = JSON.parse(localStorage.getItem('zpl_zsm_meta') || 'null');
+      if (_zsmCached && _zsmCached.ts && _zsmCached.cols && _zsmCached.rows &&
+          (Date.now() - _zsmCached.ts < 120000)) {
+        var _tbl = (window._algoTables || {})['zerodha_symbols_map'];
+        if (_tbl && _tbl.setData) {
+          _tbl.setData(_zsmCached.cols, _zsmCached.rows);
+          var _tokI = _zsmCached.cols.indexOf('instrument_token');
+          var _ltpI = _zsmCached.cols.indexOf('ltp');
+          if (_tokI >= 0 && _ltpI >= 0) {
+            var _nowMs = Date.now();
+            _zsmCached.rows.forEach(function(row) {
+              var tok = String(row[_tokI] || '');
+              var ltp = parseFloat(row[_ltpI] || 0);
+              if (tok && ltp > 0 && !_zsmLtpTs[tok]) _zsmLtpTs[tok] = _nowMs;
+            });
+          }
+        }
+      }
+    } catch(_e) {}
+    _slowRefresh();
+    _slowTimer  = setInterval(_slowRefresh,         ZSM_SLOW_MS);
+    _staleTimer = setInterval(_zsmCheckStaleness,   1000);   // check stale every 1 s
+    // Subscribe to the shared stream quickly; apply any already-loaded fullTicks immediately
+    setTimeout(function() {
+      if (!_zsmActive) return;
+      window._liveStream.subscribe('zsm', _onStreamTick);
+      // Apply in-memory fullTicks immediately so LTP cells update without waiting for next SSE event
+      var _ft = window._liveStream.getFullTicks();
+      if (_ft && Object.keys(_ft).length > 0) _applyTicks(_ft, window._liveStream.isRunning());
+    }, 100);
+  }
+
+  function _zsmStop() {
+    _zsmActive = false;
+    if (_slowTimer)  { clearInterval(_slowTimer);  _slowTimer = null; }
+    if (_staleTimer) { clearInterval(_staleTimer); _staleTimer = null; }
+    window._liveStream.unsubscribe('zsm');
+  }
+
+  var tabBar = document.getElementById('algoTabBar');
+  if (tabBar) {
+    tabBar.addEventListener('click', function(e) {
+      var btn = e.target.closest ? e.target.closest('[data-tab]') : null;
+      if (!btn) return;
+      if (btn.dataset.tab === 'zerodha_symbols_map') _zsmStart();
+      else _zsmStop();
+    });
+  }
+  var initPane = document.getElementById('ap-zerodha_symbols_map');
+  if (initPane && initPane.classList.contains('act')) _zsmStart();
+})();
+
+/* ── ZClaudeAlgoZ tab — polling + LTP updates ── */
+(function() {
+  var ZCAZ_SLOW_MS = 3000;    // full refresh every 3s
+  var ZCAZ_LTP_MS  = 600;     // LTP-only refresh every 600ms when active
+
+  // CSRF-safe headers for all ZCAZ JSON POSTs — prevents XSS-injected order placement
+  function _zcazHeaders() {
+    var tok = (document.querySelector('meta[name="csrf-token"]') || {}).content
+           || (document.querySelector('input[name="_csrf_token"]') || {}).value
+           || '';
+    return {'Content-Type': 'application/json', 'X-CSRF-Token': tok};
+  }
+  var _slowTimer = null, _ltpStaleTimer = null, _zcazActive = false;
+  var _ltpLastReceivedAt = 0;   // epoch-ms of last successful LTP response — stale guard
+  var _lastSignals = [];       // cache for LTP-only updates
+  var _ltpCache = {};          // {tok: {v: ltp, ts: epochMs}} — timestamped LTP per token
+  var LTP_CACHE_MAX_MS = 1000; // reject cached LTP older than 1s — guards stale-price orders
+  var _ltpSaveTimer = null;    // debounce handle for sessionStorage persist
+  var _zcazFilterMode = 'active'; // 'active'=hide stale pre-entry; 'all'=show all
+  var _zcazEntryWindowMin = 15;   // updated from API response
+  var _PRE_ENTRY_STATES = {new:1, watching:1, alert_active:1};
+
+  // Return cached LTP only if fresh (within LTP_CACHE_MAX_MS). Returns 0 if absent or stale.
+  function _freshLtp(tok) {
+    var e = _ltpCache[tok];
+    if (!e) return 0;
+    if (Date.now() - e.ts > LTP_CACHE_MAX_MS) return 0; // stale
+    return e.v;
+  }
+
+  // Return most recent cached LTP regardless of age (for display use only, not order execution).
+  function _cachedLtp(tok) {
+    var e = _ltpCache[tok];
+    return e ? e.v : 0;
+  }
+
+  // Robust timestamp parser — handles ISO, DD/MM/YYYY, MM/DD/YYYY, Google Sheet formats.
+  function _parseSignalTs(str) {
+    if (!str) return null;
+    str = String(str).trim();
+    // YYYY-MM-DD[T ]HH:MM:SS (standard ISO / app_now_str format)
+    if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+      var d = new Date(str.replace(' ', 'T'));
+      if (!isNaN(d.getTime())) return d;
+    }
+    // DD/MM/YYYY HH:MM:SS  or  DD-MM-YYYY HH:MM:SS  (Indian locale)
+    var m = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[T\s](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+    if (m) {
+      var p1 = parseInt(m[1]), p2 = parseInt(m[2]), yr = parseInt(m[3]);
+      var hh = parseInt(m[4] || 0), mi = parseInt(m[5] || 0), ss = parseInt(m[6] || 0);
+      // p1 > 12 → must be day (DD/MM); otherwise assume Indian DD/MM default
+      var day = p1, mon = p2;
+      if (p1 > 12) { day = p1; mon = p2; }
+      var d2 = new Date(yr, mon - 1, day, hh, mi, ss);
+      if (!isNaN(d2.getTime())) return d2;
+    }
+    // Google Sheets US locale: "M/D/YYYY H:MM:SS AM/PM"
+    var gm = str.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?/i);
+    if (gm) {
+      var mo = parseInt(gm[1]), dy = parseInt(gm[2]), y = parseInt(gm[3]);
+      var h = parseInt(gm[4]), mn = parseInt(gm[5]), sc = parseInt(gm[6] || 0);
+      var ampm = (gm[7] || '').toUpperCase();
+      if (ampm === 'PM' && h < 12) h += 12;
+      if (ampm === 'AM' && h === 12) h = 0;
+      // If month > 12 swap to DD/MM interpretation
+      if (mo > 12) { var tmp = mo; mo = dy; dy = tmp; }
+      var d3 = new Date(y, mo - 1, dy, h, mn, sc);
+      if (!isNaN(d3.getTime())) return d3;
+    }
+    // Last resort: native parse
+    var d4 = new Date(str);
+    return isNaN(d4.getTime()) ? null : d4;
+  }
+
+  // Returns true when a pre-entry signal is older than the entry window.
+  function _zcazIsStale(s, windowMin) {
+    if (!_PRE_ENTRY_STATES[s.state]) return false;
+    var sigTs = s.signal_ts;
+    if (!sigTs || !windowMin) return false;
+    var d = _parseSignalTs(sigTs);
+    if (!d) return false;  // unparseable → show it (safe default)
+    return (Date.now() - d.getTime()) > windowMin * 60 * 1000;
+  }
+
+  // Build the live-updating line inside the Tracking cell.
+  function _zcazComputeLiveLine(state, side, ltp, entry, target, sl, hardSl, qty, entryActual) {
+    if (!ltp || ltp <= 0) return '<span style="color:#ccc">—</span>';
+    var parts = [];
+    if (state === 'active_trade') {
+      var pnl = side === 'BUY' ? (ltp - entryActual) * qty : (entryActual - ltp) * qty;
+      var pnlC = pnl >= 0 ? '#2a9c4e' : '#c0392b';
+      parts.push('<b style="color:#303030;font-family:monospace">' + ltp.toFixed(2) + '</b>');
+      parts.push('<span style="color:' + pnlC + '">' + (pnl >= 0 ? '+' : '') + pnl.toFixed(0) + ' P&amp;L</span>');
+      if (target > 0) {
+        var dT = side === 'BUY' ? (target - ltp) : (ltp - target);
+        parts.push('<span style="color:#16a34a">T:' + (dT >= 0 ? '+' : '') + dT.toFixed(1) + '</span>');
+      }
+      if (sl > 0) {
+        var dS = side === 'BUY' ? (ltp - sl) : (sl - ltp);
+        parts.push('<span style="color:#dc2626">SL:' + (dS >= 0 ? '+' : '') + dS.toFixed(1) + '</span>');
+      }
+    } else if (_PRE_ENTRY_STATES[state]) {
+      parts.push('<b style="color:#303030;font-family:monospace">' + ltp.toFixed(2) + '</b>');
+      if (entry > 0) {
+        var dE = side === 'BUY' ? (entry - ltp) : (ltp - entry);
+        var pct = Math.abs(dE / entry * 100);
+        var eC = dE <= 0 ? '#16a34a' : '#888';
+        parts.push('<span style="color:' + eC + '">Entry:' + (dE >= 0 ? '+' : '') + dE.toFixed(1) + '(' + (dE >= 0 ? '+' : '') + pct.toFixed(1) + '%)</span>');
+      }
+    } else {
+      parts.push('<span style="color:#aaa;font-family:monospace">' + ltp.toFixed(2) + '</span>');
+    }
+    return parts.join(' <span style="color:#ddd">·</span> ');
+  }
+
+  // Build the full Tracking cell HTML (timeline + live line) for a given signal.
+  function _zcazBuildTracking(s, ltp) {
+    var state = s.state || 'new';
+    var tl = '<span class="zcaz-tl-step">📩 ' + (s.signal_ts ? _ts(s.signal_ts).slice(11,16) : '?') + '</span>';
+    if (state !== 'new') {
+      tl += '<span class="zcaz-tl-arr">›</span><span class="zcaz-tl-step" style="background:#dbeafe;color:#1d4ed8">👁 Watch</span>';
+    }
+    if (state === 'alert_active' || state === 'active_trade' || state === 'exited' || state === 'avoided') {
+      tl += '<span class="zcaz-tl-arr">›</span><span class="zcaz-tl-step" style="background:#fef3c7;color:#92400e">⚡ Alert</span>';
+    }
+    if (state === 'active_trade' || state === 'exited') {
+      tl += '<span class="zcaz-tl-arr">›</span><span class="zcaz-tl-step" style="background:#d1fae5;color:#065f46">🟢 ' + (s.entry_time ? _ts(s.entry_time).slice(11,16) : 'In') + '</span>';
+    }
+    if (state === 'exited') {
+      tl += '<span class="zcaz-tl-arr">›</span><span class="zcaz-tl-step" style="background:#fee2e2;color:#991b1b">🔴 ' + (s.exit_time ? _ts(s.exit_time).slice(11,16) : 'Out') + '</span>';
+    }
+    if (state === 'avoided') {
+      tl += '<span class="zcaz-tl-arr">›</span><span class="zcaz-tl-step" style="background:#f3e8ff;color:#6b21a8">🚫 Avoided</span>';
+    }
+    if (state === 'expired') {
+      tl += '<span class="zcaz-tl-arr">›</span><span class="zcaz-tl-step" style="background:#f9fafb;color:#9ca3af">⌛ Expired</span>';
+    }
+    var entry = parseFloat(s.entry_price || 0);
+    var target = parseFloat(s.target_price || 0);
+    var sl = parseFloat(s.stop_loss || 0);
+    var hardSl = parseFloat(s.hard_sl || 0);
+    var qty = parseInt(s.qty || 1);
+    var entryActual = parseFloat(s.entry_price_actual || s.entry_price || 0);
+    var liveLine = _zcazComputeLiveLine(state, s.side, ltp, entry, target, sl, hardSl, qty, entryActual);
+    return '<div style="line-height:1.8">' + tl + '</div>'
+         + '<div class="zcaz-live-line"'
+         + ' data-entry="' + entry + '" data-target="' + target + '" data-sl="' + sl
+         + '" data-hard-sl="' + hardSl + '" data-side="' + (s.side || 'BUY')
+         + '" data-state="' + state + '" data-qty="' + qty
+         + '" data-entry-actual="' + entryActual + '">'
+         + liveLine + '</div>';
+  }
+
+  // Filter toggle handler
+  window._zcazSetFilter = function(mode) {
+    _zcazFilterMode = mode;
+    var btnA = document.getElementById('zcaz-filter-active');
+    var btnAll = document.getElementById('zcaz-filter-all');
+    if (btnA) btnA.classList.toggle('zcaz-flt-on', mode === 'active');
+    if (btnAll) btnAll.classList.toggle('zcaz-flt-on', mode === 'all');
+    if (_lastSignals.length) _renderSignals(_lastSignals, null, null);
+  };
+
+  var STATE_COLOR = {
+    'new':            '#555',
+    'watching':       '#4a7ac7',
+    'alert_active':   '#c7954a',
+    'active_trade':   '#2a9c4e',
+    'exited':         '#888',
+    'avoided':        '#7a3a3a',
+    'expired':        '#666',
+  };
+  var STATE_LABEL = {
+    'new':            'New',
+    'watching':       'Watching',
+    'alert_active':   'ALERT ▲',
+    'active_trade':   'IN TRADE',
+    'exited':         'Exited',
+    'avoided':        'Avoided',
+    'expired':        'Expired',
+  };
+  var SIDE_COLOR = { 'BUY': '#2a9c4e', 'SELL': '#c0392b' };
+
+  function _fmt(v) { return (v && parseFloat(v) > 0) ? parseFloat(v).toFixed(2) : '—'; }
+  function _fmtPnl(v) {
+    var n = parseFloat(v) || 0;
+    if (n === 0) return '—';
+    return (n > 0 ? '+' : '') + n.toFixed(2);
+  }
+  function _ts(s) { return s ? s.slice(0, 19).replace('T', ' ') : ''; }
+
+  function _renderSignals(signals, paper_mode, ticks) {
+    if (signals !== null && signals !== undefined) _lastSignals = signals;
+    var tbody = document.getElementById('zcaz-signals-tbody');
+    var emptyEl = document.getElementById('zcaz-signals-empty');
+    if (!tbody) return;
+    var allSigs = _lastSignals;
+    if (!allSigs || !allSigs.length) {
+      tbody.innerHTML = '';
+      if (emptyEl) emptyEl.style.display = '';
+      var cnt = document.getElementById('zcaz-signals-count');
+      if (cnt) cnt.textContent = '';
+      return;
+    }
+    // Apply staleness filter in "active" mode
+    var filtered = allSigs;
+    var hiddenCount = 0;
+    if (_zcazFilterMode === 'active') {
+      filtered = allSigs.filter(function(s) {
+        if (_zcazIsStale(s, _zcazEntryWindowMin)) { hiddenCount++; return false; }
+        return true;
+      });
+    }
+    // Update filter info label
+    var infoEl = document.getElementById('zcaz-filter-info');
+    if (infoEl) {
+      infoEl.textContent = hiddenCount > 0
+        ? hiddenCount + ' stale signal' + (hiddenCount > 1 ? 's' : '') + ' hidden (>' + _zcazEntryWindowMin + 'min)'
+        : '';
+    }
+    if (emptyEl) emptyEl.style.display = filtered.length ? 'none' : '';
+    var cnt = document.getElementById('zcaz-signals-count');
+    if (cnt) cnt.textContent = filtered.length ? '(' + filtered.length + ')' : '';
+    var rows = filtered.map(function(s) {
+      var tok = String(s.instrument_token);
+      var tickLtp = ticks && ticks[tok];
+      if (tickLtp > 0) _ltpCache[tok] = {v: tickLtp, ts: Date.now()};
+      var ltp = tickLtp > 0 ? tickLtp : (_freshLtp(tok) || _cachedLtp(tok) || s.ltp || 0);
+      ltp = parseFloat(ltp) || 0;
+      var ltpStr = ltp > 0 ? ltp.toFixed(2) : '—';
+      var stateLbl = STATE_LABEL[s.state] || s.state;
+      var stateCol = STATE_COLOR[s.state] || '#888';
+      var sideCol = SIDE_COLOR[s.side] || '#aaa';
+      var pnlStr = _fmtPnl(s.pnl);
+      var pnlColor = parseFloat(s.pnl) > 0 ? '#2a9c4e' : (parseFloat(s.pnl) < 0 ? '#c0392b' : '#888');
+      return '<tr data-sk="' + s.signal_key + '">'
+        + '<td style="padding:4px 6px;border-bottom:1px solid #f4f4f4">' + (s.symbol || '—') + '</td>'
+        + '<td style="padding:4px 6px;border-bottom:1px solid #f4f4f4;color:' + sideCol + ';font-weight:600">' + s.side + '</td>'
+        + '<td style="padding:4px 6px;border-bottom:1px solid #f4f4f4;text-align:center">'
+          + '<span style="padding:1px 6px;border-radius:8px;background:' + stateCol + '22;color:' + stateCol + ';font-size:10px;font-weight:600">' + stateLbl + '</span>'
+        + '</td>'
+        + '<td class="zcaz-ltp-cell" data-tok="' + tok + '" style="padding:4px 6px;border-bottom:1px solid #f4f4f4;text-align:right;font-family:monospace;font-weight:600">' + ltpStr + '</td>'
+        + '<td style="padding:4px 6px;border-bottom:1px solid #f4f4f4;text-align:right;font-family:monospace">' + _fmt(s.entry_price) + '</td>'
+        + '<td style="padding:4px 6px;border-bottom:1px solid #f4f4f4;text-align:right;font-family:monospace;color:#16a34a">' + _fmt(s.target_price) + '</td>'
+        + '<td style="padding:4px 6px;border-bottom:1px solid #f4f4f4;text-align:right;font-family:monospace;color:#dc2626">' + _fmt(s.stop_loss) + '</td>'
+        + '<td style="padding:4px 6px;border-bottom:1px solid #f4f4f4;text-align:right;font-family:monospace;color:#888">' + _fmt(s.prev_high) + '</td>'
+        + '<td style="padding:4px 6px;border-bottom:1px solid #f4f4f4;text-align:right;font-family:monospace;color:#888">' + _fmt(s.prev_low) + '</td>'
+        + '<td style="padding:4px 6px;border-bottom:1px solid #f4f4f4;text-align:right;font-family:monospace;color:#dc2626">' + _fmt(s.hard_sl) + '</td>'
+        + '<td style="padding:4px 6px;border-bottom:1px solid #f4f4f4;text-align:right;font-family:monospace;color:' + pnlColor + '">' + pnlStr + '</td>'
+        + '<td style="padding:4px 6px;border-bottom:1px solid #f4f4f4;text-align:right">' + (s.qty || 0) + '</td>'
+        + '<td style="padding:4px 6px;border-bottom:1px solid #f4f4f4;color:#aaa;font-size:10px">' + _ts(s.signal_ts) + '</td>'
+        + '<td style="padding:4px 6px;border-bottom:1px solid #f4f4f4;text-align:center;font-size:10px">'
+          + (s.is_paper ? '<span style="color:#e09900">Paper</span>' : '<span style="color:#16a34a">Live</span>')
+        + '</td>'
+        + '<td class="zcaz-track-cell" data-tok="' + tok + '" style="padding:4px 6px;border-bottom:1px solid #f4f4f4;vertical-align:top">'
+          + _zcazBuildTracking(s, ltp)
+        + '</td>'
+        + '<td style="padding:4px 6px;border-bottom:1px solid #f4f4f4;text-align:center">'
+          + '<button data-sk="' + (s.signal_key || '').replace(/"/g, '&quot;') + '" title="Reset signal state" '
+          + 'style="font-size:10px;padding:1px 5px;background:#fff;color:#555;border:1px solid #ddd;border-radius:3px;cursor:pointer" class="zcaz-reset-btn">↺</button>'
+        + '</td>'
+        + '</tr>';
+    });
+    tbody.innerHTML = rows.join('');
+  }
+
+  // Delegated click handler for reset buttons — avoids inline onclick XSS
+  (function() {
+    var tb = document.getElementById('zcaz-signals-tbody');
+    if (tb && !tb._zcazResetBound) {
+      tb._zcazResetBound = true;
+      tb.addEventListener('click', function(e) {
+        var btn = e.target.closest('.zcaz-reset-btn');
+        if (btn) window._zcazReset(btn.getAttribute('data-sk') || '');
+      });
+    }
+    // Filter toggle buttons
+    var btnA = document.getElementById('zcaz-filter-active');
+    var btnAll = document.getElementById('zcaz-filter-all');
+    if (btnA) btnA.addEventListener('click', function() { window._zcazSetFilter('active'); });
+    if (btnAll) btnAll.addEventListener('click', function() { window._zcazSetFilter('all'); });
+  })();
+
+  var ZCAZ_STALE_BG = 'rgba(220, 53, 69, 0.12)';
+
+  function _applyLtpOnly(ticks) {
+    if (!ticks || !_lastSignals.length) return;
+    var tbody = document.getElementById('zcaz-signals-tbody');
+    if (!tbody) return;
+    var cells = tbody.querySelectorAll('.zcaz-ltp-cell');
+    var _anyUpdated = false;
+    cells.forEach(function(cell) {
+      var tok = String(cell.getAttribute('data-tok') || '');
+      if (!tok) return;
+      var ltp = ticks[tok];
+      // Update cache on fresh tick; resolve to cache if tick absent/zero
+      if (ltp > 0) { _ltpCache[tok] = {v: ltp, ts: Date.now()}; _anyUpdated = true; }
+      var resolved = ltp > 0 ? ltp : _freshLtp(tok);
+      if (!resolved) return;  // no data at all — keep whatever is displayed
+      var newVal = parseFloat(resolved).toFixed(2);
+      if (cell.textContent !== newVal) {
+        cell.textContent = newVal;
+        cell.style.transition = 'background .08s';
+        cell.style.background = '#d4edda';
+        setTimeout(function() { cell.style.background = ''; }, 200);
+      } else if (ltp > 0) {
+        // Same value but tick is fresh — clear stale-red if present
+        if (cell.style.background === ZCAZ_STALE_BG) cell.style.background = '';
+      }
+    });
+    // Update tracking live lines for tokens that received a tick
+    tbody.querySelectorAll('.zcaz-track-cell').forEach(function(td) {
+      var tok = String(td.getAttribute('data-tok') || '');
+      if (!tok) return;
+      var ltp = ticks[tok] > 0 ? ticks[tok] : _cachedLtp(tok);
+      if (!ltp || ltp <= 0) return;
+      var el = td.querySelector('.zcaz-live-line');
+      if (!el) return;
+      var newHtml = _zcazComputeLiveLine(
+        el.getAttribute('data-state') || 'new',
+        el.getAttribute('data-side') || 'BUY',
+        ltp,
+        parseFloat(el.getAttribute('data-entry') || 0),
+        parseFloat(el.getAttribute('data-target') || 0),
+        parseFloat(el.getAttribute('data-sl') || 0),
+        parseFloat(el.getAttribute('data-hard-sl') || 0),
+        parseInt(el.getAttribute('data-qty') || 1),
+        parseFloat(el.getAttribute('data-entry-actual') || 0)
+      );
+      if (el.innerHTML !== newHtml) el.innerHTML = newHtml;
+    });
+    // Debounce-persist LTP cache to sessionStorage (500 ms) for instant restore on tab switch
+    if (_anyUpdated) {
+      if (_ltpSaveTimer) clearTimeout(_ltpSaveTimer);
+      _ltpSaveTimer = setTimeout(function() {
+        try { sessionStorage.setItem('zpl_zcaz_ltp', JSON.stringify({cache: _ltpCache, ts: Date.now()})); } catch(_e) {}
+      }, 500);
+    }
+  }
+
+  // ── Stale-LTP checker for ZCAZ: stable light-red when no tick for > 3 s ──
+  function _zcazCheckStaleness() {
+    if (!_zcazActive) return;
+    var tbody = document.getElementById('zcaz-signals-tbody');
+    if (!tbody) return;
+    var nowMs = Date.now();
+    tbody.querySelectorAll('.zcaz-ltp-cell').forEach(function(cell) {
+      var tok = cell.getAttribute('data-tok');
+      if (!tok || !cell.textContent || cell.textContent === '\u2014') return;
+      var entry = _ltpCache[tok];
+      if (!entry || !entry.ts) return;
+      var isGreenFlash = cell.style.background === '#d4edda' ||
+                         cell.style.background === 'rgb(212, 237, 218)';
+      if (isGreenFlash) return;
+      if (nowMs - entry.ts > 3000) {
+        cell.style.background = ZCAZ_STALE_BG;
+      } else {
+        if (cell.style.background === ZCAZ_STALE_BG) cell.style.background = '';
+      }
+    });
+  }
+
+  function _renderOrders(orders) {
+    var tbody = document.getElementById('zcaz-orders-tbody');
+    if (!tbody) return;
+    if (!orders || !orders.length) {
+      tbody.innerHTML = '<tr><td colspan="9" style="color:#bbb;padding:8px 6px;font-size:11px">No orders yet.</td></tr>';
+      return;
+    }
+    var rows = orders.map(function(o) {
+      var sc = o.is_paper ? '#e09900' : (o.status === 'error' ? '#dc2626' : '#16a34a');
+      return '<tr>'
+        + '<td style="padding:3px 6px;border-bottom:1px solid #f4f4f4;color:#aaa;font-size:10px">' + _ts(o.placed_at) + '</td>'
+        + '<td style="padding:3px 6px;border-bottom:1px solid #f4f4f4">' + (o.symbol || '—') + '</td>'
+        + '<td style="padding:3px 6px;border-bottom:1px solid #f4f4f4;color:' + (o.order_side==='BUY'?'#16a34a':'#dc2626') + ';font-weight:600">' + (o.order_side||'—') + '</td>'
+        + '<td style="padding:3px 6px;border-bottom:1px solid #f4f4f4;text-align:right">' + (o.qty||0) + '</td>'
+        + '<td style="padding:3px 6px;border-bottom:1px solid #f4f4f4;text-align:right;font-family:monospace">' + (parseFloat(o.price||0)>0 ? parseFloat(o.price).toFixed(2) : '—') + '</td>'
+        + '<td style="padding:3px 6px;border-bottom:1px solid #f4f4f4;color:#666">' + (o.order_type||'—') + '</td>'
+        + '<td style="padding:3px 6px;border-bottom:1px solid #f4f4f4;color:' + sc + '">' + (o.status||'—') + '</td>'
+        + '<td style="padding:3px 6px;border-bottom:1px solid #f4f4f4;color:#666">' + (o.reason||'—') + '</td>'
+        + '<td style="padding:3px 6px;border-bottom:1px solid #f4f4f4;color:#aaa;font-size:10px">' + (o.broker_order_id||'—') + '</td>'
+        + '</tr>';
+    });
+    tbody.innerHTML = rows.join('');
+  }
+
+  function _renderLogs(logs) {
+    var tbody = document.getElementById('zcaz-log-tbody');
+    if (!tbody) return;
+    if (!logs || !logs.length) {
+      tbody.innerHTML = '<tr><td colspan="5" style="color:#bbb;padding:8px 6px;font-size:11px">No events yet.</td></tr>';
+      return;
+    }
+    var EVT_COLOR = {
+      entry: '#16a34a', exit: '#dc2626', alert: '#e09900',
+      avoided: '#9a3a3a', expired: '#888', error: '#dc2626',
+      reset: '#387ed1', blocked: '#dc2626'
+    };
+    var rows = logs.map(function(l) {
+      var ec = EVT_COLOR[l.event_type] || '#888';
+      return '<tr>'
+        + '<td style="padding:3px 6px;border-bottom:1px solid #f4f4f4;color:#aaa;font-size:10px;white-space:nowrap">' + _ts(l.ts) + '</td>'
+        + '<td style="padding:3px 6px;border-bottom:1px solid #f4f4f4;color:#888;font-size:10px">' + (l.signal_key||'').slice(0,10) + '</td>'
+        + '<td style="padding:3px 6px;border-bottom:1px solid #f4f4f4"><span style="padding:1px 5px;border-radius:8px;background:' + ec + '22;color:' + ec + ';font-size:10px">' + (l.event_type||'') + '</span></td>'
+        + '<td style="padding:3px 6px;border-bottom:1px solid #f4f4f4;text-align:right;font-family:monospace;color:#555">' + (l.ltp_at_event > 0 ? parseFloat(l.ltp_at_event).toFixed(2) : '—') + '</td>'
+        + '<td style="padding:3px 6px;border-bottom:1px solid #f4f4f4;color:#555">' + (l.message||'') + '</td>'
+        + '</tr>';
+    });
+    tbody.innerHTML = rows.join('');
+  }
+
+  function _updateBadges(data) {
+    var eb = document.getElementById('zcaz-engine-badge');
+    var mb = document.getElementById('zcaz-mode-badge');
+    var lc = document.getElementById('zcaz-last-cycle');
+    var pchk = document.getElementById('zcaz-paper-chk');
+    if (eb) {
+      eb.textContent = data.engine_enabled ? 'Engine: Running' : 'Engine: Stopped';
+      eb.style.background = data.engine_enabled ? '#1e4a2e' : '#333';
+      eb.style.color = data.engine_enabled ? '#4caf7a' : '#888';
+    }
+    if (mb) {
+      mb.textContent = data.paper_mode ? 'Paper Mode' : 'LIVE MODE';
+      mb.style.background = data.paper_mode ? '#3a3000' : '#4a0000';
+      mb.style.color = data.paper_mode ? '#c7954a' : '#ff6666';
+    }
+    if (lc && data.last_cycle_at) lc.textContent = 'Last cycle: ' + _ts(data.last_cycle_at);
+    if (pchk) pchk.checked = !!data.paper_mode;
+  }
+
+  function _slowRefresh() {
+    fetch('/algo_execution/api/zcaz/signals')
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(data) {
+        if (!data || !data.ok) return;
+        // Sync entry window minutes from server settings
+        if (data.entry_window_minutes > 0) _zcazEntryWindowMin = data.entry_window_minutes;
+        // Also sync the window input UI if it exists
+        var winInp = document.getElementById('zcaz-window-inp');
+        if (winInp && !winInp._focused) winInp.value = _zcazEntryWindowMin;
+        _updateBadges(data);
+        _renderSignals(data.signals, data.paper_mode, data.ticks);
+        // also refresh orders + logs in background
+        fetch('/algo_execution/api/zcaz/orders')
+          .then(function(r) { return r.ok ? r.json() : null; })
+          .then(function(d) { if (d && d.ok) _renderOrders(d.orders); });
+        fetch('/algo_execution/api/zcaz/logs')
+          .then(function(r) { return r.ok ? r.json() : null; })
+          .then(function(d) { if (d && d.ok) _renderLogs(d.logs); });
+      })
+      .catch(function() {});
+  }
+
+  // LTP updates via shared SSE stream — same fast path as Zerodha Map tab
+  function _onStreamTick(delta, fullTicks, running, latMs) {
+    if (!_zcazActive) return;
+    // Use delta when available (more efficient); fall back to fullTicks on first/reset event
+    var ticks = (delta && Object.keys(delta).length) ? delta : fullTicks;
+    var hasTicks = ticks && Object.keys(ticks).length > 0;
+    if (!hasTicks) return;
+    _ltpLastReceivedAt = Date.now();
+    _applyLtpOnly(ticks);
+    _zcazClearStaleWarning();
+  }
+
+  // Show a live-market safety warning when LTP has been stale for > 10s
+  function _zcazShowStaleWarning() {
+    var el = document.getElementById('zcaz-stale-warning');
+    if (el) el.style.display = '';
+  }
+  function _zcazClearStaleWarning() {
+    var el = document.getElementById('zcaz-stale-warning');
+    if (el) el.style.display = 'none';
+  }
+
+  function _zcazStart() {
+    if (_zcazActive) return;
+    _zcazActive = true;
+    _ltpLastReceivedAt = Date.now();
+    if (_slowTimer)     { clearInterval(_slowTimer);     _slowTimer = null; }
+    if (_ltpStaleTimer) { clearInterval(_ltpStaleTimer); _ltpStaleTimer = null; }
+    // Restore LTP cache from sessionStorage for instant price display (30s TTL)
+    try {
+      var _zcazCached = JSON.parse(sessionStorage.getItem('zpl_zcaz_ltp') || 'null');
+      if (_zcazCached && _zcazCached.ts && _zcazCached.cache &&
+          (Date.now() - _zcazCached.ts < 30000)) {
+        _ltpCache = _zcazCached.cache;
+      }
+    } catch(_e) {}
+    _slowRefresh();
+    _slowTimer = setInterval(_slowRefresh, ZCAZ_SLOW_MS);
+    window._liveStream.subscribe('zcaz', _onStreamTick);
+    // Cell-level stale coloring (red bg after 3 s)
+    _ltpStaleTimer = setInterval(function() {
+      if (!_zcazActive) return;
+      _zcazCheckStaleness();
+      // Also fire global stale-stream warning after 10 s of no ticks at all
+      if (_ltpLastReceivedAt && Date.now() - _ltpLastReceivedAt > 10000) _zcazShowStaleWarning();
+    }, 1000);
+  }
+  function _zcazStop() {
+    _zcazActive = false;
+    if (_slowTimer)     { clearInterval(_slowTimer);     _slowTimer = null; }
+    if (_ltpStaleTimer) { clearInterval(_ltpStaleTimer); _ltpStaleTimer = null; }
+    window._liveStream.unsubscribe('zcaz');
+    _zcazClearStaleWarning();
+  }
+
+  // Control buttons
+  document.getElementById('zcaz-btn-start') && document.getElementById('zcaz-btn-start').addEventListener('click', function() {
+    fetch('/algo_execution/api/zcaz/control', {
+      method: 'POST', headers: _zcazHeaders(),
+      body: JSON.stringify({enabled: true})
+    }).then(function(r) { return r.json(); }).then(function(d) {
+      _updateBadges(d); _slowRefresh();
+    });
+  });
+  document.getElementById('zcaz-btn-stop') && document.getElementById('zcaz-btn-stop').addEventListener('click', function() {
+    fetch('/algo_execution/api/zcaz/control', {
+      method: 'POST', headers: _zcazHeaders(),
+      body: JSON.stringify({enabled: false})
+    }).then(function(r) { return r.json(); }).then(function(d) { _updateBadges(d); });
+  });
+  document.getElementById('zcaz-paper-chk') && document.getElementById('zcaz-paper-chk').addEventListener('change', function() {
+    var checked = this.checked;
+    fetch('/algo_execution/api/zcaz/control', {
+      method: 'POST', headers: _zcazHeaders(),
+      body: JSON.stringify({paper_mode: checked})
+    }).then(function(r) { return r.json(); }).then(function(d) { _updateBadges(d); });
+  });
+  document.getElementById('zcaz-save-settings') && document.getElementById('zcaz-save-settings').addEventListener('click', function() {
+    var pt = (document.getElementById('zcaz-product-sel') || {}).value || 'NRML';
+    var ew = parseInt((document.getElementById('zcaz-window-inp') || {}).value) || 15;
+    fetch('/algo_execution/api/zcaz/control', {
+      method: 'POST', headers: _zcazHeaders(),
+      body: JSON.stringify({product_type: pt, entry_window_minutes: ew})
+    }).then(function(r) { return r.json(); }).then(function() {
+      var btn = document.getElementById('zcaz-save-settings');
+      if (btn) { btn.textContent = 'Saved!'; setTimeout(function() { btn.textContent = 'Save Settings'; }, 1200); }
+    });
+  });
+
+  // Global reset handler — checks active trade state before allowing reset to prevent
+  // re-entry into a signal whose order is already live with the broker.
+  window._zcazReset = function(sk) {
+    if (!confirm('Reset state for signal ' + sk + '?\n\nThis clears the state machine so it restarts from the beginning.\nIf an order is already placed, resetting will cause a duplicate entry on the next cycle.')) return;
+    // Fetch latest signal state to warn if the signal is in a trade-active state
+    fetch('/algo_execution/api/zcaz/signals', {credentials: 'same-origin'})
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(data) {
+        if (!data) { alert('Could not verify signal state — reset aborted to protect open positions.'); return; }
+        var sig = (data.signals || []).find(function(s) { return String(s.signal_key) === String(sk); });
+        var activeStates = ['active_trade', 'watching', 'alert_active'];
+        if (sig && activeStates.indexOf(sig.state) >= 0) {
+          if (!confirm('\u26a0 LIVE TRADE WARNING\n\nSignal "' + sk + '" is currently in state: ' + sig.state.toUpperCase() + '\nAn order may already be ACTIVE with the broker.\n\nResetting will cause a duplicate entry. Confirm only if you have manually squared off the position.')) return;
+        }
+        fetch('/algo_execution/api/zcaz/control', {
+          method: 'POST', headers: _zcazHeaders(),
+          body: JSON.stringify({reset_signal: sk})
+        }).then(function() { _slowRefresh(); });
+      })
+      .catch(function() { alert('Network error verifying signal state — reset aborted.'); });
+  };
+
+  // Inner tab switching (Signals / Orders / Events)
+  (function() {
+    var tabs = document.querySelectorAll('#zcaz-inner-tabbar .zcaz-it');
+    tabs.forEach(function(btn) {
+      btn.addEventListener('click', function() {
+        var key = btn.getAttribute('data-it');
+        tabs.forEach(function(b) {
+          var active = b.getAttribute('data-it') === key;
+          b.classList.toggle('act', active);
+          var pane = document.getElementById('zcaz-ip-' + b.getAttribute('data-it'));
+          if (pane) pane.style.display = active ? '' : 'none';
+        });
+      });
+    });
+  })();
+
+  // ── Add Signal Modal ──────────────────────────────────────────────────────
+  (function() {
+    var overlay   = document.getElementById('zcaz-modal-overlay');
+    var btnOpen   = document.getElementById('zcaz-btn-add-signal');
+    var btnClose  = document.getElementById('zcaz-modal-close');
+    var btnCancel = document.getElementById('zcaz-modal-cancel');
+    var btnLookup = document.getElementById('zcaz-add-lookup-btn');
+    var btnSubmit = document.getElementById('zcaz-add-submit');
+    var tokType   = document.getElementById('zcaz-add-tok-type');
+    var tokVal    = document.getElementById('zcaz-add-tok-val');
+    var resDiv    = document.getElementById('zcaz-lookup-result');
+    var errDiv    = document.getElementById('zcaz-lookup-error');
+    var listDiv   = document.getElementById('zcaz-lookup-list');
+    var rowsDiv   = document.getElementById('zcaz-lookup-rows');
+    var selDiv    = document.getElementById('zcaz-lookup-selected');
+    var selSym    = document.getElementById('zcaz-sel-symbol');
+    var selMeta   = document.getElementById('zcaz-sel-meta');
+    var paramsDiv = document.getElementById('zcaz-add-params');
+    var addMsg    = document.getElementById('zcaz-add-msg');
+    var _selected = null;
+
+    function openModal() {
+      overlay.style.display = 'flex';
+      tokVal.value = ''; tokVal.focus();
+      resDiv.style.display = 'none';
+      paramsDiv.style.display = 'none';
+      btnSubmit.style.display = 'none';
+      addMsg.textContent = '';
+      _selected = null;
+    }
+    function closeModal() { overlay.style.display = 'none'; }
+
+    if (btnOpen)   btnOpen.addEventListener('click', openModal);
+    if (btnClose)  btnClose.addEventListener('click', closeModal);
+    if (btnCancel) btnCancel.addEventListener('click', closeModal);
+    overlay && overlay.addEventListener('click', function(e) { if (e.target === overlay) closeModal(); });
+
+    function selectInstrument(inst) {
+      _selected = inst;
+      selSym.textContent = inst.tradingsymbol + ' (' + inst.exchange + ')';
+      selMeta.innerHTML = [
+        '<span><b>Token:</b> ' + inst.instrument_token + '</span>',
+        '<span><b>Exch Token:</b> ' + (inst.exchange_token || '—') + '</span>',
+        '<span><b>Type:</b> ' + (inst.instrument_type || '—') + '</span>',
+        '<span><b>Lot:</b> ' + (inst.lot_size || '—') + '</span>',
+        '<span><b>Tick:</b> ' + (inst.tick_size || '—') + '</span>',
+        inst.expiry ? '<span><b>Expiry:</b> ' + inst.expiry + '</span>' : '',
+        inst.strike > 0 ? '<span><b>Strike:</b> ' + inst.strike + '</span>' : '',
+      ].filter(Boolean).join('');
+      listDiv.style.display = 'none';
+      selDiv.style.display = '';
+      paramsDiv.style.display = '';
+      btnSubmit.style.display = '';
+      // Pre-fill qty with lot size
+      var qtyInp = document.getElementById('zcaz-add-qty');
+      if (qtyInp && inst.lot_size > 0) qtyInp.value = inst.lot_size;
+    }
+
+    if (btnLookup) btnLookup.addEventListener('click', function() {
+      var t = (tokVal.value || '').trim();
+      if (!t) { tokVal.focus(); return; }
+      btnLookup.textContent = '…';
+      btnLookup.disabled = true;
+      resDiv.style.display = '';
+      errDiv.style.display = 'none';
+      listDiv.style.display = 'none';
+      selDiv.style.display = 'none';
+      paramsDiv.style.display = 'none';
+      btnSubmit.style.display = 'none';
+      _selected = null;
+      fetch('/algo_execution/api/zcaz/lookup?token=' + encodeURIComponent(t) + '&type=' + tokType.value)
+        .then(function(r) { return r.json(); })
+        .then(function(d) {
+          btnLookup.textContent = 'Look Up'; btnLookup.disabled = false;
+          if (!d.ok) { errDiv.textContent = d.error || 'Lookup failed'; errDiv.style.display = ''; return; }
+          var insts = d.instruments || [];
+          if (insts.length === 0) { errDiv.textContent = 'No instrument found.'; errDiv.style.display = ''; return; }
+          if (insts.length === 1) { selectInstrument(insts[0]); return; }
+          // Multiple results — show list
+          rowsDiv.innerHTML = insts.map(function(inst) {
+            return '<button onclick="window._zcazPickInst(' + JSON.stringify(inst).replace(/"/g, '&quot;') + ')" '
+              + 'style="text-align:left;padding:5px 8px;border:1px solid #e2e2e2;border-radius:3px;background:#fff;cursor:pointer;font-size:11px;width:100%">'
+              + '<b>' + inst.tradingsymbol + '</b> <span style="color:#888">' + inst.exchange + ' · ' + (inst.instrument_type||'') + ' · lot:' + inst.lot_size + '</span>'
+              + '</button>';
+          }).join('');
+          listDiv.style.display = '';
+        })
+        .catch(function() { btnLookup.textContent = 'Look Up'; btnLookup.disabled = false; errDiv.textContent = 'Network error'; errDiv.style.display = ''; });
+    });
+    tokVal.addEventListener('keydown', function(e) { if (e.key === 'Enter') btnLookup && btnLookup.click(); });
+
+    window._zcazPickInst = function(inst) { selectInstrument(inst); };
+
+    if (btnSubmit) btnSubmit.addEventListener('click', function() {
+      if (!_selected) return;
+      addMsg.textContent = '';
+      btnSubmit.disabled = true; btnSubmit.textContent = 'Adding…';
+      var payload = {
+        add_signal: {
+          instrument_token: _selected.instrument_token,
+          exchange_token:   _selected.exchange_token,
+          tradingsymbol:    _selected.tradingsymbol,
+          exchange:         _selected.exchange,
+          segment:          _selected.segment || _selected.exchange,
+          instrument_type:  _selected.instrument_type || '',
+          side:         (document.getElementById('zcaz-add-side') || {}).value || 'BUY',
+          qty:          parseInt((document.getElementById('zcaz-add-qty') || {}).value) || 1,
+          entry_price:  parseFloat((document.getElementById('zcaz-add-entry') || {}).value) || 0,
+          stop_loss:    parseFloat((document.getElementById('zcaz-add-sl') || {}).value) || 0,
+          target_price: parseFloat((document.getElementById('zcaz-add-target') || {}).value) || 0,
+          strategy_tag: (document.getElementById('zcaz-add-tag') || {}).value || 'manual',
+          prev_high:    parseFloat((document.getElementById('zcaz-add-prevhigh') || {}).value) || 0,
+          prev_low:     parseFloat((document.getElementById('zcaz-add-prevlow') || {}).value) || 0,
+        }
+      };
+      fetch('/algo_execution/api/zcaz/control', {
+        method: 'POST', headers: _zcazHeaders(),
+        body: JSON.stringify(payload)
+      }).then(function(r) { return r.json(); }).then(function(d) {
+        btnSubmit.disabled = false; btnSubmit.textContent = 'Add Signal';
+        if (d.ok) { closeModal(); _slowRefresh(); }
+        else { addMsg.textContent = d.error || 'Failed to add signal.'; }
+      }).catch(function() {
+        btnSubmit.disabled = false; btnSubmit.textContent = 'Add Signal';
+        addMsg.textContent = 'Network error.';
+      });
+    });
+  })();
+
+  // Tab activation
+  var tabBar = document.getElementById('algoTabBar');
+  if (tabBar) {
+    tabBar.addEventListener('click', function(e) {
+      var btn = e.target.closest ? e.target.closest('[data-tab]') : null;
+      if (!btn) return;
+      if (btn.dataset.tab === 'zcalogoz') _zcazStart();
+      else _zcazStop();
+    });
+  }
+  var initPane = document.getElementById('ap-zcalogoz');
+  if (initPane && initPane.classList.contains('act')) _zcazStart();
+})();
+
+/* ── Thincred embedded tabs ── */
+(function() {
+  var TC_INIT_STATUS = {{ tc_status | tojson }};
+  var TC_DATA_TABS = ['orders', 'trades', 'positions', 'holdings', 'logs'];
+  var _tcState = { timer: null, intervalSec: 10, sse: null, lastSeq: 0, active: false, lastStatus: null };
+  var _tcTables = {};
+
+  // ── TkTable instances for thincred data tabs ─────────────────────────────
+  TC_DATA_TABS.forEach(function(kind) {
+    var wrap = document.getElementById('tcwrap-' + kind);
+    var tb   = document.getElementById('tctb-' + kind);
+    if (!wrap || !tb) return;
+    // Reuse global TkTable class (already defined above for algo tabs)
+    var t = new TkTable('tc_' + kind, wrap);
+    _tcTables[kind] = t;
+    t.buildControls(tb);
+  });
+
+  // ── Status helpers ────────────────────────────────────────────────────────
+  function _tcSetDot(dotId, badgeId, on) {
+    var d = document.getElementById(dotId), b = document.getElementById(badgeId);
+    if (d) d.className = 'tk-dot ' + (on ? 'on' : 'off');
+    if (b) b.textContent = on ? 'On' : 'Off';
+  }
+  function _tcSetText(id, val) { var el = document.getElementById(id); if (el) el.textContent = val || '-'; }
+  function _tcSetStatus(status) {
+    if (!status) return;
+    _tcSetText('tcHostCard', status.host);
+    _tcSetText('tcLastLogin', status.last_login_at);
+    _tcSetText('tcInteractiveToken', status.interactive_token_masked);
+    _tcSetText('tcMarketToken', status.market_data_token_masked);
+    _tcSetText('tcSocketLastMessage', status.interactive_socket_last_message_at);
+    _tcSetText('tcSocketError', status.interactive_socket_error);
+    _tcSetText('tcLastMsg', status.last_status_message || 'Idle');
+    _tcSetDot('tcIntDot', 'tcInteractiveBadge', !!status.interactive_connected);
+    _tcSetDot('tcMktDot', 'tcMarketBadge', !!status.market_data_connected);
+    _tcSetDot('tcSocketDot', 'tcSocketBadge', !!status.interactive_socket_connected);
+  }
+  function _tcRefreshStatus() {
+    fetch('/thincred/api/status', {credentials: 'same-origin'})
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(d) { if (d && d.ok) _tcSetStatus(d.status || {}); })
+      .catch(function() {});
+  }
+
+  // ── Table render ──────────────────────────────────────────────────────────
+  function _tcRenderTable(kind, payload) {
+    var t = _tcTables[kind];
+    var meta = document.getElementById('tc-' + kind + '-meta');
+    var empty = document.getElementById('tc-' + kind + '-empty');
+    if (!payload.ok) {
+      if (meta) meta.textContent = payload.message || 'Load failed.';
+      if (empty) { empty.hidden = false; empty.textContent = payload.message || 'Load failed.'; }
+      if (t) { var tbl = t.el.querySelector('table'); if (tbl) tbl.hidden = true; }
+      return;
+    }
+    if (!t) return;
+    var cols = payload.columns || [], rows = payload.rows || [];
+    if (cols.length) t.setData(cols, rows);
+    if (meta) meta.textContent = rows.length + ' rows | ' + (payload.fetched_at || 'just now');
+  }
+
+  // ── Data refresh ──────────────────────────────────────────────────────────
+  function _tcActiveKind() {
+    var btn = document.querySelector('#algoTabBar .tt.act');
+    if (!btn) return '';
+    var tab = btn.dataset.tab || '';
+    return tab.startsWith('thincred_') ? tab.replace('thincred_', '') : '';
+  }
+  function _tcMarkSessionExpired(kind) {
+    // Surface a persistent alert when Thincred REST returns 401/403.
+    // Pause auto-refresh to avoid spamming expired-token requests.
+    var meta = document.getElementById('tc-' + (kind || 'status') + '-meta');
+    if (meta) meta.textContent = '\u26a0 Session expired \u2014 reconnect Thincred';
+    var banner = document.getElementById('tc-session-expired-banner');
+    if (banner) banner.style.display = '';
+    // Stop polling — stale data is worse than no data in live market
+    if (_tcState.timer) { clearInterval(_tcState.timer); _tcState.timer = null; }
+  }
+
+  function _tcRefreshKind(kind) {
+    var meta = document.getElementById('tc-' + kind + '-meta');
+    if (meta) meta.textContent = 'Loading\u2026';
+    var url = kind === 'logs'
+      ? '/thincred/api/logs'
+      : '/thincred/api/data?kind=' + encodeURIComponent(kind);
+    fetch(url, {credentials: 'same-origin'})
+      .then(function(r) {
+        // 401/403 means Thincred token expired — surface immediately, stop polling
+        if (r.status === 401 || r.status === 403) { _tcMarkSessionExpired(kind); return null; }
+        return r.ok ? r.json() : {ok: false, message: 'HTTP ' + r.status};
+      })
+      .then(function(d) { if (d) { _tcRenderTable(kind, d); _tcRefreshStatus(); } })
+      .catch(function(e) { _tcRenderTable(kind, {ok: false, message: e.message || 'Request failed.'}); });
+  }
+  function _tcRestartAuto() {
+    if (_tcState.timer) { clearInterval(_tcState.timer); _tcState.timer = null; }
+    var sel = document.querySelector('.tc-auto-refresh');
+    _tcState.intervalSec = Number(sel && sel.value || 0);
+    if (!_tcState.intervalSec) return;
+    _tcState.timer = setInterval(function() {
+      var k = _tcActiveKind();
+      if (TC_DATA_TABS.indexOf(k) >= 0) _tcRefreshKind(k);
+    }, _tcState.intervalSec * 1000);
+  }
+
+  // ── SSE stream from Thincred socket ──────────────────────────────────────
+  // SSE stays alive permanently (server-side WS is always running after login).
+  // Tab switching only pauses/resumes the data-refresh timer; SSE never closes.
+  function _tcConnectStream() {
+    if (_tcState.sse) { _tcState.sse.close(); _tcState.sse = null; }  // close stale before reconnecting
+    var es = new EventSource('/thincred/api/stream?since=' + encodeURIComponent(_tcState.lastSeq || 0));
+    es.onmessage = function(evt) {
+      try {
+        var d = JSON.parse(evt.data || '{}');
+        if (d.type === 'keepalive') return;
+        if (d.type === 'thincred_update') {
+          if (d.socket) {
+            var s = {
+              interactive_connected: !!d.socket.connected,
+              interactive_socket_connected: !!d.socket.connected,
+              interactive_socket_last_event_name: d.socket.last_event_name || '',
+              interactive_socket_last_message_at: d.socket.last_message_at || '',
+              interactive_socket_error: d.socket.last_error || ''
+            };
+            // Cache for instant display when returning to TC tab
+            _tcState.lastStatus = s;
+            _tcSetStatus(s);
+          }
+          (d.datasets || []).forEach(function(ds) {
+            if (ds && ds.kind) _tcRenderTable(ds.kind, {ok: true, columns: ds.columns, rows: ds.rows, fetched_at: ds.fetched_at});
+          });
+          _tcState.lastSeq = Math.max(_tcState.lastSeq, Number(d.seq || 0));
+        }
+      } catch(_) {}
+    };
+    es.onerror = function() {
+      // Auto-reconnect after 3s; don't null-out sse before reconnect to avoid duplicate
+      if (_tcState.sse === es) {
+        _tcState.sse = null;
+        es.close();
+        setTimeout(_tcConnectStream, 3000);
+      }
+    };
+    _tcState.sse = es;
+  }
+  function _tcEnsureStream() {
+    // Ensure SSE is alive; start if not yet open
+    if (!_tcState.sse) _tcConnectStream();
+  }
+  function _tcDisconnectStream() {
+    // Close SSE when leaving TC tab — frees gunicorn thread.
+    // Server-side Thincred WS keeps running regardless; lastStatus cache gives instant
+    // display when returning to the tab.
+    if (_tcState.sse) { _tcState.sse.close(); _tcState.sse = null; }
+    if (_tcState.timer) { clearInterval(_tcState.timer); _tcState.timer = null; }
+  }
+
+  // ── Refresh buttons & auto-refresh selects ────────────────────────────────
+  document.querySelectorAll('[data-tc-refresh]').forEach(function(btn) {
+    btn.addEventListener('click', function() { _tcRefreshKind(btn.getAttribute('data-tc-refresh')); });
+  });
+  document.querySelectorAll('.tc-auto-refresh').forEach(function(sel) {
+    sel.addEventListener('change', function() {
+      document.querySelectorAll('.tc-auto-refresh').forEach(function(s) { s.value = sel.value; });
+      _tcRestartAuto();
+    });
+  });
+
+  // ── Tab activation: start/stop Thincred when switching ───────────────────
+  var _tcTabBar = document.getElementById('algoTabBar');
+  if (_tcTabBar) {
+    _tcTabBar.addEventListener('click', function(e) {
+      var btn = e.target.closest ? e.target.closest('[data-tab]') : null;
+      if (!btn) return;
+      var tab = btn.dataset.tab || '';
+      if (tab.startsWith('thincred_')) {
+        _tcEnsureStream();   // SSE: start if not already open (no-op if alive)
+        if (!_tcState.active) {
+          _tcState.active = true;
+          // Instantly show last known status from SSE cache (no flicker wait)
+          if (_tcState.lastStatus) _tcSetStatus(_tcState.lastStatus);
+          _tcRestartAuto();
+          _tcRefreshStatus();
+        }
+        var kind = tab.replace('thincred_', '');
+        if (TC_DATA_TABS.indexOf(kind) >= 0) _tcRefreshKind(kind);
+      } else {
+        _tcState.active = false;
+        _tcDisconnectStream();  // only stops timer; SSE stays alive
+      }
+    });
+  }
+
+  // ── Initialize on page load if a thincred tab is active ──────────────────
+  _tcSetStatus(TC_INIT_STATUS || {});
+  (function() {
+    var active = document.querySelector('#algoTabBar .tt.act');
+    if (active && (active.dataset.tab || '').startsWith('thincred_')) {
+      _tcState.active = true;
+      _tcRestartAuto();
+      var kind = active.dataset.tab.replace('thincred_', '');
+      if (TC_DATA_TABS.indexOf(kind) >= 0) _tcRefreshKind(kind);
+    }
+  })();
+})();
+
+/* Options Edge tab: live greeks + practical edge formula */
+(function() {
+  var OE_MS = 1500;
+  var _oeActive = false;
+  var _oeTimer = null;
+  var _oeLastFetchTs = 0;
+
+  function _oeParams() {
+    return {
+      scope: ((document.getElementById('oeScope') || {}).value || 'subscribed').trim(),
+      expiry: ((document.getElementById('oeExpiry') || {}).value || '').trim(),
+      expected_move: parseFloat((document.getElementById('oeExpectedMove') || {}).value || '100') || 100,
+      cost: parseFloat((document.getElementById('oeCostPts') || {}).value || '3') || 3,
+      min_edge: parseFloat((document.getElementById('oeMinEdge') || {}).value || '0') || 0,
+      limit: parseInt((document.getElementById('oeLimit') || {}).value || '500', 10) || 500,
+      r: parseFloat((document.getElementById('oeRiskFree') || {}).value || '0.06') || 0.06,
+      include_unscored: !!((document.getElementById('oeIncludeUnscored') || {}).checked),
+      fresh_only: !!((document.getElementById('oeFreshOnly') || {}).checked),
+      underlying: ((document.getElementById('oeUnderlying') || {}).value || '').trim()
+    };
+  }
+
+  function _oeRefresh(force) {
+    if (!_oeActive) return;
+    var now = Date.now();
+    if (!force && (now - _oeLastFetchTs < 700)) return;
+    _oeLastFetchTs = now;
+    var p = _oeParams();
+    var q = new URLSearchParams({
+      scope: p.scope || 'subscribed',
+      expiry: p.expiry || '',
+      expected_move: String(p.expected_move),
+      cost: String(p.cost),
+      min_edge: String(p.min_edge),
+      limit: String(p.limit),
+      r: String(p.r),
+      include_unscored: p.include_unscored ? '1' : '0',
+      fresh_only: p.fresh_only ? '1' : '0',
+      underlying: p.underlying
+    });
+    fetch('/algo_execution/api/options_edge?' + q.toString(), { credentials: 'same-origin' })
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        if (!d || !d.ok) return;
+        var tbl = (window._algoTables || {})['options_edge'];
+        if (tbl) tbl.setData(d.columns || [], d.rows || []);
+        var m = document.getElementById('algo-options_edge-meta');
+        if (m) {
+          var rows = (d.rows || []).length;
+          var opIdx = (d.columns || []).indexOf('opportunity');
+          var pos = (d.rows || []).filter(function(rw){ return opIdx >= 0 && String(rw[opIdx] || '') === 'YES'; }).length;
+          m.textContent = rows + ' rows • opportunities ' + pos + ' • mode ' + (d.scope || p.scope || 'subscribed') + ' • expected move ' + (d.expected_move || p.expected_move);
+        }
+        var b = document.getElementById('oe-ws-badge');
+        if (b) b.textContent = d.ws_running ? 'WS: ON' : 'WS: OFF';
+        var rt = document.getElementById('oe-refresh-time');
+        if (rt) rt.textContent = 'Updated ' + new Date().toLocaleTimeString();
+      })
+      .catch(function(){});
+  }
+
+  function _oeOnTick(delta, fullTicks, running, latMs) {
+    if (!_oeActive) return;
+    _oeRefresh(false);
+  }
+
+  function _oeStart() {
+    if (_oeActive) return;
+    _oeActive = true;
+    _oeRefresh(true);
+    try { window._liveStream.subscribe('options_edge', _oeOnTick); } catch(_e) {}
+    if (_oeTimer) clearInterval(_oeTimer);
+    _oeTimer = setInterval(function(){ _oeRefresh(false); }, OE_MS);
+  }
+
+  function _oeStop() {
+    _oeActive = false;
+    try { window._liveStream.unsubscribe('options_edge'); } catch(_e) {}
+    if (_oeTimer) { clearInterval(_oeTimer); _oeTimer = null; }
+  }
+
+  var rb = document.getElementById('oeRefreshBtn');
+  if (rb) rb.addEventListener('click', function(){ _oeRefresh(true); });
+  ['oeScope','oeExpiry','oeExpectedMove','oeCostPts','oeMinEdge','oeLimit','oeRiskFree','oeUnderlying','oeIncludeUnscored','oeFreshOnly'].forEach(function(id){
+    var el = document.getElementById(id);
+    if (!el) return;
+    var ev = (id === 'oeUnderlying' || id === 'oeScope' || id === 'oeExpiry' || id === 'oeIncludeUnscored' || id === 'oeFreshOnly') ? 'change' : 'input';
+    el.addEventListener(ev, function(){ _oeRefresh(true); });
+  });
+
+  var tabBar = document.getElementById('algoTabBar');
+  if (tabBar) {
+    tabBar.addEventListener('click', function(e) {
+      var btn = e.target.closest ? e.target.closest('[data-tab]') : null;
+      if (!btn) return;
+      if (btn.dataset.tab === 'options_edge') _oeStart();
+      else _oeStop();
+    });
+  }
+  var initPane = document.getElementById('ap-options_edge');
+  if (initPane && initPane.classList.contains('act')) _oeStart();
+})();
+
+/* ── Unified tab switching (JS, no reload) ── */
+(function() {
+  var tabBar = document.getElementById('algoTabBar');
+  if (!tabBar) return;
+  var btns = tabBar.querySelectorAll('[data-tab]');
+  var panes = {};
+  document.querySelectorAll('.tk-pane[id]').forEach(function(p) {
+    panes[p.id] = p;
+  });
+  function showTab(key) {
+    var paneId = 'ap-' + key;
+    btns.forEach(function(b) { b.classList.toggle('act', b.dataset.tab === key); });
+    Object.keys(panes).forEach(function(id) { panes[id].classList.remove('act'); });
+    if (panes[paneId]) panes[paneId].classList.add('act');
+    history.replaceState({}, '', '?tab=' + encodeURIComponent(key));
+  }
+  btns.forEach(function(btn) {
+    btn.addEventListener('click', function() { showTab(btn.dataset.tab); });
+  });
+})();
+</script>
+{% endblock %}

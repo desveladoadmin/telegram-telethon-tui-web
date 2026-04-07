@@ -1,0 +1,292 @@
+{%- extends "layout.html" -%}
+{% block content %}
+<style>
+    .fm-shell{--ink:#162c3f;--muted:#667b8d;--line:#d8e4ed;--card:#fff;--acc:#0f6fda;color:var(--zpl-ink)}
+    .fm-toolbar,.fm-table-card{border:1px solid var(--zpl-line);border-radius:14px;background:var(--card);box-shadow:0 8px 22px rgba(17,46,77,.05)}
+    .fm-toolbar{padding:.9rem 1rem;margin-bottom:.8rem}
+    .fm-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:.7rem;margin-bottom:.8rem}
+    .fm-stat{border:1px solid var(--zpl-line);border-radius:14px;background:linear-gradient(180deg,#fbfdff 0%,#f4f8fc 100%);padding:.85rem .95rem;box-shadow:0 8px 22px rgba(17,46,77,.04)}
+    .fm-stat-label{font-size:.66rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#5b7690;margin-bottom:.28rem}
+    .fm-stat-value{font-size:1.15rem;font-weight:800;color:#0d2338;line-height:1.15}
+    .fm-stat-sub{font-size:.72rem;color:var(--zpl-muted);margin-top:.28rem;word-break:break-all}
+    .fm-path-form{display:flex;gap:.55rem;flex-wrap:wrap;align-items:end}
+    .fm-breadcrumbs{display:flex;gap:.35rem;align-items:center;flex-wrap:wrap;margin-bottom:.75rem}
+    .fm-crumb{display:inline-flex;align-items:center;gap:.35rem;padding:.22rem .55rem;border-radius:999px;background:#edf4fa;color:#37546d;text-decoration:none;font-size:.74rem;font-weight:700}
+    .fm-shortcuts{display:flex;gap:.35rem;flex-wrap:wrap;margin-bottom:.7rem;padding:.55rem .65rem;background:#f4f8ff;border:1px solid #d5e5f8;border-radius:8px}
+    .fm-shortcut{display:inline-flex;align-items:center;padding:.18rem .48rem;border-radius:5px;background:#fff;border:1px solid #ccdff5;color:#1a4b8c;font-size:.68rem;font-weight:700;text-decoration:none}
+    .fm-shortcut:hover{background:#e9f2ff}
+    .fm-shortcut-label{font-size:.58rem;color:#7a9bbf;font-weight:600;margin-right:.1rem}
+    .fm-table-head{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;padding:.9rem 1rem .4rem}
+    .fm-table-wrap{max-height:62vh;overflow:auto;border-top:1px solid var(--zpl-line)}
+    .fm-table-wrap .table{margin:0}
+    .fm-table-wrap .table thead th{position:sticky;top:0;background:#f6fbff;z-index:1;font-size:.68rem;text-transform:uppercase;letter-spacing:.06em;color:#56718a}
+    .fm-table-wrap .table td{font-size:.78rem;vertical-align:middle}
+    .fm-name{display:flex;align-items:center;gap:.55rem;min-width:0}
+    .fm-icon{width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:.6rem;flex-shrink:0}
+    .fm-icon.dir{background:#eaf3ff;color:#0f6fda}.fm-icon.file{background:#eff7f1;color:#198754}
+    .fm-icon.log{background:#fff8ec;color:#b45309}.fm-icon.cfg{background:#f5f0ff;color:#6d28d9}
+    .fm-icon.code{background:#f0fdf4;color:#15803d}
+    .fm-entry-link{color:var(--zpl-ink);text-decoration:none;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .fm-entry-sub{font-size:.7rem;color:var(--zpl-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:520px}
+    .fm-badge{display:inline-flex;align-items:center;padding:.2rem .48rem;border-radius:999px;background:#edf4fa;color:#47637b;font-size:.68rem;font-weight:700}
+    .fm-alert{border-radius:10px;font-size:.78rem}
+    .fm-empty{padding:1.2rem;text-align:center;color:var(--zpl-muted)}
+    .fm-view-path{font-family:monospace;font-size:.75rem;color:#4a6278;word-break:break-all}
+    .fm-view-meta{font-size:.7rem;color:var(--zpl-muted)}
+    #fmViewContent{font-family:monospace;font-size:.73rem;line-height:1.6;background:#f6f9fc;border:1px solid #d5e2ec;border-radius:8px;padding:.7rem .9rem;max-height:65vh;overflow:auto;white-space:pre;color:#182a3a;tab-size:4}
+    .fm-size-btn{font-size:.63rem;padding:.12rem .38rem;border-radius:5px;cursor:pointer;border:1px solid #b8d4ee;background:#eef5ff;color:#1a4b8c;line-height:1.4;white-space:nowrap}
+    .fm-size-btn:hover{background:#d8eaff}.fm-size-btn.loading{opacity:.55;pointer-events:none}
+    .fm-size-result{display:inline-flex;align-items:center;font-size:.7rem;font-weight:700;color:#0b5ea8;background:#deeeff;border-radius:5px;padding:.1rem .38rem;white-space:nowrap}
+    .fm-size-err{font-size:.68rem;color:#b91c1c}
+    @media(max-width:991.98px){.fm-entry-sub{max-width:240px}.fm-table-wrap{max-height:none}}
+
+/* ── Dark mode overrides ── */
+[data-zpl-theme="dark"] .fm-toolbar,[data-zpl-theme="dark"] .fm-table-card { background: var(--zpl-surface) !important; border-color: var(--zpl-line) !important; box-shadow: 0 8px 22px rgba(0,0,0,.3) !important; }
+[data-zpl-theme="dark"] .fm-stat { background: var(--zpl-surface) !important; border-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .fm-stat-label { color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .fm-stat-value { color: var(--zpl-ink) !important; }
+[data-zpl-theme="dark"] .fm-crumb { background: var(--zpl-surface2) !important; color: var(--zpl-mid) !important; }
+[data-zpl-theme="dark"] .fm-shortcuts { background: var(--zpl-surface2) !important; border-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .fm-shortcut { background: var(--zpl-surface) !important; border-color: var(--zpl-line) !important; color: var(--zpl-acc) !important; }
+[data-zpl-theme="dark"] .fm-shortcut:hover { background: var(--zpl-acc-bg) !important; }
+[data-zpl-theme="dark"] .fm-shortcut-label { color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .fm-table-wrap { border-top-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .fm-table-wrap .table thead th { background: var(--zpl-surface2) !important; color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .fm-table-wrap .table td { color: var(--zpl-ink) !important; border-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .fm-icon.dir { background: var(--zpl-acc-bg) !important; color: var(--zpl-acc) !important; }
+[data-zpl-theme="dark"] .fm-icon.file { background: rgba(61,220,151,.1) !important; color: var(--zpl-good) !important; }
+[data-zpl-theme="dark"] .fm-icon.log { background: rgba(255,190,85,.12) !important; color: var(--zpl-warn) !important; }
+[data-zpl-theme="dark"] .fm-icon.cfg { background: rgba(109,40,217,.15) !important; color: #a78bfa !important; }
+[data-zpl-theme="dark"] .fm-icon.code { background: rgba(61,220,151,.1) !important; color: var(--zpl-good) !important; }
+[data-zpl-theme="dark"] .fm-badge { background: var(--zpl-surface2) !important; color: var(--zpl-mid) !important; }
+[data-zpl-theme="dark"] #fmViewContent { background: var(--zpl-surface2) !important; border-color: var(--zpl-line) !important; color: var(--zpl-ink) !important; }
+[data-zpl-theme="dark"] .fm-size-btn { background: var(--zpl-acc-bg) !important; border-color: var(--zpl-acc-bdr) !important; color: var(--zpl-acc) !important; }
+[data-zpl-theme="dark"] .fm-size-btn:hover { background: var(--zpl-surface2) !important; }
+[data-zpl-theme="dark"] .fm-size-result { background: var(--zpl-acc-bg) !important; color: var(--zpl-acc) !important; }
+</style>
+<div class="fm-shell zpl-page">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h4 style="margin:0;font-weight:700">Full Server Browser</h4>
+      <p style="margin:.25rem 0 0;color:var(--zpl-muted);font-size:.84rem">Browse, view and download files. File times in IST. Click folder Size button for live disk usage.</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+      <a class="btn btn-oracle btn-sm" href="{{ url_for('server_file_manager', path='/') }}">Root</a>
+      <a class="btn btn-oracle btn-sm" href="{{ url_for('server_file_manager', path='/var/www/zplapp') }}">App Folder</a>
+      <a class="btn btn-oracle btn-sm" href="{{ url_for('server_monitor_page') }}">Server Monitor</a>
+    </div>
+  </div>
+  <section class="fm-stats">
+    <div class="fm-stat">
+      <div class="fm-stat-label">Full Root Size</div>
+      <div class="fm-stat-value" id="fmRootSizeValue">{{ root_size.size_label or 'Unavailable' }}</div>
+      <div class="fm-stat-sub">Shows folder-size style usage for <code>/</code>, aligned with the Size buttons below.</div>
+      <div class="d-flex gap-2 flex-wrap mt-2">
+        <button type="button" class="btn btn-outline-primary btn-sm" id="fmRootSizeRefreshBtn" style="font-size:.74rem">Refresh Root Size</button>
+        <span class="small text-muted" id="fmRootSizeMeta">{% if root_size.note %}{{ root_size.note }} · server rendered{% elif root_size.error %}{{ root_size.error }}{% endif %}</span>
+      </div>
+    </div>
+    <div class="fm-stat">
+      <div class="fm-stat-label">Current Folder</div>
+      <div class="fm-stat-value"><code style="font-size:.95rem">{{ current_path }}</code></div>
+      <div class="fm-stat-sub"><strong>{{ entry_count }}</strong> visible items in this directory.</div>
+    </div>
+  </section>
+  <section class="fm-toolbar">
+    <div class="fm-breadcrumbs">
+      {% for crumb in breadcrumbs %}
+      <a class="fm-crumb" href="{{ url_for('server_file_manager', path=crumb.path) }}">{{ crumb.label }}</a>
+      {% endfor %}
+    </div>
+    <div class="fm-shortcuts">
+      <span class="fm-shortcut-label">Quick:</span>
+      <a class="fm-shortcut" href="{{ url_for('server_file_manager', path='/var/log') }}">/var/log</a>
+      <a class="fm-shortcut" href="{{ url_for('server_file_manager', path='/var/www/zplapp') }}">/var/www/zplapp</a>
+      <a class="fm-shortcut" href="{{ url_for('server_file_manager', path='/var/www/zplapp/uploads') }}">uploads/</a>
+      <a class="fm-shortcut" href="{{ url_for('server_file_manager', path='/etc/systemd/system') }}">systemd</a>
+      <a class="fm-shortcut" href="{{ url_for('server_file_manager', path='/tmp') }}">/tmp</a>
+      <a class="fm-shortcut" href="{{ url_for('server_file_manager', path='/root') }}">/root</a>
+    </div>
+    <form method="GET" class="fm-path-form">
+      <div style="flex:1;min-width:260px">
+        <label class="form-label" style="font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:.26rem">Jump to Path</label>
+        <input type="text" name="path" value="{{ current_path }}" class="form-control form-control-sm" spellcheck="false" style="font-family:monospace;font-size:.8rem">
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <button type="submit" class="btn btn-primary btn-sm">Open</button>
+        <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('server_file_manager', path=parent_path) }}">&#8593; Parent</a>
+        <a class="btn btn-outline-primary btn-sm" href="{{ url_for('server_file_download_folder', path=current_path) }}">&#8595; Zip Folder</a>
+      </div>
+    </form>
+    <div class="small text-muted mt-2"><strong>{{ entry_count }}</strong> items in <code>{{ current_path }}</code></div>
+  </section>
+  {% if access_error %}<div class="alert alert-danger fm-alert">{{ access_error }}</div>{% endif %}
+  {% if list_errors %}<div class="alert alert-warning fm-alert">Some entries could not be read: {{ list_errors|join(' | ') }}</div>{% endif %}
+  <section class="fm-table-card">
+    <div class="fm-table-head">
+      <div>
+        <div style="font-size:.88rem;font-weight:800">Directory Contents</div>
+        <div class="small text-muted">Click <b>Size</b> on any folder for live disk usage. Checkboxes bundle files into zip.</div>
+      </div>
+      <div class="d-flex gap-2 flex-wrap">
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="fmSelectAllBtn">Select All</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="fmClearBtn">Clear</button>
+        <button type="button" class="btn btn-outline-primary btn-sm" id="fmCalcAllSizes" style="font-size:.74rem">&#128202; All Folder Sizes</button>
+        <button type="submit" form="fmBundleForm" class="btn btn-primary btn-sm">&#8595; Download Selected</button>
+      </div>
+    </div>
+    <form method="POST" action="{{ url_for('server_file_download_bundle') }}" id="fmBundleForm">
+      <input type="hidden" name="current_path" value="{{ current_path }}">
+      <div class="fm-table-wrap">
+        <table class="table table-sm table-hover">
+          <thead><tr>
+            <th style="width:36px"></th>
+            <th>Name</th>
+            <th style="width:90px">Type</th>
+            <th style="width:120px">Size</th>
+            <th style="width:165px">Modified (IST)</th>
+            <th style="width:100px">Mode</th>
+            <th style="width:175px">Actions</th>
+          </tr></thead>
+          <tbody>
+            {% for entry in entries %}
+            {% set ext = entry.name.rsplit('.', 1)[-1].lower() if '.' in entry.name else '' %}
+            {% set is_viewable = not entry.is_dir and ext in ['txt','log','py','sh','sql','json','yaml','yml','toml','ini','cfg','conf','env','md','html','js','css','ts','xml','csv','out','err','service','timer','socket'] %}
+            {% set icon_cls = 'dir' if entry.is_dir else ('log' if ext in ['log','out','err'] else ('cfg' if ext in ['conf','cfg','ini','env','yaml','yml','toml','service','timer','socket'] else ('code' if ext in ['py','sh','sql','js','ts','html','css'] else 'file'))) %}
+            {% set icon_lbl = 'DIR' if entry.is_dir else (ext.upper()[:4] if ext else 'FILE') %}
+            <tr>
+              <td><input type="checkbox" class="form-check-input fm-select-item" name="selected_paths" value="{{ entry.path }}"></td>
+              <td>
+                <div class="fm-name">
+                  <span class="fm-icon {{ icon_cls }}" title="{{ entry.path }}">{{ icon_lbl }}</span>
+                  <div style="min-width:0">
+                    {% if entry.is_dir %}
+                    <a class="fm-entry-link" href="{{ url_for('server_file_manager', path=entry.path) }}">{{ entry.name }}</a>
+                    {% elif is_viewable %}
+                    <a class="fm-entry-link fm-view-trigger" href="#" data-path="{{ entry.path }}" data-name="{{ entry.name }}">{{ entry.name }}</a>
+                    {% else %}
+                    <div class="fm-entry-link">{{ entry.name }}</div>
+                    {% endif %}
+                    <div class="fm-entry-sub">{{ entry.path }}</div>
+                  </div>
+                </div>
+              </td>
+              <td><span class="fm-badge">{{ 'Folder' if entry.is_dir else ext.upper() if ext else 'File' }}{% if entry.is_link %} &middot; Link{% endif %}</span></td>
+              <td>
+                {% if entry.is_dir %}
+                <span class="fm-dir-size" id="fsz-{{ loop.index }}">
+                  <button type="button" class="fm-size-btn fm-calc-size" data-target="fsz-{{ loop.index }}" data-path="{{ entry.path }}">&#128202; Size</button>
+                </span>
+                {% else %}{{ entry.size_label }}{% endif %}
+              </td>
+              <td style="font-size:.73rem;color:var(--zpl-muted)">{{ entry.mtime }}</td>
+              <td><code style="font-size:.7rem">{{ entry.mode }}</code></td>
+              <td>
+                <div class="d-flex gap-1 flex-wrap">
+                  {% if entry.is_dir %}
+                  <a class="btn btn-outline-secondary btn-sm" style="font-size:.68rem;padding:.18rem .45rem" href="{{ url_for('server_file_manager', path=entry.path) }}">Open</a>
+                  <a class="btn btn-outline-primary btn-sm" style="font-size:.68rem;padding:.18rem .45rem" href="{{ url_for('server_file_download_folder', path=entry.path) }}">Zip</a>
+                  {% else %}
+                  {% if is_viewable %}
+                  <button type="button" class="btn btn-outline-secondary btn-sm fm-view-trigger" style="font-size:.68rem;padding:.18rem .45rem" data-path="{{ entry.path }}" data-name="{{ entry.name }}">View</button>
+                  {% endif %}
+                  <a class="btn btn-outline-primary btn-sm" style="font-size:.68rem;padding:.18rem .45rem" href="{{ url_for('server_file_download', path=entry.path) }}">&#8595;</a>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="fm-empty">No entries found in this folder.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </form>
+  </section>
+</div>
+<div class="modal fade" id="fmViewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header" style="padding:.65rem 1rem;border-bottom:1px solid #d8e4ed">
+        <div><div class="fw-bold" id="fmViewModalTitle" style="font-size:.9rem">File Viewer</div><div class="fm-view-path" id="fmViewModalPath"></div></div>
+        <div class="d-flex gap-2 align-items-center">
+          <span class="fm-view-meta" id="fmViewMeta"></span>
+          <a id="fmViewDownloadLink" class="btn btn-outline-primary btn-sm" style="font-size:.72rem" href="#">&#8595; Download</a>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+      </div>
+      <div class="modal-body" style="padding:.8rem 1rem">
+        <div id="fmViewLoading" class="text-center text-muted py-4" style="font-size:.82rem">Loading file...</div>
+        <pre id="fmViewContent" style="display:none"></pre>
+        <div id="fmViewError" class="alert alert-danger" style="display:none;font-size:.8rem"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+var selAll=document.getElementById('fmSelectAllBtn'),clrBtn=document.getElementById('fmClearBtn');
+var checks=Array.prototype.slice.call(document.querySelectorAll('.fm-select-item'));
+if(selAll)selAll.addEventListener('click',function(){checks.forEach(function(e){e.checked=true;});});
+if(clrBtn)clrBtn.addEventListener('click',function(){checks.forEach(function(e){e.checked=false;});});
+
+var SZ_URL='{{ url_for("server_file_folder_size") }}';
+var rootValue=document.getElementById('fmRootSizeValue'),rootMeta=document.getElementById('fmRootSizeMeta'),rootRefreshBtn=document.getElementById('fmRootSizeRefreshBtn');
+function loadRootSize(force){
+  if(!rootValue)return;
+  var prevValue=rootValue.textContent||'Unavailable';
+  if(rootMeta)rootMeta.textContent=force?'Refreshing...':'';
+  if(rootRefreshBtn)rootRefreshBtn.disabled=true;
+  fetch(SZ_URL+'?path=%2F&refresh=1&_ts='+Date.now(),{credentials:'same-origin', cache:'no-store'})
+    .then(function(r){return r.json();})
+    .then(function(j){
+      if(!j.ok){
+        rootValue.textContent=prevValue;
+        if(rootMeta)rootMeta.textContent=j.message||'Failed';
+        return;
+      }
+      rootValue.textContent=j.size_label||'--';
+      if(rootMeta)rootMeta.textContent=(j.use_percent?j.use_percent+' used · ':'')+(j.cached?'cached result':'live result');
+    })
+    .catch(function(){
+      rootValue.textContent=prevValue;
+      if(rootMeta)rootMeta.textContent='Network error';
+    })
+    .finally(function(){
+      if(rootRefreshBtn)rootRefreshBtn.disabled=false;
+    });
+}
+if(rootRefreshBtn)rootRefreshBtn.addEventListener('click',function(){loadRootSize(true);});
+
+function calcSz(btn,tid,path){
+  var c=document.getElementById(tid);if(!c)return;
+  btn.classList.add('loading');btn.textContent='Loading...';
+  fetch(SZ_URL+'?path='+encodeURIComponent(path),{credentials:'same-origin'})
+    .then(function(r){return r.json();})
+    .then(function(j){c.innerHTML=j.ok?'<span class="fm-size-result">&#128202; '+j.size_label+'</span>':'<span class="fm-size-err" title="'+(j.message||'')+'">Error</span>';})
+    .catch(function(){c.innerHTML='<span class="fm-size-err">Failed</span>';});
+}
+document.addEventListener('click',function(ev){var b=ev.target.closest('.fm-calc-size');if(!b)return;calcSz(b,b.getAttribute('data-target'),b.getAttribute('data-path'));});
+var calcAll=document.getElementById('fmCalcAllSizes');
+if(calcAll)calcAll.addEventListener('click',function(){document.querySelectorAll('.fm-calc-size').forEach(function(b){calcSz(b,b.getAttribute('data-target'),b.getAttribute('data-path'));});});
+
+var vm=document.getElementById('fmViewModal'),vt=document.getElementById('fmViewModalTitle'),vp=document.getElementById('fmViewModalPath');
+var vmeta=document.getElementById('fmViewMeta'),vl=document.getElementById('fmViewLoading'),vc=document.getElementById('fmViewContent');
+var ve=document.getElementById('fmViewError'),vd=document.getElementById('fmViewDownloadLink');
+var bsM=null;if(vm&&typeof bootstrap!=='undefined')bsM=new bootstrap.Modal(vm);
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function openV(path,name){
+  if(!bsM)return;
+  vt.textContent=name;vp.textContent=path;vmeta.textContent='';
+  vl.style.display='';vc.style.display='none';vc.textContent='';ve.style.display='none';
+  vd.href='{{ url_for("server_file_download", path="__PATH__") }}'.replace('__PATH__',encodeURIComponent(path));
+  bsM.show();
+  fetch('{{ url_for("server_file_view") }}?path='+encodeURIComponent(path),{credentials:'same-origin'})
+    .then(function(r){return r.json();})
+    .then(function(j){vl.style.display='none';if(!j.ok){ve.textContent=j.message||'Could not load.';ve.style.display='';return;}vmeta.textContent=j.lines+' lines · '+j.size_label;vc.textContent=j.content;vc.style.display='';if(j.truncated){var n=document.createElement('div');n.className='alert alert-warning mt-2';n.style.fontSize='.75rem';n.textContent='Truncated — download for full file.';vc.parentNode.insertBefore(n,vc.nextSibling);}})
+    .catch(function(){vl.style.display='none';ve.textContent='Network error.';ve.style.display='';});
+}
+document.addEventListener('click',function(ev){var t=ev.target.closest('.fm-view-trigger');if(!t)return;ev.preventDefault();openV(t.dataset.path,t.dataset.name);});
+})();
+</script>
+{% endblock %}

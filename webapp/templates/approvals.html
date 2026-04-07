@@ -1,0 +1,71 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="row justify-content-center zpl-page">
+    <div class="col-md-12">
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-header bg-white py-2 d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 text-primary">TRANSACTION APPROVAL QUEUE</h5>
+                <div class="small text-muted fw-bold">DESVELADO ZPL APP | FINANCIALS APPROVAL WORKFLOW</div>
+            </div>
+            <div class="card-body p-0">
+                <div class="alert alert-info rounded-0 border-0 border-bottom mb-0 py-2 small">
+                    <strong>Note:</strong> This interface is exclusively for <strong>Transaction Approvals</strong>. To manage user accounts, reset passwords, or delete users, please navigate to the <strong>Administration</strong> module in the sidebar.
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle table-bordered table-striped">
+                        <thead class="small text-muted">
+                            <tr>
+                                <th class="ps-3">Date</th>
+                                <th>Employee</th>
+                                <th class="text-end">Amount ({{ currency_symbol }})</th>
+                                <th>Submitted By (Editor)</th>
+                                <th>Notes</th>
+                                <th class="text-center">Proof</th>
+                                <th class="text-end pe-3">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in pending %}
+                            <tr>
+                                <td class="ps-3 small text-secondary">{{ row.date }}</td>
+                                <td class="fw-bold">{{ row.emp_name }}</td>
+                                <td class="text-end fw-bold {% if row.amount >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                    {{ currency_symbol }}{{ "%.2f"|format(row.amount) }}
+                                </td>
+                                <td>
+                                    <span class="badge border border-secondary text-secondary fw-normal rounded-0">{{ row.editor_name }}</span>
+                                </td>
+                                <td class="text-muted small">{{ row.notes or '-' }}</td>
+                                <td class="text-center">
+                                    {% if row.attachment_path %}
+                                    <a href="{{ url_for('uploaded_file', filename=row.attachment_path) }}" target="_blank" class="btn btn-oracle btn-sm py-0">View</a>
+                                    {% else %}
+                                    <span class="text-muted opacity-50">-</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end pe-3">
+                                    <form method="POST" class="d-inline">
+                                        <input type="hidden" name="action" value="approve">
+                                        <input type="hidden" name="record_id" value="{{ row.id }}">
+                                        <button type="submit" class="btn btn-oracle-primary btn-sm px-3">Approve</button>
+                                    </form>
+                                    <form method="POST" class="d-inline" onsubmit="return confirm('Reject and Delete entry?');">
+                                        <input type="hidden" name="action" value="reject">
+                                        <input type="hidden" name="record_id" value="{{ row.id }}">
+                                        <button type="submit" class="btn btn-oracle btn-sm px-3 ms-1 text-danger">Reject</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="7" class="text-center py-5 text-muted small">NO PENDING TRANSACTIONS FOUND IN APPROVAL QUEUE.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

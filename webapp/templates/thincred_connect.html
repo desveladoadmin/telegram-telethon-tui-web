@@ -1,0 +1,584 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+*{box-sizing:border-box}
+.tk{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;font-size:12px;color:#303030;background:#f8f8f8}
+.tk-strip{display:flex;align-items:center;background:#fff;border-bottom:1px solid #e2e2e2;padding:0 12px;height:30px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;gap:0}
+.tk-strip::-webkit-scrollbar{display:none}
+.tk-stat{display:inline-flex;align-items:center;gap:4px;padding:0 11px;border-right:1px solid #ebebeb;height:100%;flex-shrink:0;font-size:11px}
+.tk-stat:first-child{padding-left:0}
+.tk-stat .sk{color:#999;text-transform:uppercase;letter-spacing:.04em;font-size:9.5px;font-weight:500}
+.tk-stat .sv{font-weight:600;color:#303030;margin-left:2px}
+.tk-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-left:1px}
+.tk-dot.on{background:#28a745}.tk-dot.off{background:#dc3545}
+.tk-msg{margin-left:auto;padding-left:12px;font-size:10.5px;color:#888;flex-shrink:0}
+.tk-tabbar{display:flex;align-items:center;background:#fff;border-bottom:2px solid #ececec;padding:0 12px;height:34px;gap:2px}
+.tk-tabbar .tt{padding:0 13px;height:34px;line-height:34px;font-size:11.5px;font-weight:500;color:#666;border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;white-space:nowrap;transition:color .12s,border-color .12s;letter-spacing:.01em}
+.tk-tabbar .tt:hover{color:#387ed1}
+.tk-tabbar .tt.act{color:#387ed1;border-bottom-color:#387ed1;font-weight:600}
+.tk-pane{display:none;padding:8px 12px}
+.tk-pane.act{display:block}
+.tk-field{display:flex;flex-direction:column;gap:2px;min-width:120px;flex:1}
+.tk-field.wide{flex:2;min-width:190px}
+.tk-lbl{font-size:9.5px;color:#999;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.tk-inp{height:26px;padding:0 7px;border:1px solid #ddd;border-radius:3px;font-size:11.5px;color:#303030;background:#fafafa;outline:none;width:100%}
+.tk-inp:focus{border-color:#387ed1;background:#fff;box-shadow:0 0 0 2px rgba(56,126,209,.1)}
+.tk-acts{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.tk-btn{height:26px;padding:0 11px;border-radius:3px;font-size:11.5px;font-weight:500;cursor:pointer;border:1px solid transparent;white-space:nowrap}
+.tk-btn.p{background:#387ed1;color:#fff;border-color:#387ed1}.tk-btn.p:hover{background:#2d6bbf}
+.tk-btn.s{background:#28a745;color:#fff;border-color:#28a745}.tk-btn.s:hover{background:#1e8a38}
+.tk-btn.g{background:#fff;color:#555;border-color:#d0d0d0}.tk-btn.g:hover{background:#f3f3f3}
+.tk-btn.d{background:#fff;color:#dc3545;border-color:#dc3545}.tk-btn.d:hover{background:#fff0f1}
+.tk-toolbar{display:flex;align-items:center;gap:5px;padding:5px 0 7px;flex-wrap:wrap}
+.tk-toolbar .tk-btn{height:24px;font-size:11px;padding:0 9px}
+.tk-sel{height:24px;padding:0 5px;border:1px solid #ddd;border-radius:3px;font-size:11px;color:#555;background:#fff;cursor:pointer}
+.tk-meta{font-size:10px;color:#bbb;margin-left:3px}
+.tk-wrap{background:#fff;border:1px solid #e2e2e2;border-radius:4px;overflow:auto;max-height:calc(100vh - 180px)}
+.tk-wrap table{width:100%;border-collapse:collapse;font-size:11.5px;color:#303030}
+.tk-wrap thead th{position:sticky;top:0;z-index:1;background:#fafafa;border-bottom:1px solid #e2e2e2;padding:4px 8px;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#999;white-space:nowrap;text-align:left}
+.tk-wrap thead th.r{text-align:right}
+.tk-wrap tbody td{padding:3px 8px;border-bottom:1px solid #f4f4f4;white-space:nowrap;line-height:1.7}
+.tk-wrap tbody tr:last-child td{border-bottom:none}
+.tk-wrap tbody tr:hover td{background:#f5f8ff}
+.tk-r{text-align:right;font-variant-numeric:tabular-nums;font-family:'SFMono-Regular',Consolas,monospace}
+.tk-up{color:#178a44;font-weight:600}.tk-dn{color:#d43725;font-weight:600}
+.tk-warn{color:#e09900;font-weight:600}.tk-lv{color:#387ed1;font-weight:600}
+.tk-empty{padding:20px;text-align:center;color:#bbb;font-size:11.5px;background:#fff;border:1px solid #e2e2e2;border-radius:4px}
+.tk-section{background:#fff;border:1px solid #e2e2e2;border-radius:4px;margin-bottom:8px}
+.tk-section-head{padding:6px 10px;border-bottom:1px solid #ebebeb;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#888;display:flex;align-items:center;gap:8px}
+.tk-section-body{padding:9px 11px;display:flex;flex-wrap:wrap;gap:5px;align-items:flex-end}
+.tk-tiles{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tk-tile{flex:1;min-width:130px;background:#fff;border:1px solid #e2e2e2;border-radius:4px;padding:7px 10px}
+.tk-tile .tk-lbl{display:block;margin-bottom:2px}
+.tk-tile .tk-val{font-size:13px;font-weight:600;color:#303030;line-height:1.3;word-break:break-all}
+.tk-tog{display:flex;align-items:center;gap:5px;font-size:11px;color:#555;margin:3px 0}
+.tk-tog input[type=checkbox]{accent-color:#387ed1;width:13px;height:13px}
+.tk-note{font-size:10.5px;color:#666;background:#fafafa;border:1px dashed #ddd;border-radius:3px;padding:6px 9px;margin-top:6px;line-height:1.6}
+.tk-hl{outline:2px solid #387ed1 !important;background:#edf2ff !important;border-radius:2px}
+</style>
+
+<div class="tk zpl-page">
+
+<div class="tk-strip">
+  <div class="tk-stat"><span class="sk">Host</span><span class="sv" id="thinHostCard">{{ status.host }}</span></div>
+  <div class="tk-stat"><span class="sk">Interactive</span><span class="tk-dot {{ 'on' if status.interactive_connected else 'off' }}" id="thinIntDot"></span><span class="sv" id="thinInteractiveBadge">{{ 'On' if status.interactive_connected else 'Off' }}</span></div>
+  <div class="tk-stat"><span class="sk">Market Data</span><span class="tk-dot {{ 'on' if status.market_data_connected else 'off' }}" id="thinMktDot"></span><span class="sv" id="thinMarketBadge">{{ 'On' if status.market_data_connected else 'Off' }}</span></div>
+  <div class="tk-stat"><span class="sk">Int User</span><span class="sv" id="thinInteractiveUser">{{ status.interactive_user_id or '-' }}</span></div>
+  <div class="tk-stat"><span class="sk">Mkt User</span><span class="sv" id="thinMarketUser">{{ status.market_data_user_id or '-' }}</span></div>
+  <div class="tk-stat"><span class="sk">Last Login</span><span class="sv" id="thinLastLogin">{{ status.last_login_at or '-' }}</span></div>
+  <div class="tk-stat"><span class="sk">Socket</span><span class="tk-dot {{ 'on' if status.interactive_socket_connected else 'off' }}" id="thinSocketDot"></span><span class="sv" id="thinSocketBadge">{{ 'On' if status.interactive_socket_connected else 'Off' }}</span></div>
+  <div class="tk-stat"><span class="sk">Socket Event</span><span class="sv" id="thinSocketEvent">{{ status.interactive_socket_last_event_name or '-' }}</span></div>
+  <div class="tk-msg" id="thinLastMsg">{{ status.last_status_message or 'Idle' }}</div>
+</div>
+
+<div class="tk-tabbar" id="thinTabBar">
+  <button class="tt {{ 'act' if active_tab == 'login' else '' }}" data-tab="login">Login</button>
+  <button class="tt {{ 'act' if active_tab == 'place_order' else '' }}" data-tab="place_order">Place Order</button>
+  <button class="tt {{ 'act' if active_tab == 'orders' else '' }}" data-tab="orders">Orders</button>
+  <button class="tt {{ 'act' if active_tab == 'trades' else '' }}" data-tab="trades">Trades</button>
+  <button class="tt {{ 'act' if active_tab == 'positions' else '' }}" data-tab="positions">Positions</button>
+  <button class="tt {{ 'act' if active_tab == 'holdings' else '' }}" data-tab="holdings">Holdings</button>
+  <button class="tt {{ 'act' if active_tab == 'logs' else '' }}" data-tab="logs">Logs</button>
+</div>
+
+<!-- LOGIN -->
+<div class="tk-pane {{ 'act' if active_tab == 'login' else '' }}" id="tp-login">
+  <div class="tk-toolbar" id="thintb-login"></div>
+  <div class="tk-section">
+    <div class="tk-section-head">Session Credentials</div>
+    <div class="tk-section-body" style="display:block;padding:9px 11px">
+      <form method="POST">
+        <input type="hidden" name="thincred_tab" value="login">
+        <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:flex-end;margin-bottom:6px">
+          <div class="tk-field wide"><span class="tk-lbl">Host</span><input class="tk-inp" name="host" value="{{ host or 'https://sky.thincredblu.com' }}"></div>
+          <div class="tk-field"><span class="tk-lbl">User ID</span><input class="tk-inp" name="user_id" value="{{ user_id }}"></div>
+          <div class="tk-field"><span class="tk-lbl">Password</span><input class="tk-inp" type="password" name="password" value="{{ password }}"></div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:flex-end;margin-bottom:6px">
+          <div class="tk-field"><span class="tk-lbl">Market Data API Key</span><input class="tk-inp" name="market_api_key" value="{{ market_api_key }}"></div>
+          <div class="tk-field"><span class="tk-lbl">Market Data API Secret</span><input class="tk-inp" name="market_api_secret" value="{{ market_api_secret }}"></div>
+          <div class="tk-field"><span class="tk-lbl">Interactive API Key</span><input class="tk-inp" name="interactive_api_key" value="{{ interactive_api_key }}"></div>
+          <div class="tk-field"><span class="tk-lbl">Interactive API Secret</span><input class="tk-inp" name="interactive_api_secret" value="{{ interactive_api_secret }}"></div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:flex-end;margin-bottom:6px">
+          <div class="tk-field wide"><span class="tk-lbl">TOTP Secret (BASE32)</span><input class="tk-inp" name="totp_secret" value="{{ totp_secret }}" placeholder="BASE32 secret for 2FA"></div>
+          <div class="tk-field"><span class="tk-lbl">TOTP Code Override</span><input class="tk-inp" name="totp_code" placeholder="Optional 6-digit override"></div>
+          <div class="tk-field" style="flex:0;min-width:auto;justify-content:flex-end">
+            <span class="tk-lbl">&nbsp;</span>
+            <label class="tk-tog"><input type="checkbox" name="interactive_socket_enabled" {% if interactive_socket_enabled %}checked{% endif %}> Enable Socket Updates</label>
+          </div>
+        </div>
+        <div class="tk-acts">
+          <button class="tk-btn p" name="action" value="save_thincred_credentials">Save</button>
+          <button class="tk-btn s" name="action" value="thincred_login">Login + Create Sessions</button>
+          <button class="tk-btn g" name="action" value="thincred_verify">Verify Sessions</button>
+          <button class="tk-btn d" name="action" value="thincred_clear_tokens">Clear Tokens</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <div class="tk-tiles">
+    <div class="tk-tile"><span class="tk-lbl">Interactive Token</span><div class="tk-val" id="thinInteractiveToken">{{ status.interactive_token_masked or '-' }}</div></div>
+    <div class="tk-tile"><span class="tk-lbl">Market Data Token</span><div class="tk-val" id="thinMarketToken">{{ status.market_data_token_masked or '-' }}</div></div>
+    <div class="tk-tile"><span class="tk-lbl">Socket Last Message</span><div class="tk-val" id="thinSocketLastMessage">{{ status.interactive_socket_last_message_at or '-' }}</div></div>
+    <div class="tk-tile"><span class="tk-lbl">Socket Error</span><div class="tk-val" id="thinSocketError">{{ status.interactive_socket_error or '-' }}</div></div>
+  </div>
+</div>
+
+<!-- PLACE ORDER -->
+<div class="tk-pane {{ 'act' if active_tab == 'place_order' else '' }}" id="tp-place_order">
+  <div class="tk-toolbar" id="thintb-place_order"></div>
+  <div class="tk-section">
+    <div class="tk-section-head">Manual Order Entry</div>
+    <div class="tk-section-body" style="display:block;padding:9px 11px">
+      <form method="POST">
+        <input type="hidden" name="thincred_tab" value="place_order">
+        <div style="display:flex;flex-wrap:wrap;gap:5px;align-items:flex-end;margin-bottom:6px">
+          <div class="tk-field"><span class="tk-lbl">Exchange Segment</span><input class="tk-inp" name="order_exchange_segment" value="{{ manual_order.exchange_segment }}" placeholder="NSECM"></div>
+          <div class="tk-field"><span class="tk-lbl">Instrument ID</span><input class="tk-inp" name="order_instrument_id" value="{{ manual_order.instrument_id }}" placeholder="3045"></div>
+          <div class="tk-field" style="min-width:90px;max-width:120px"><span class="tk-lbl">Quantity</span><input class="tk-inp" type="number" min="1" step="1" name="order_quantity" value="{{ manual_order.quantity }}"></div>
+          <div class="tk-field" style="min-width:100px;max-width:130px">
+            <span class="tk-lbl">Product Type</span>
+            <select class="tk-inp" name="order_product_type" style="height:26px">
+              {% for v in ['MIS','NRML','CNC','CO','BO'] %}
+              <option value="{{ v }}" {% if manual_order.product_type == v %}selected{% endif %}>{{ v }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="tk-field" style="min-width:110px;max-width:145px">
+            <span class="tk-lbl">Order Type</span>
+            <select class="tk-inp" name="order_type" style="height:26px">
+              {% for v in ['Market','Limit','StopMarket','StopLimit'] %}
+              <option value="{{ v }}" {% if manual_order.order_type == v %}selected{% endif %}>{{ v }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="tk-field" style="min-width:80px;max-width:100px">
+            <span class="tk-lbl">Side</span>
+            <select class="tk-inp" name="order_side" style="height:26px">
+              {% for v in ['BUY','SELL'] %}
+              <option value="{{ v }}" {% if manual_order.order_side == v %}selected{% endif %}>{{ v }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="tk-field" style="min-width:90px;max-width:130px"><span class="tk-lbl">Limit Price</span><input class="tk-inp" type="number" min="0" step="0.01" name="order_limit_price" value="{{ manual_order.limit_price }}"></div>
+          <div class="tk-field" style="min-width:90px;max-width:130px"><span class="tk-lbl">Stop Price</span><input class="tk-inp" type="number" min="0" step="0.01" name="order_stop_price" value="{{ manual_order.stop_price }}"></div>
+        </div>
+        <div class="tk-acts">
+          <button class="tk-btn g" name="action" value="save_manual_order_defaults">Save Defaults</button>
+          <button class="tk-btn s" name="action" value="place_manual_order">Place Order</button>
+        </div>
+      </form>
+      <div class="tk-note">Segment and instrument required, positive quantity. Market/StopMarket force limit price to 0; non-stop orders force stop price to 0.</div>
+    </div>
+  </div>
+</div>
+
+<!-- DATA TABS -->
+{% for kind, label, note in [
+  ('orders','Orders','REST snapshot with auto-refresh and Thincred socket merge where available.'),
+  ('trades','Trades','REST snapshot with auto-refresh and Thincred socket merge where available.'),
+  ('positions','Positions','Includes live Zerodha LTP enrichment from the Zerodha websocket cache when the symbol maps into instrument master.'),
+  ('holdings','Holdings','REST snapshot with auto-refresh.'),
+  ('logs','Logs','All Thincred login, account fetch, socket, and Zerodha-LTP enrichment messages.')
+] %}
+<div class="tk-pane {{ 'act' if active_tab == kind else '' }}" id="tp-{{ kind }}">
+  <div class="tk-toolbar" id="thintb-{{ kind }}">
+    <button class="tk-btn g" data-thin-refresh="{{ kind }}">&#x21BB; Refresh</button>
+    <select class="tk-sel thin-auto-refresh" title="Auto-refresh interval">
+      <option value="0">Auto: Off</option>
+      <option value="5">5s</option>
+      <option value="10" selected>10s</option>
+      <option value="15">15s</option>
+      <option value="30">30s</option>
+    </select>
+    <span class="tk-meta" id="thin-{{ kind }}-meta">Waiting to load&#8230;</span>
+  </div>
+  <div class="tk-wrap" id="thinwrap-{{ kind }}">
+    <table id="thin-{{ kind }}-table" hidden>
+      <thead id="thin-{{ kind }}-thead"></thead>
+      <tbody id="thin-{{ kind }}-tbody"></tbody>
+    </table>
+    <div class="tk-empty" id="thin-{{ kind }}-empty">Click Refresh to load {{ label }}.</div>
+  </div>
+  <div class="tk-note">{{ note }}</div>
+</div>
+{% endfor %}
+
+</div><!-- .tk -->
+
+<script>
+// ── Lazy-load html2canvas with multi-CDN fallback ─────────────────────────────
+var _h2cLoading = false, _h2cReady = false, _h2cQueue = [];
+function _loadH2C(cb) {
+  if (_h2cReady) { cb(null); return; }
+  _h2cQueue.push(cb);
+  if (_h2cLoading) return;
+  _h2cLoading = true;
+  var cdns = [
+    'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
+    'https://unpkg.com/html2canvas@1.4.1/dist/html2canvas.min.js'
+  ];
+  function tryNext(i) {
+    if (i >= cdns.length) {
+      _h2cLoading = false;
+      _h2cQueue.forEach(function(fn){ fn(new Error('All CDNs failed')); });
+      _h2cQueue = [];
+      return;
+    }
+    var s = document.createElement('script');
+    s.src = cdns[i];
+    s.onload = function() {
+      _h2cReady = true; _h2cLoading = false;
+      _h2cQueue.forEach(function(fn){ fn(null); });
+      _h2cQueue = [];
+    };
+    s.onerror = function() { document.head.removeChild(s); tryNext(i+1); };
+    document.head.appendChild(s);
+  }
+  tryNext(0);
+}
+function exportPaneImage(paneEl, label) {
+  _loadH2C(function(err) {
+    if (err) { alert('Image export: could not load library (' + err.message + '). Check internet.'); return; }
+    var ts = new Date().toISOString().slice(0,16).replace('T','_').replace(':','');
+    html2canvas(paneEl, { backgroundColor: '#f8f8f8', scale: 2, useCORS: true, logging: false })
+      .then(function(canvas) {
+        var a = document.createElement('a');
+        a.download = label + '_' + ts + '.png';
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+      })
+      .catch(function(e) { alert('Image export failed: ' + e.message); });
+  });
+}
+
+// ── TkTable — search, CSV export, column picker, image export ─────────────────
+class TkTable {
+  constructor(kind, containerEl) {
+    this.kind = kind; this.el = containerEl;
+    this.storageKey = 'tktbl_thin_' + kind;
+    this.allCols = []; this.colState = {};
+    this.currentData = null; this.query = '';
+    this._pickerOpen = false; this._pickerEl = null; this._pickerWrap = null;
+  }
+  setData(columns, rows) {
+    this.currentData = {columns, rows};
+    if (!this.allCols.length) this._initCols(columns);
+    this._render();
+  }
+  _storageLoad() { try { return JSON.parse(localStorage.getItem(this.storageKey) || 'null'); } catch(_){ return null; } }
+  _storageSave() {
+    const state = {};
+    this.allCols.forEach(c => { state[c.key] = { visible: this.colState[c.key].visible, order: this.colState[c.key].order }; });
+    try { localStorage.setItem(this.storageKey, JSON.stringify(state)); } catch(_) {}
+  }
+  _initCols(columns) {
+    const saved = this._storageLoad();
+    this.allCols = columns.map((c, i) => ({ key: c, label: c }));
+    this.allCols.forEach((c, i) => {
+      this.colState[c.key] = { visible: saved?.[c.key]?.visible !== false, order: saved?.[c.key]?.order ?? i };
+    });
+  }
+  _orderedCols() { return [...this.allCols].sort((a,b) => (this.colState[a.key]?.order??0)-(this.colState[b.key]?.order??0)); }
+  _visibleCols() { return this._orderedCols().filter(c => this.colState[c.key]?.visible !== false); }
+  _matchRow(row) {
+    if (!this.query) return true;
+    const q = this.query.toLowerCase();
+    return row.some(cell => String(cell ?? '').toLowerCase().includes(q));
+  }
+  _render() {
+    if (!this.currentData) return;
+    const {columns, rows} = this.currentData;
+    const idxMap = {}; columns.forEach((c, i) => { idxMap[c] = i; });
+    const visCols = this._visibleCols();
+    const filteredRows = rows.filter(row => this._matchRow(row));
+    const thead = this.el.querySelector('thead'), tbody = this.el.querySelector('tbody');
+    const tbl = this.el.querySelector('table'), empty = this.el.querySelector('.tk-empty');
+    const meta = document.getElementById('thin-' + this.kind + '-meta');
+    if (!thead || !tbody) return;
+    const NUM = new Set(['ltp','zerodha_live_ltp','pnl','mtm','unrealizedmtm','urpl','qty','quantity',
+      'netquantity','positionquantity','buyaverageprice','sellaverageprice','averageprice','price',
+      'tradedprice','tradedquantity','filledquantity','entry_price']);
+    thead.innerHTML = '<tr>' + visCols.map(c => `<th class="${NUM.has(c.key.toLowerCase())?'r':''}">${c.label}</th>`).join('') + '</tr>';
+    tbody.innerHTML = filteredRows.map(row => '<tr>' + visCols.map(c => {
+      const val = idxMap[c.key] !== undefined ? row[idxMap[c.key]] : '';
+      const txt = val == null ? '' : String(val);
+      const k = c.key.toLowerCase(); const cls = [];
+      if (NUM.has(k)) cls.push('tk-r');
+      const n = parseFloat(txt);
+      if (!isNaN(n) && /pnl|mtm|urpl/.test(k)) cls.push(n >= 0 ? 'tk-up' : 'tk-dn');
+      if (k === 'zerodha_live_ltp') cls.push('tk-lv');
+      if (k === 'level') { if (txt==='ERROR') cls.push('tk-dn'); else if (/warn/i.test(txt)) cls.push('tk-warn'); }
+      return `<td class="${cls.join(' ')}">${txt}</td>`;
+    }).join('') + '</tr>').join('');
+    if (tbl) tbl.hidden = false;
+    if (empty) { empty.hidden = filteredRows.length > 0; if (!filteredRows.length) empty.textContent = this.query ? 'No matching rows.' : 'No records.'; }
+    if (meta) meta.textContent = `${filteredRows.length}/${rows.length} rows`;
+  }
+  toggleCol(key) { if (this.colState[key]) this.colState[key].visible = !this.colState[key].visible; this._storageSave(); this._render(); this._refreshPicker(); }
+  moveCol(key, dir) {
+    const ordered = this._orderedCols(); const idx = ordered.findIndex(c => c.key === key); const si = idx + dir;
+    if (si < 0 || si >= ordered.length) return;
+    const tmp = this.colState[ordered[idx].key].order;
+    this.colState[ordered[idx].key].order = this.colState[ordered[si].key].order;
+    this.colState[ordered[si].key].order = tmp;
+    this._storageSave(); this._render(); this._refreshPicker();
+  }
+  exportCSV() {
+    if (!this.currentData) return;
+    const {columns, rows} = this.currentData; const idxMap = {}; columns.forEach((c,i) => idxMap[c]=i);
+    const visCols = this._visibleCols(); const filtered = rows.filter(r => this._matchRow(r));
+    const esc = v => { const s=String(v??''); return s.includes(',')||s.includes('"')||s.includes('\n') ? '"'+s.replace(/"/g,'""')+'"' : s; };
+    const csv = [visCols.map(c=>esc(c.label)).join(','), ...filtered.map(r=>visCols.map(c=>esc(r[idxMap[c.key]]??'')).join(','))].join('\n');
+    const blob = new Blob([csv],{type:'text/csv'}); const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'thincred_' + this.kind + '_' + new Date().toISOString().slice(0,10) + '.csv';
+    a.click(); URL.revokeObjectURL(a.href);
+  }
+  resetCols() { this.allCols.forEach((c,i) => { this.colState[c.key]={visible:true,order:i}; }); this._storageSave(); this._render(); this._refreshPicker(); }
+  buildControls(toolbarEl) {
+    // 1. Search
+    const search = document.createElement('input');
+    search.className = 'tk-inp'; search.placeholder = 'Search\u2026';
+    search.style.cssText = 'width:160px;height:24px;font-size:11px';
+    search.addEventListener('input', e => { this.query = e.target.value.trim(); this._render(); });
+    toolbarEl.insertBefore(search, toolbarEl.firstChild);
+    // 2. CSV export
+    const exp = document.createElement('button'); exp.className = 'tk-btn g';
+    exp.style.cssText = 'height:24px;font-size:11px;padding:0 9px'; exp.textContent = '\u2193 CSV';
+    exp.title = 'Export visible rows as CSV';
+    exp.addEventListener('click', () => this.exportCSV());
+    toolbarEl.insertBefore(exp, toolbarEl.children[1]);
+    // 3. Column picker
+    const wrap = document.createElement('div'); wrap.style.cssText = 'position:relative;display:inline-block';
+    const colBtn = document.createElement('button'); colBtn.className = 'tk-btn g';
+    colBtn.style.cssText = 'height:24px;font-size:11px;padding:0 9px'; colBtn.textContent = '\u229e Columns';
+    colBtn.title = 'Show/hide and reorder columns — saved automatically';
+    colBtn.addEventListener('click', e => { e.stopPropagation(); this._togglePicker(wrap); });
+    this._pickerWrap = wrap; wrap.appendChild(colBtn);
+    toolbarEl.insertBefore(wrap, toolbarEl.children[2]);
+    // 4. Image export
+    const imgBtn = document.createElement('button'); imgBtn.className = 'tk-btn g';
+    imgBtn.style.cssText = 'height:24px;font-size:11px;padding:0 9px'; imgBtn.textContent = '\u2750 Image';
+    imgBtn.title = 'Export this tab as PNG image';
+    imgBtn.addEventListener('click', () => {
+      const pane = this.el.closest('.tk-pane');
+      exportPaneImage(pane || this.el, this.kind);
+    });
+    toolbarEl.insertBefore(imgBtn, toolbarEl.children[3]);
+    document.addEventListener('click', () => this._closePicker());
+  }
+  _togglePicker(wrap) { const ex = wrap.querySelector('.tk-col-picker'); if (ex) { ex.remove(); this._pickerOpen=false; return; } this._openPicker(wrap); }
+  _openPicker(wrap) {
+    this._pickerOpen = true;
+    const picker = document.createElement('div'); picker.className = 'tk-col-picker';
+    picker.style.cssText = 'position:absolute;right:0;top:28px;z-index:999;background:#fff;border:1px solid #ddd;border-radius:4px;box-shadow:0 4px 16px rgba(0,0,0,.12);min-width:200px;max-height:280px;overflow-y:auto;padding:4px 0';
+    picker.addEventListener('click', e => e.stopPropagation());
+    const rr = document.createElement('div'); rr.style.cssText='padding:4px 8px;border-bottom:1px solid #f0f0f0;text-align:right';
+    const rb = document.createElement('button'); rb.textContent='Reset';
+    rb.style.cssText='font-size:10px;padding:1px 7px;border:1px solid #ddd;border-radius:3px;background:#f8f8f8;cursor:pointer;color:#555';
+    rb.addEventListener('click', () => this.resetCols()); rr.appendChild(rb); picker.appendChild(rr);
+    this._pickerEl = picker; this._buildPickerRows(picker); wrap.appendChild(picker);
+  }
+  _buildPickerRows(picker) {
+    const ordered = this._orderedCols();
+    ordered.forEach((c, idx) => {
+      const row = document.createElement('div'); row.dataset.key = c.key;
+      row.style.cssText = 'display:flex;align-items:center;gap:5px;padding:3px 8px;font-size:11px;color:#303030';
+      row.onmouseover = () => row.style.background='#f5f8ff'; row.onmouseout = () => row.style.background='';
+      const cb = document.createElement('input'); cb.type='checkbox'; cb.checked=this.colState[c.key]?.visible!==false;
+      cb.style.cssText='accent-color:#387ed1;cursor:pointer;flex-shrink:0';
+      cb.addEventListener('change', () => this.toggleCol(c.key));
+      const lbl = document.createElement('span'); lbl.textContent=c.label;
+      lbl.style.cssText='flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
+      const bL = document.createElement('button'); bL.textContent='\u2190'; bL.title='Move left';
+      bL.style.cssText='font-size:10px;padding:0 4px;border:1px solid #e0e0e0;border-radius:2px;background:#fafafa;cursor:pointer;color:#555;line-height:16px';
+      bL.disabled=idx===0; bL.addEventListener('click', () => this.moveCol(c.key,-1));
+      const bR = document.createElement('button'); bR.textContent='\u2192'; bR.title='Move right';
+      bR.style.cssText='font-size:10px;padding:0 4px;border:1px solid #e0e0e0;border-radius:2px;background:#fafafa;cursor:pointer;color:#555;line-height:16px';
+      bR.disabled=idx===ordered.length-1; bR.addEventListener('click', () => this.moveCol(c.key,1));
+      row.appendChild(cb); row.appendChild(lbl); row.appendChild(bL); row.appendChild(bR); picker.appendChild(row);
+    });
+  }
+  _refreshPicker() {
+    if (!this._pickerEl || !this._pickerWrap) return;
+    while (this._pickerEl.children.length > 1) this._pickerEl.removeChild(this._pickerEl.lastChild);
+    this._buildPickerRows(this._pickerEl);
+  }
+  _closePicker() { if (this._pickerWrap) { const p=this._pickerWrap.querySelector('.tk-col-picker'); if(p){p.remove();this._pickerOpen=false;} } }
+}
+
+// ── Main IIFE ─────────────────────────────────────────────────────────────────
+(() => {
+  const apiStatus = {{ status|tojson }};
+  const state = { timer: null, intervalSec: 10, sse: null, lastSeq: 0 };
+  const dataTabs = ['orders','trades','positions','holdings','logs'];
+  const autoSels = Array.from(document.querySelectorAll('.thin-auto-refresh'));
+  autoSels.forEach(sel => { sel.value = '10'; });
+
+  // Init TkTable for data tabs (search + CSV + columns + image)
+  const tables = {};
+  dataTabs.forEach(kind => {
+    const wrap = document.getElementById('thinwrap-' + kind);
+    const tb   = document.getElementById('thintb-' + kind);
+    if (!wrap || !tb) return;
+    const t = new TkTable(kind, wrap);
+    tables[kind] = t;
+    t.buildControls(tb);
+  });
+
+  // ── Form-only panes: add search + image export toolbar ─────────────────────
+  function buildFormPaneControls(paneId) {
+    const tb = document.getElementById('thintb-' + paneId);
+    if (!tb) return;
+    // Search — highlights matching labels/values/inputs in the pane
+    const search = document.createElement('input');
+    search.className = 'tk-inp'; search.placeholder = 'Search\u2026';
+    search.style.cssText = 'width:160px;height:24px;font-size:11px';
+    search.addEventListener('input', e => {
+      const q = e.target.value.trim().toLowerCase();
+      const pane = document.getElementById('tp-' + paneId);
+      if (!pane) return;
+      pane.querySelectorAll('.tk-lbl, .tk-val, .tk-inp, .tk-note').forEach(el => {
+        const txt = (el.tagName === 'INPUT' ? el.value : el.textContent).toLowerCase();
+        if (q && txt.includes(q)) el.classList.add('tk-hl');
+        else el.classList.remove('tk-hl');
+      });
+    });
+    tb.appendChild(search);
+    // Image export
+    const imgBtn = document.createElement('button'); imgBtn.className = 'tk-btn g';
+    imgBtn.style.cssText = 'height:24px;font-size:11px;padding:0 9px'; imgBtn.textContent = '\u2750 Image';
+    imgBtn.title = 'Export this tab as PNG image';
+    imgBtn.addEventListener('click', () => exportPaneImage(document.getElementById('tp-' + paneId), paneId));
+    tb.appendChild(imgBtn);
+  }
+  buildFormPaneControls('login');
+  buildFormPaneControls('place_order');
+
+  // ── Status helpers ──────────────────────────────────────────────────────────
+  function activeTab() {
+    const btn = document.querySelector('#thinTabBar .tt.act');
+    return btn ? btn.dataset.tab : 'login';
+  }
+  function setDot(dotId, badgeId, on) {
+    const d = document.getElementById(dotId), b = document.getElementById(badgeId);
+    if (d) d.className = 'tk-dot ' + (on ? 'on' : 'off');
+    if (b) b.textContent = on ? 'On' : 'Off';
+  }
+  function setText(id, val) { const el = document.getElementById(id); if (el) el.textContent = val || '-'; }
+  function setStatus(status) {
+    if (!status) return;
+    setText('thinHostCard', status.host); setText('thinInteractiveUser', status.interactive_user_id);
+    setText('thinMarketUser', status.market_data_user_id); setText('thinLastLogin', status.last_login_at);
+    setText('thinInteractiveToken', status.interactive_token_masked); setText('thinMarketToken', status.market_data_token_masked);
+    setText('thinSocketEvent', status.interactive_socket_last_event_name);
+    setText('thinSocketLastMessage', status.interactive_socket_last_message_at);
+    setText('thinSocketError', status.interactive_socket_error);
+    setText('thinLastMsg', status.last_status_message || 'Idle');
+    setDot('thinIntDot',    'thinInteractiveBadge', !!status.interactive_connected);
+    setDot('thinMktDot',    'thinMarketBadge',      !!status.market_data_connected);
+    setDot('thinSocketDot', 'thinSocketBadge',      !!status.interactive_socket_connected);
+  }
+  async function refreshStatus() {
+    try {
+      const res = await fetch('{{ url_for("thincred_status_api") }}', { credentials: 'same-origin' });
+      const data = await res.json();
+      if (data && data.ok) setStatus(data.status || {});
+    } catch(_) {}
+  }
+
+  // ── Table render ────────────────────────────────────────────────────────────
+  function renderTable(kind, payload) {
+    const t = tables[kind];
+    const meta = document.getElementById('thin-' + kind + '-meta');
+    const empty = document.getElementById('thin-' + kind + '-empty');
+    if (!payload.ok) {
+      if (meta) meta.textContent = payload.message || 'Load failed.';
+      if (empty) { empty.hidden = false; empty.textContent = payload.message || 'Load failed.'; }
+      if (t) { const tbl = t.el.querySelector('table'); if (tbl) tbl.hidden = true; }
+      return;
+    }
+    if (!t) return;
+    const cols = payload.columns || [], rows = payload.rows || [];
+    if (cols.length) t.setData(cols, rows);
+    if (meta) meta.textContent = `${rows.length} rows | ${payload.fetched_at || 'just now'}`;
+  }
+
+  // ── SSE stream ──────────────────────────────────────────────────────────────
+  function applySocketUpdate(packet) {
+    if (!packet || packet.type !== 'thincred_update') return;
+    if (packet.socket) {
+      setStatus({ ...apiStatus, ...packet.socket,
+        interactive_socket_connected:       !!packet.socket.connected,
+        interactive_socket_last_event_name: packet.socket.last_event_name || '',
+        interactive_socket_last_message_at: packet.socket.last_message_at || '',
+        interactive_socket_error:           packet.socket.last_error || ''
+      });
+    }
+    (packet.datasets || []).forEach(ds => { if (ds && ds.kind) renderTable(ds.kind, { ok: true, ...ds }); });
+    state.lastSeq = Math.max(state.lastSeq, Number(packet.seq || 0));
+  }
+  function connectStream() {
+    if (state.sse) { state.sse.close(); state.sse = null; }
+    const es = new EventSource(`{{ url_for("thincred_stream_api") }}?since=${encodeURIComponent(state.lastSeq || 0)}`);
+    es.onmessage = evt => { try { const d=JSON.parse(evt.data||'{}'); if(d.type!=='keepalive') applySocketUpdate(d); } catch(_){} };
+    es.onerror = () => { if(state.sse===es){ es.close(); state.sse=null; setTimeout(connectStream,3000); } };
+    state.sse = es;
+  }
+
+  // ── Data refresh ────────────────────────────────────────────────────────────
+  async function refreshKind(kind) {
+    const meta = document.getElementById('thin-' + kind + '-meta');
+    if (meta) meta.textContent = 'Loading\u2026';
+    try {
+      const url = kind === 'logs'
+        ? '{{ url_for("thincred_logs_api") }}'
+        : '{{ url_for("thincred_data_api") }}?kind=' + encodeURIComponent(kind);
+      renderTable(kind, await (await fetch(url, { credentials: 'same-origin' })).json() || {});
+    } catch(err) {
+      renderTable(kind, { ok: false, message: err.message || 'Request failed.' });
+    } finally { refreshStatus(); }
+  }
+  function restartAuto() {
+    if (state.timer) { clearInterval(state.timer); state.timer = null; }
+    const sel = autoSels[0]; state.intervalSec = Number(sel && sel.value || 0);
+    if (!state.intervalSec) return;
+    state.timer = setInterval(() => { const k=activeTab(); if(dataTabs.includes(k)) refreshKind(k); }, state.intervalSec * 1000);
+  }
+
+  // ── Tab switching ───────────────────────────────────────────────────────────
+  (function() {
+    const tabBar = document.getElementById('thinTabBar'); if (!tabBar) return;
+    const btns = tabBar.querySelectorAll('[data-tab]');
+    const panes = {};
+    document.querySelectorAll('.tk-pane[id]').forEach(p => { panes[p.id] = p; });
+    function showTab(key) {
+      btns.forEach(b => b.classList.toggle('act', b.dataset.tab === key));
+      Object.keys(panes).forEach(id => panes[id].classList.remove('act'));
+      if (panes['tp-' + key]) panes['tp-' + key].classList.add('act');
+      history.replaceState({}, '', '?tt=' + encodeURIComponent(key));
+      if (dataTabs.includes(key)) refreshKind(key);
+      restartAuto();
+    }
+    btns.forEach(btn => btn.addEventListener('click', () => showTab(btn.dataset.tab)));
+  })();
+
+  document.querySelectorAll('[data-thin-refresh]').forEach(btn => {
+    btn.addEventListener('click', () => refreshKind(btn.getAttribute('data-thin-refresh')));
+  });
+  autoSels.forEach(sel => sel.addEventListener('change', () => {
+    autoSels.forEach(other => { if (other !== sel) other.value = sel.value; });
+    restartAuto();
+  }));
+
+  setStatus(apiStatus || {});
+  refreshStatus();
+  if (dataTabs.includes(activeTab())) refreshKind(activeTab());
+  restartAuto();
+  connectStream();
+})();
+</script>
+{% endblock %}

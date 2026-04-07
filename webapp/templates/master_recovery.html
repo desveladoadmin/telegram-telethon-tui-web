@@ -1,0 +1,39 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+    .auth-wrap { max-width: 520px; margin: 1.5rem auto; }
+    .auth-card { border: 0; border-radius: 14px; overflow: hidden; box-shadow: 0 12px 28px rgba(0,0,0,.08); }
+    .auth-head { background: linear-gradient(130deg, #5c1b1b 0%, #b23535 100%); color: #fff; padding: .9rem 1rem; }
+</style>
+<div class="auth-wrap zpl-page">
+    <div class="card auth-card">
+        <div class="auth-head">
+            <div class="fw-semibold">Master Emergency Recovery</div>
+            <div class="small opacity-75">Use only recovery code issued in System Admin</div>
+        </div>
+        <div class="card-body p-3">
+            <form method="POST" class="row g-2">
+                <div class="col-12">
+                    <label class="form-label small">Master Username</label>
+                    <input type="text" name="username" class="form-control form-control-sm" required>
+                </div>
+                <div class="col-12">
+                    <label class="form-label small">Emergency Recovery Code</label>
+                    <input type="text" name="recovery_code" class="form-control form-control-sm text-uppercase" required>
+                </div>
+                <div class="col-12">
+                    <label class="form-label small">New Password</label>
+                    <input type="password" name="new_password" class="form-control form-control-sm" minlength="8" required>
+                </div>
+                <div class="col-12">
+                    <label class="form-label small">Confirm New Password</label>
+                    <input type="password" name="confirm_password" class="form-control form-control-sm" minlength="8" required>
+                </div>
+                <div class="col-12 d-grid">
+                    <button class="btn btn-danger btn-sm">Recover Master Access</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

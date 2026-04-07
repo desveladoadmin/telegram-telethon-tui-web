@@ -1,0 +1,627 @@
+/* ═══════════════════════════════════════════════════════════════════════
+   ZPL OVERRIDE — Enforces algo_execution terminal style across ALL pages
+   Loaded LAST (before </body>) to win over per-template inline styles.
+   Reference: algo_execution.html .tk-* design system
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── BASE: match algo_execution .tk class ── */
+div.main-content.zpl-page, .zpl-page {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif !important;
+  font-size: 12px !important;
+  color: #303030 !important;
+  line-height: 1.5 !important;
+}
+
+/* ── TABS: match .tk-tabbar exactly ── */
+div.main-content.zpl-page .nav-tabs,
+.zpl-tabs,
+.nav-tabs.zpl-tabs {
+  display: flex !important;
+  align-items: center !important;
+  background-color: #fff !important;
+  border-bottom: 2px solid #ececec !important;
+  padding: 0 12px !important;
+  min-height: 34px !important;
+  gap: 2px !important;
+  flex-wrap: wrap !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+}
+div.main-content.zpl-page .nav-tabs::-webkit-scrollbar,
+.zpl-tabs::-webkit-scrollbar { display: none !important; }
+
+div.main-content.zpl-page .nav-tabs .nav-link,
+.zpl-tabs .nav-link,
+.nav-tabs.zpl-tabs .nav-link {
+  padding: 0 13px !important;
+  height: 34px !important;
+  line-height: 34px !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  color: #666 !important;
+  border: none !important;
+  background: none !important;
+  cursor: pointer !important;
+  border-bottom: 2px solid transparent !important;
+  margin-bottom: -2px !important;
+  white-space: nowrap !important;
+  transition: color .12s, border-color .12s !important;
+  letter-spacing: .01em !important;
+  border-radius: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+div.main-content.zpl-page .nav-tabs .nav-link:hover,
+.zpl-tabs .nav-link:hover {
+  color: #387ed1 !important;
+  background: rgba(56,126,209,.06) !important;
+  border-radius: 3px 3px 0 0 !important;
+  border-bottom-color: transparent !important;
+}
+div.main-content.zpl-page .nav-tabs .nav-link.active,
+.zpl-tabs .nav-link.active {
+  color: #387ed1 !important;
+  border-bottom-color: #387ed1 !important;
+  font-weight: 600 !important;
+  background: rgba(56,126,209,.07) !important;
+  border-radius: 3px 3px 0 0 !important;
+}
+
+/* Tab number badge */
+.zpl-tab-num {
+  font-family: 'SFMono-Regular', Consolas, monospace !important;
+  font-size: 9px !important;
+  font-weight: 700 !important;
+  padding: 1px 5px !important;
+  border-radius: 3px !important;
+  background: #f0f0f0 !important;
+  color: #999 !important;
+}
+div.main-content.zpl-page .nav-tabs .nav-link.active .zpl-tab-num,
+.zpl-tabs .nav-link.active .zpl-tab-num {
+  background: rgba(56,126,209,.12) !important;
+  color: #387ed1 !important;
+}
+
+/* ── SUB-TABS / PILLS: same underline style ── */
+div.main-content.zpl-page .nav-pills,
+.zpl-subtabs,
+.nav-pills.zpl-subtabs {
+  display: flex !important;
+  align-items: center !important;
+  background-color: #fff !important;
+  border-bottom: 1px solid #ececec !important;
+  padding: 0 12px !important;
+  min-height: 30px !important;
+  gap: 2px !important;
+}
+div.main-content.zpl-page .nav-pills .nav-link,
+.zpl-subtabs .nav-link {
+  padding: 0 11px !important;
+  height: 30px !important;
+  line-height: 30px !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  color: #666 !important;
+  border: none !important;
+  background: none !important;
+  border-bottom: 2px solid transparent !important;
+  margin-bottom: -1px !important;
+  border-radius: 3px 3px 0 0 !important;
+  transition: color .12s, border-color .12s !important;
+}
+div.main-content.zpl-page .nav-pills .nav-link:hover,
+.zpl-subtabs .nav-link:hover {
+  color: #387ed1 !important;
+  background: rgba(56,126,209,.06) !important;
+}
+div.main-content.zpl-page .nav-pills .nav-link.active,
+.zpl-subtabs .nav-link.active {
+  color: #387ed1 !important;
+  border-bottom-color: #387ed1 !important;
+  background: rgba(56,126,209,.07) !important;
+  font-weight: 600 !important;
+}
+
+/* ── TAB PANES: match .tk-pane ── */
+div.main-content.zpl-page .tab-pane {
+  padding: 8px 12px !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+div.main-content.zpl-page .tab-content {
+  border: none !important;
+  padding: 0 !important;
+  background: #f8f8f8 !important;
+}
+
+/* ── FORMS: match .tk-inp / .tk-lbl / .tk-field ── */
+div.main-content.zpl-page .form-control,
+div.main-content.zpl-page .form-control-sm,
+div.main-content.zpl-page .form-select,
+div.main-content.zpl-page .form-select-sm {
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 0 7px !important;
+  border: 1px solid #ddd !important;
+  border-radius: 3px !important;
+  font-size: 11.5px !important;
+  color: #303030 !important;
+  background-color: #fafafa !important;
+  outline: none !important;
+  box-shadow: none !important;
+  line-height: 1.4 !important;
+}
+div.main-content.zpl-page .form-control:focus,
+div.main-content.zpl-page .form-select:focus {
+  border-color: #387ed1 !important;
+  background-color: #fff !important;
+  box-shadow: 0 0 0 2px rgba(56,126,209,.1) !important;
+}
+/* Fix: form-select needs extra right padding for dropdown arrow */
+div.main-content.zpl-page .form-select,
+div.main-content.zpl-page .form-select-sm {
+  padding-right: 28px !important;
+  background-position: right 8px center !important;
+  background-size: 12px !important;
+}
+
+div.main-content.zpl-page textarea.form-control {
+  height: auto !important;
+  min-height: 50px !important;
+  padding: 5px 7px !important;
+}
+div.main-content.zpl-page .form-label,
+div.main-content.zpl-page label.form-label {
+  font-size: 9.5px !important;
+  color: #999 !important;
+  text-transform: uppercase !important;
+  letter-spacing: .05em !important;
+  font-weight: 600 !important;
+  margin-bottom: 2px !important;
+}
+div.main-content.zpl-page .form-check-label {
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  color: #555 !important;
+}
+div.main-content.zpl-page .form-check-input {
+  accent-color: #387ed1 !important;
+  width: 12px !important;
+  height: 12px !important;
+  border-color: #ddd !important;
+}
+div.main-content.zpl-page .form-check-input:checked {
+  background-color: #387ed1 !important;
+  border-color: #387ed1 !important;
+}
+div.main-content.zpl-page .form-switch .form-check-input {
+  width: 28px !important;
+  height: 14px !important;
+}
+div.main-content.zpl-page .form-switch .form-check-input:checked {
+  background-color: #387ed1 !important;
+  border-color: #387ed1 !important;
+}
+
+/* ── BUTTONS: match .tk-btn ── */
+div.main-content.zpl-page .btn,
+div.main-content.zpl-page .btn-sm {
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 0 11px !important;
+  border-radius: 3px !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  border: 1px solid transparent !important;
+  white-space: nowrap !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  line-height: 1 !important;
+  transition: background .12s, color .12s !important;
+}
+div.main-content.zpl-page .btn-primary,
+div.main-content.zpl-page .btn-oracle-primary {
+  background: #387ed1 !important; color: #fff !important; border-color: #387ed1 !important;
+}
+div.main-content.zpl-page .btn-primary:hover,
+div.main-content.zpl-page .btn-oracle-primary:hover { background: #2d6bbf !important; }
+div.main-content.zpl-page .btn-success {
+  background: #28a745 !important; color: #fff !important; border-color: #28a745 !important;
+}
+div.main-content.zpl-page .btn-success:hover { background: #1e8a38 !important; }
+div.main-content.zpl-page .btn-secondary,
+div.main-content.zpl-page .btn-oracle {
+  background-color: #fff !important; color: #555 !important; border: 1px solid #d0d0d0 !important;
+}
+div.main-content.zpl-page .btn-secondary:hover,
+div.main-content.zpl-page .btn-oracle:hover { background: #f3f3f3 !important; }
+div.main-content.zpl-page .btn-danger {
+  background-color: #fff !important; color: #dc3545 !important; border: 1px solid #dc3545 !important;
+}
+div.main-content.zpl-page .btn-danger:hover { background: #fff0f1 !important; }
+div.main-content.zpl-page .btn-warning {
+  background-color: #fff !important; color: #e09900 !important; border: 1px solid #e09900 !important;
+}
+div.main-content.zpl-page .btn-warning:hover { background: #fff8e1 !important; }
+div.main-content.zpl-page .btn-outline-primary {
+  background: transparent !important; color: #387ed1 !important; border: 1px solid #387ed1 !important;
+}
+div.main-content.zpl-page .btn-outline-primary:hover { background: rgba(56,126,209,.06) !important; }
+div.main-content.zpl-page .btn-outline-secondary {
+  background: transparent !important; color: #555 !important; border: 1px solid #d0d0d0 !important;
+}
+div.main-content.zpl-page .btn-outline-secondary:hover { background: #f3f3f3 !important; }
+div.main-content.zpl-page .btn-outline-success {
+  background: transparent !important; color: #28a745 !important; border: 1px solid #28a745 !important;
+}
+div.main-content.zpl-page .btn-outline-danger {
+  background: transparent !important; color: #dc3545 !important; border: 1px solid #dc3545 !important;
+}
+div.main-content.zpl-page .btn-outline-dark {
+  background: transparent !important; color: #303030 !important; border: 1px solid #999 !important;
+}
+div.main-content.zpl-page .btn-outline-warning {
+  background: transparent !important; color: #e09900 !important; border: 1px solid #e09900 !important;
+}
+
+/* ── CARDS: match .tk-section ── */
+div.main-content.zpl-page .card {
+  background-color: #fff !important;
+  border: 1px solid #e2e2e2 !important;
+  border-radius: 4px !important;
+  box-shadow: none !important;
+  overflow: hidden !important;
+}
+div.main-content.zpl-page .card-header {
+  padding: 6px 10px !important;
+  border-bottom: 1px solid #ebebeb !important;
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: .06em !important;
+  color: #888 !important;
+  background-color: #fff !important;
+}
+div.main-content.zpl-page .card-body { padding: 9px 11px !important; }
+
+/* ── TABLES: match .tk-wrap table ── */
+div.main-content.zpl-page .table {
+  width: 100% !important;
+  border-collapse: collapse !important;
+  font-size: 11.5px !important;
+  color: #303030 !important;
+}
+div.main-content.zpl-page .table thead th {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 1 !important;
+  background-color: #fafafa !important;
+  border-bottom: 1px solid #e2e2e2 !important;
+  padding: 4px 8px !important;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: .05em !important;
+  color: #999 !important;
+  white-space: nowrap !important;
+  text-align: left !important;
+}
+div.main-content.zpl-page .table td {
+  padding: 3px 8px !important;
+  border-bottom: 1px solid #f4f4f4 !important;
+  white-space: nowrap !important;
+  line-height: 1.7 !important;
+  vertical-align: middle !important;
+}
+div.main-content.zpl-page .table tbody tr:last-child td { border-bottom: none !important; }
+div.main-content.zpl-page .table tbody tr:hover td { background-color: #f5f8ff !important; }
+
+/* Right-aligned number cells */
+div.main-content.zpl-page .text-end, div.main-content.zpl-page .text-right {
+  font-variant-numeric: tabular-nums !important;
+  font-family: 'SFMono-Regular', Consolas, monospace !important;
+}
+
+/* ── BADGES: match .rms-badge style ── */
+div.main-content.zpl-page .badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 2px 9px !important;
+  border-radius: 20px !important;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  letter-spacing: .05em !important;
+  white-space: nowrap !important;
+}
+div.main-content.zpl-page .badge.bg-success { background: #dcfce7 !important; color: #15803d !important; border: 1px solid #bbf7d0 !important; }
+div.main-content.zpl-page .badge.bg-danger { background: #fee2e2 !important; color: #991b1b !important; border: 1px solid #fecaca !important; }
+div.main-content.zpl-page .badge.bg-warning { background: #fef9c3 !important; color: #854d0e !important; border: 1px solid #fef08a !important; }
+div.main-content.zpl-page .badge.bg-primary { background: #e0f2fe !important; color: #0369a1 !important; border: 1px solid #bae6fd !important; }
+div.main-content.zpl-page .badge.bg-secondary { background: #f0f0f0 !important; color: #555 !important; border: 1px solid #ddd !important; }
+div.main-content.zpl-page .badge.bg-info { background: #e0f2fe !important; color: #0369a1 !important; border: 1px solid #bae6fd !important; }
+
+/* ── ALERTS: terminal-compact style ── */
+div.main-content.zpl-page .alert {
+  font-size: 11.5px !important;
+  border-radius: 3px !important;
+  padding: 6px 10px !important;
+  border-width: 1px !important;
+  margin-bottom: 8px !important;
+}
+div.main-content.zpl-page .alert-success { background: #dcfce7 !important; border-color: #bbf7d0 !important; color: #15803d !important; }
+div.main-content.zpl-page .alert-danger { background: #fee2e2 !important; border-color: #fecaca !important; color: #991b1b !important; }
+div.main-content.zpl-page .alert-warning { background: #fef9c3 !important; border-color: #fef08a !important; color: #854d0e !important; }
+div.main-content.zpl-page .alert-info { background: #e0f2fe !important; border-color: #bae6fd !important; color: #0369a1 !important; }
+
+/* ── MODALS: dark header terminal style ── */
+div.main-content.zpl-page .modal-content {
+  border: 0 !important;
+  border-radius: 6px !important;
+  overflow: hidden !important;
+  box-shadow: 0 12px 40px rgba(0,0,0,.2) !important;
+}
+div.main-content.zpl-page .modal-header {
+  background: #1a2332 !important;
+  border-bottom: 1px solid rgba(255,255,255,.1) !important;
+  padding: 8px 12px !important;
+  color: #e8f0fe !important;
+}
+div.main-content.zpl-page .modal-header .modal-title { color: #e8f0fe !important; font-size: 12px !important; font-weight: 700 !important; }
+div.main-content.zpl-page .modal-header .btn-close { filter: invert(1) grayscale(100%) brightness(200%) !important; }
+div.main-content.zpl-page .modal-body { padding: 10px 12px !important; }
+div.main-content.zpl-page .modal-footer {
+  background-color: #fafafa !important;
+  border-top: 1px solid #e2e2e2 !important;
+  padding: 6px 12px !important;
+}
+
+/* ── TYPOGRAPHY ── */
+div.main-content.zpl-page h5 { font-size: 12px !important; font-weight: 700 !important; color: #303030 !important; margin-bottom: 6px !important; }
+div.main-content.zpl-page h6 { font-size: 11px !important; font-weight: 700 !important; color: #303030 !important; }
+div.main-content.zpl-page .text-muted { color: #999 !important; }
+div.main-content.zpl-page .small, div.main-content.zpl-page small { font-size: 10.5px !important; }
+div.main-content.zpl-page .text-success, div.main-content.zpl-page .pos { color: #178a44 !important; font-weight: 600 !important; }
+div.main-content.zpl-page .text-danger, div.main-content.zpl-page .neg { color: #d43725 !important; font-weight: 600 !important; }
+div.main-content.zpl-page .text-warning { color: #e09900 !important; }
+div.main-content.zpl-page .text-primary { color: #387ed1 !important; }
+
+/* ── DROPDOWN ── */
+div.main-content.zpl-page .dropdown-menu {
+  border: 1px solid #e2e2e2 !important;
+  border-radius: 4px !important;
+  box-shadow: 0 6px 20px rgba(0,0,0,.1) !important;
+  font-size: 11.5px !important;
+  padding: 3px 0 !important;
+}
+div.main-content.zpl-page .dropdown-item {
+  font-size: 11.5px !important;
+  padding: 4px 10px !important;
+  color: #303030 !important;
+}
+div.main-content.zpl-page .dropdown-item:hover {
+  background-color: #f5f8ff !important;
+  color: #387ed1 !important;
+}
+
+/* ── SCROLLABLE CONTAINERS ── */
+div.main-content.zpl-page .scrollable-table-container {
+  background-color: #fff !important;
+  border: 1px solid #e2e2e2 !important;
+  border-radius: 4px !important;
+  overflow: auto !important;
+}
+
+/* ── PAGINATION ── */
+div.main-content.zpl-page .page-link {
+  font-size: 11px !important;
+  padding: 3px 8px !important;
+  border-color: #ddd !important;
+  color: #555 !important;
+}
+div.main-content.zpl-page .page-link:hover { background-color: #f5f8ff !important; color: #387ed1 !important; }
+div.main-content.zpl-page .page-item.active .page-link { background: #387ed1 !important; border-color: #387ed1 !important; color: #fff !important; }
+
+/* ── EMPTY STATE ── */
+div.main-content.zpl-page .text-center.text-muted {
+  padding: 20px !important;
+  font-size: 11.5px !important;
+  color: #bbb !important;
+}
+
+
+/* ═══ INSTANT TAB SWITCHING ═══ */
+/* Kill all Bootstrap fade transitions on tabs for instant switching */
+.tab-pane {
+  opacity: 1 !important;
+  transition: none !important;
+}
+.tab-pane.fade {
+  opacity: 1 !important;
+  transition: none !important;
+}
+.tab-pane.fade:not(.show) {
+  display: none !important;
+  opacity: 0 !important;
+}
+.tab-pane.fade.show {
+  display: block !important;
+  opacity: 1 !important;
+}
+/* Also kill fade on non-Bootstrap custom panes */
+.tk-pane {
+  transition: none !important;
+}
+/* Kill nav-link transitions for snappier feel */
+div.main-content.zpl-page .nav-tabs .nav-link,
+div.main-content.zpl-page .nav-pills .nav-link {
+  transition: color 0s, border-color 0s, background 0s !important;
+}
+/* Instant card/section visibility */
+.collapse.show {
+  transition: none !important;
+}
+.collapsing {
+  transition: height 0.1s ease !important;
+}
+
+
+/* ═══ UI POLISH — Sleeker look for all pages ═══ */
+
+/* Page-level background consistency */
+div.main-content.zpl-page {
+  background: #f8f8f8 !important;
+}
+
+/* Better card shadows and borders */
+div.main-content.zpl-page .card {
+  box-shadow: 0 1px 2px rgba(0,0,0,.04) !important;
+  border-color: #e2e2e2 !important;
+  border-radius: 4px !important;
+}
+div.main-content.zpl-page .card-header {
+  background-color: #fafafa !important;
+  border-bottom-color: #e8e8e8 !important;
+  padding: 6px 10px !important;
+  font-size: 10px !important;
+  color: #888 !important;
+  font-weight: 700 !important;
+  letter-spacing: .06em !important;
+}
+
+/* Form groups — tighter spacing */
+div.main-content.zpl-page .mb-3 { margin-bottom: 8px !important; }
+div.main-content.zpl-page .mb-4 { margin-bottom: 10px !important; }
+div.main-content.zpl-page .p-3 { padding: 10px !important; }
+div.main-content.zpl-page .p-4 { padding: 12px !important; }
+div.main-content.zpl-page .py-2 { padding-top: 5px !important; padding-bottom: 5px !important; }
+div.main-content.zpl-page .mt-3 { margin-top: 8px !important; }
+
+/* Filter bars — sleek horizontal strip */
+div.main-content.zpl-page .row.g-2,
+div.main-content.zpl-page .row.g-3 {
+  --bs-gutter-x: 6px !important;
+  --bs-gutter-y: 6px !important;
+}
+
+/* Input groups */
+div.main-content.zpl-page .input-group-text {
+  background-color: #fafafa !important;
+  border-color: #ddd !important;
+  font-size: 11px !important;
+  padding: 0 8px !important;
+  color: #888 !important;
+  height: 26px !important;
+}
+
+/* Accordion / collapse — smoother */
+div.main-content.zpl-page .accordion-button {
+  padding: 6px 10px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  background-color: #fafafa !important;
+  color: #303030 !important;
+  box-shadow: none !important;
+}
+div.main-content.zpl-page .accordion-button:not(.collapsed) {
+  background-color: #f0f6ff !important;
+  color: #387ed1 !important;
+}
+div.main-content.zpl-page .accordion-body {
+  padding: 8px 10px !important;
+  font-size: 11.5px !important;
+}
+
+/* Summary/KPI cards */
+div.main-content.zpl-page .border.rounded {
+  border-color: #e2e2e2 !important;
+  border-radius: 4px !important;
+}
+div.main-content.zpl-page .border.rounded .small.text-muted {
+  font-size: 9px !important;
+  text-transform: uppercase !important;
+  letter-spacing: .05em !important;
+  font-weight: 700 !important;
+}
+div.main-content.zpl-page .border.rounded .fw-bold {
+  font-size: 13px !important;
+  font-family: 'SFMono-Regular', Consolas, monospace !important;
+}
+
+/* Links inside pages */
+div.main-content.zpl-page a:not(.nav-link):not(.btn):not(.dropdown-item) {
+  color: #387ed1 !important;
+  text-decoration: none !important;
+}
+div.main-content.zpl-page a:not(.nav-link):not(.btn):not(.dropdown-item):hover {
+  color: #2d6bbf !important;
+  text-decoration: underline !important;
+}
+
+/* Horizontal rule */
+div.main-content.zpl-page hr {
+  border-color: #e8e8e8 !important;
+  opacity: 1 !important;
+  margin: 8px 0 !important;
+}
+
+/* Progress bars */
+div.main-content.zpl-page .progress {
+  height: 4px !important;
+  border-radius: 999px !important;
+  background: #e8e8e8 !important;
+}
+div.main-content.zpl-page .progress-bar {
+  border-radius: 999px !important;
+}
+
+/* Pill navigation in pages (like performance tab pills) */
+div.main-content.zpl-page .nav-pills .nav-link {
+  border-radius: 3px 3px 0 0 !important;
+}
+
+/* List groups */
+div.main-content.zpl-page .list-group-item {
+  padding: 5px 10px !important;
+  font-size: 11.5px !important;
+  border-color: #e8e8e8 !important;
+}
+
+/* Select styling: using Bootstrap default chevron */
+
+/* Loading shimmer for empty states */
+div.main-content.zpl-page .text-center.text-muted.py-3,
+div.main-content.zpl-page .text-center.text-muted.py-4 {
+  font-size: 11px !important;
+  color: #bbb !important;
+  padding: 16px !important;
+}
+
+/* Form check switch — slimmer */
+div.main-content.zpl-page .form-switch {
+  padding-left: 2.2em !important;
+}
+div.main-content.zpl-page .form-switch .form-check-input {
+  width: 28px !important;
+  height: 14px !important;
+  margin-top: 0.2em !important;
+}
+
+/* Better focus outline for accessibility */
+div.main-content.zpl-page :focus-visible {
+  outline: 2px solid #387ed1 !important;
+  outline-offset: 1px !important;
+}
+div.main-content.zpl-page .form-control:focus-visible,
+div.main-content.zpl-page .form-select:focus-visible,
+div.main-content.zpl-page .btn:focus-visible {
+  outline: none !important;
+}

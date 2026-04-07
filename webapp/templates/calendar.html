@@ -1,0 +1,249 @@
+{% extends "layout.html" %}
+{% block content %}
+{% set ns = namespace(year_total=0, year_pos_days=0, year_neg_days=0, best_day=none, worst_day=none, best_label='', worst_label='') %}
+{% for month_data in yearly_data %}
+  {% for d, amt in month_data.cal_data.items() %}
+    {% set ns.year_total = ns.year_total + amt %}
+    {% if amt > 0 %}{% set ns.year_pos_days = ns.year_pos_days + 1 %}{% endif %}
+    {% if amt < 0 %}{% set ns.year_neg_days = ns.year_neg_days + 1 %}{% endif %}
+    {% if ns.best_day is none or amt > ns.best_day %}
+      {% set ns.best_day = amt %}
+      {% set ns.best_label = month_data.month_name ~ ' ' ~ d %}
+    {% endif %}
+    {% if ns.worst_day is none or amt < ns.worst_day %}
+      {% set ns.worst_day = amt %}
+      {% set ns.worst_label = month_data.month_name ~ ' ' ~ d %}
+    {% endif %}
+  {% endfor %}
+{% endfor %}
+
+<style>
+/* fonts loaded via layout.html vendor/space-grotesk.css + vendor/ibm-plex-sans.css */
+:root{
+  --yc-bg:#f3f6fa;
+  --yc-card:#ffffff;
+  --yc-line:#d6e0ea;
+  --yc-ink:#182230;
+  --yc-muted:#6f7f93;
+  --yc-pos:#148a52;
+  --yc-neg:#cc3946;
+  --yc-accent:#2d78ff;
+}
+
+[data-zpl-theme="dark"] {
+  --yc-bg:#0f141c;
+  --yc-card:#1a2431;
+  --yc-line:#2e3d52;
+  --yc-ink:#e5eef9;
+  --yc-muted:#8fa4bf;
+  --yc-pos:#3ddc97;
+  --yc-neg:#ff6b6b;
+  --yc-accent:#2997ff;
+}
+
+.yc-page{font-family:'IBM Plex Sans',sans-serif;background:var(--yc-bg);margin:-1rem;padding:1rem;min-height:calc(100vh - 48px)}
+.yc-head{display:flex;justify-content:space-between;gap:.8rem;align-items:flex-start;flex-wrap:wrap;margin-bottom:.8rem}
+.yc-title{margin:0;font-family:'Space Grotesk',sans-serif;font-size:1.05rem;letter-spacing:.01em;color:var(--yc-ink)}
+.yc-sub{font-size:.76rem;color:var(--yc-muted);margin-top:.2rem}
+.yc-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.45rem;align-items:end;background:var(--yc-card);border:1px solid var(--yc-line);border-radius:12px;padding:.55rem;min-width:min(860px,100%)}
+.yc-filters .form-select,.yc-filters .form-control{font-size:.78rem}
+.yc-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.55rem;margin-bottom:.75rem}
+.yc-kpi{background:linear-gradient(180deg,#ffffff 0%,#f8fbff 100%);border:1px solid var(--yc-line);border-radius:12px;padding:.62rem .68rem}
+.yc-kpi .k{display:block;font-size:.63rem;color:var(--yc-muted);text-transform:uppercase;letter-spacing:.07em;font-weight:700}
+.yc-kpi .v{display:block;font-size:1rem;color:var(--yc-ink);font-weight:700}
+.yc-kpi .v.pos{color:var(--yc-pos)}
+.yc-kpi .v.neg{color:var(--yc-neg)}
+.yc-legend{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;margin-bottom:.75rem}
+.yc-chip{display:inline-flex;align-items:center;gap:.35rem;border:1px solid var(--yc-line);background:#fff;padding:.22rem .5rem;border-radius:999px;font-size:.7rem;color:#314358}
+.yc-dot{width:8px;height:8px;border-radius:50%}
+.yc-dot.pos{background:var(--yc-pos)}
+.yc-dot.neg{background:var(--yc-neg)}
+.yc-dot.neu{background:#b5c4d4}
+.yc-chip-btn{cursor:pointer;user-select:none}
+.yc-chip-btn.active{border-color:#9ac0ff;background:#edf4ff;color:#12409a}
+.yc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:.7rem}
+.yc-month{background:var(--yc-card);border:1px solid var(--yc-line);border-radius:14px;overflow:hidden;box-shadow:0 6px 22px rgba(17,31,51,.06)}
+.yc-month-head{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.62rem .68rem;background:linear-gradient(180deg,#f8fbff 0%,#eef4fb 100%);border-bottom:1px solid var(--yc-line)}
+.yc-month-title{font-weight:700;font-family:'Space Grotesk',sans-serif;font-size:.9rem;color:#1e2b3f}
+.yc-month-total{font-weight:700;font-size:.82rem}
+.yc-month-total.pos{color:var(--yc-pos)}
+.yc-month-total.neg{color:var(--yc-neg)}
+.yc-month-meta{display:flex;gap:.3rem;flex-wrap:wrap;padding:.4rem .6rem;border-bottom:1px solid #edf2f7;background:#fbfdff}
+.yc-mini-pill{border:1px solid var(--yc-line);border-radius:999px;padding:.12rem .45rem;font-size:.64rem;color:#516378;background:#fff}
+.yc-table-wrap{padding:.45rem .52rem .55rem}
+.table.yc-cal{margin:0;table-layout:fixed}
+.table.yc-cal thead th{font-size:.64rem;text-align:center;color:#6b7b90;background:#f2f7fd;border-color:#e2ebf5;padding:.26rem 0}
+.table.yc-cal td{border-color:#edf2f7;padding:.1rem;height:44px;vertical-align:top;background:#fff;position:relative;transition:all .12s ease}
+.table.yc-cal td.empty{background:#f8fafc}
+.yc-day{font-size:.66rem;color:#55677e;font-weight:600;line-height:1}
+.yc-amt{display:block;font-size:.62rem;font-weight:700;line-height:1.2;margin-top:.2rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.yc-amt.pos{color:var(--yc-pos)}
+.yc-amt.neg{color:var(--yc-neg)}
+.table.yc-cal td.has-pnl:hover{outline:1px solid #9ec2ff;z-index:1}
+.table.yc-cal td.dimmed{opacity:.28}
+.table.yc-cal td.lv-pos-1{background:#eef9f2}
+.table.yc-cal td.lv-pos-2{background:#ddf3e5}
+.table.yc-cal td.lv-pos-3{background:#c7ead4}
+.table.yc-cal td.lv-neg-1{background:#fff1f2}
+.table.yc-cal td.lv-neg-2{background:#ffe0e3}
+.table.yc-cal td.lv-neg-3{background:#ffd0d5}
+@media(max-width:991.98px){
+  .yc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .yc-filters{min-width:100%}
+}
+@media(max-width:767.98px){
+  .yc-page{padding:.65rem}
+  .yc-kpis{grid-template-columns:1fr}
+  .yc-grid{grid-template-columns:1fr}
+  .table.yc-cal td{height:38px}
+}
+</style>
+
+<div class="yc-page zpl-page" id="ycPage">
+  <div class="yc-head">
+    <div>
+      <h5 class="yc-title">Yearly {{ 'Net' if metric == 'net' else 'Gross' }} Performance Overview ({{ year }})</h5>
+      <div class="yc-sub">Calendar heat view with month-level stats and quick P&amp;L visibility.</div>
+    </div>
+    <form method="GET" class="yc-filters" id="yearFilterForm">
+      <select name="view_scope" id="ycViewScope" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="company" {% if view_scope == 'company' %}selected{% endif %}>Company</option>
+        <option value="employee" {% if view_scope == 'employee' %}selected{% endif %}>Employee</option>
+        <option value="group" {% if view_scope == 'group' %}selected{% endif %}>Group</option>
+      </select>
+      <select name="employee_id" id="ycEmployee" class="form-select form-select-sm" onchange="this.form.submit()" {% if view_scope != 'employee' %}disabled{% endif %}>
+        <option value="">Select Employee</option>
+        {% for emp in employees %}
+        <option value="{{ emp.id }}" {% if emp_id|string == emp.id|string %}selected{% endif %}>{{ emp.name }}</option>
+        {% endfor %}
+      </select>
+      <select name="group_id" id="ycGroup" class="form-select form-select-sm" onchange="this.form.submit()" {% if view_scope != 'group' %}disabled{% endif %}>
+        <option value="">Select Group</option>
+        {% for g in groups %}
+        <option value="{{ g.id }}" {% if group_id|string == g.id|string %}selected{% endif %}>{{ g.name }}</option>
+        {% endfor %}
+      </select>
+      <select name="metric" class="form-select form-select-sm" onchange="this.form.submit()">
+        <option value="gross" {% if metric != 'net' %}selected{% endif %}>Gross P&amp;L</option>
+        <option value="net" {% if metric == 'net' %}selected{% endif %}>Net P&amp;L</option>
+      </select>
+      <input type="number" name="year" class="form-control form-control-sm" value="{{ year }}" min="2000" max="2100" onchange="this.form.submit()">
+    </form>
+  </div>
+
+  <div class="yc-kpis">
+    <div class="yc-kpi"><span class="k">Year Total</span><span class="v {% if ns.year_total >= 0 %}pos{% else %}neg{% endif %}">{{ currency_symbol }}{{ "%.0f"|format(ns.year_total) }}</span></div>
+    <div class="yc-kpi"><span class="k">Green Days</span><span class="v pos">{{ ns.year_pos_days }}</span></div>
+    <div class="yc-kpi"><span class="k">Red Days</span><span class="v neg">{{ ns.year_neg_days }}</span></div>
+    <div class="yc-kpi"><span class="k">Best / Worst Day</span><span class="v">{{ ns.best_label or '-' }} / {{ ns.worst_label or '-' }}</span></div>
+  </div>
+
+  <div class="yc-legend">
+    <span class="yc-chip"><span class="yc-dot pos"></span>Positive Day</span>
+    <span class="yc-chip"><span class="yc-dot neg"></span>Negative Day</span>
+    <span class="yc-chip"><span class="yc-dot neu"></span>No P&amp;L</span>
+    <button type="button" class="yc-chip yc-chip-btn active" data-filter="all">Show All</button>
+    <button type="button" class="yc-chip yc-chip-btn" data-filter="pos">Only Green</button>
+    <button type="button" class="yc-chip yc-chip-btn" data-filter="neg">Only Red</button>
+  </div>
+
+  <div class="yc-grid" id="ycGrid">
+    {% for month_data in yearly_data %}
+    {% set ms = namespace(total=0, pos=0, neg=0, max_abs=0) %}
+    {% for d, amt in month_data.cal_data.items() %}
+      {% set ms.total = ms.total + amt %}
+      {% if amt > 0 %}{% set ms.pos = ms.pos + 1 %}{% endif %}
+      {% if amt < 0 %}{% set ms.neg = ms.neg + 1 %}{% endif %}
+      {% if amt|abs > ms.max_abs %}{% set ms.max_abs = amt|abs %}{% endif %}
+    {% endfor %}
+    <section class="yc-month" id="month-{{ loop.index }}" data-month="{{ month_data.month_name }}">
+      <div class="yc-month-head">
+        <span class="yc-month-title">{{ month_data.month_name }}</span>
+        <span class="yc-month-total {% if ms.total >= 0 %}pos{% else %}neg{% endif %}">{{ currency_symbol }}{{ "%.0f"|format(ms.total) }}</span>
+      </div>
+      <div class="yc-month-meta">
+        <span class="yc-mini-pill">Green: {{ ms.pos }}</span>
+        <span class="yc-mini-pill">Red: {{ ms.neg }}</span>
+        <span class="yc-mini-pill">Trades: {{ ms.pos + ms.neg }}</span>
+      </div>
+      <div class="yc-table-wrap">
+        <table class="table table-bordered table-sm yc-cal">
+          <thead>
+            <tr><th>M</th><th>T</th><th>W</th><th>T</th><th>F</th><th>S</th><th>S</th></tr>
+          </thead>
+          <tbody>
+            {% for week in month_data.cal %}
+            <tr>
+              {% for day in week %}
+              {% if day == 0 %}
+                <td class="empty"></td>
+              {% else %}
+                {% set amt = month_data.cal_data.get(day, 0) %}
+                {% set level = 0 %}
+                {% if ms.max_abs > 0 and amt != 0 %}
+                  {% set ratio = (amt|abs / ms.max_abs) %}
+                  {% if ratio >= 0.66 %}
+                    {% set level = 3 %}
+                  {% elif ratio >= 0.33 %}
+                    {% set level = 2 %}
+                  {% else %}
+                    {% set level = 1 %}
+                  {% endif %}
+                {% endif %}
+                <td class="{% if amt != 0 %}has-pnl{% endif %} {% if amt > 0 %}lv-pos-{{ level }}{% elif amt < 0 %}lv-neg-{{ level }}{% endif %}" data-sign="{% if amt > 0 %}pos{% elif amt < 0 %}neg{% else %}none{% endif %}" data-amt="{{ amt }}" title="{{ month_data.month_name }} {{ day }}: {{ currency_symbol }}{{ "%.2f"|format(amt) }}">
+                  <span class="yc-day">{{ day }}</span>
+                  {% if amt != 0 %}
+                    <span class="yc-amt {% if amt > 0 %}pos{% else %}neg{% endif %}">{{ "%.0f"|format(amt|abs) }}</span>
+                  {% endif %}
+                </td>
+              {% endif %}
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+(function(){
+  var viewScope = document.getElementById('ycViewScope');
+  var employeeSel = document.getElementById('ycEmployee');
+  var groupSel = document.getElementById('ycGroup');
+  var filterButtons = document.querySelectorAll('.yc-chip-btn');
+  var pnlCells = document.querySelectorAll('.yc-cal td.has-pnl');
+
+  function syncScopeControls(){
+    if (!viewScope) return;
+    var scope = viewScope.value;
+    if (employeeSel) employeeSel.disabled = scope !== 'employee';
+    if (groupSel) groupSel.disabled = scope !== 'group';
+  }
+
+  function applyDayFilter(mode){
+    pnlCells.forEach(function(cell){
+      var sign = cell.getAttribute('data-sign') || 'none';
+      var dim = false;
+      if (mode === 'pos' && sign !== 'pos') dim = true;
+      if (mode === 'neg' && sign !== 'neg') dim = true;
+      cell.classList.toggle('dimmed', dim);
+    });
+    filterButtons.forEach(function(btn){
+      btn.classList.toggle('active', btn.getAttribute('data-filter') === mode);
+    });
+  }
+
+  if (viewScope) viewScope.addEventListener('change', syncScopeControls);
+  syncScopeControls();
+
+  filterButtons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      applyDayFilter(btn.getAttribute('data-filter') || 'all');
+    });
+  });
+})();
+</script>
+{% endblock %}

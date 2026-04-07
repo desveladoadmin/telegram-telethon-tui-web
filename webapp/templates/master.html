@@ -1,0 +1,1703 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   SYSTEM ADMIN — CONTROL ROOM REDESIGN  v3  (2026-03-23)
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Design tokens ── */
+:root{
+  --zpl-bg:#f0f3f9;
+  --zpl-surface:#fff;
+  --zpl-surface2:#f7f9fc;
+  --zpl-line:#dde3ee;
+  --zpl-line:#e8ecf5;
+  --zpl-ink:#0d1626;
+  --zpl-mid:#2d3a50;
+  --zpl-muted:#637085;
+  --zpl-acc:#1a56db;
+  --zpl-acc-bg:rgba(26,86,219,.08);
+  --zpl-acc-bdr:rgba(26,86,219,.22);
+  --zpl-good:#15803d;--zpl-good-bg:rgba(21,128,61,.08);--zpl-good-bdr:rgba(21,128,61,.22);
+  --zpl-bad:#b91c1c;--zpl-bad-bg:rgba(185,28,28,.08);--zpl-bad-bdr:rgba(185,28,28,.22);
+  --zpl-warn:#b45309;--zpl-warn-bg:rgba(180,83,9,.08);--zpl-warn-bdr:rgba(180,83,9,.22);
+  --zpl-mono:'JetBrains Mono','Fira Code','Consolas',monospace;
+  --zpl-r:8px;--zpl-r:5px;
+}
+
+[data-zpl-theme="dark"] {
+  --zpl-bg:#0f141c; --zpl-surface:#1a2431; --zpl-surface2:#151d28;
+  --zpl-line:#2e3d52; --zpl-ink:#e5eef9; --zpl-mid:#b8c8dd; --zpl-muted:#8fa4bf;
+  --zpl-acc:#2997ff; --zpl-acc-bg:rgba(41,151,255,.18); --zpl-acc-bdr:rgba(41,151,255,.35);
+  --zpl-good:#3ddc97; --zpl-good-bg:rgba(61,220,151,.14); --zpl-good-bdr:rgba(61,220,151,.35);
+  --zpl-bad:#ff6b6b; --zpl-bad-bg:rgba(255,107,107,.15); --zpl-bad-bdr:rgba(255,107,107,.34);
+  --zpl-warn:#ffbe55; --zpl-warn-bg:rgba(255,190,85,.15); --zpl-warn-bdr:rgba(255,190,85,.32);
+}
+
+
+
+/* ── iframe loading skeleton ── */
+.zpl-iframe-tab{position:relative}
+.zpl-iframe-tab .sa-iframe-loading{
+  position:absolute;top:50px;left:0;right:0;bottom:0;
+  display:flex;align-items:center;justify-content:center;
+  background:var(--zpl-surface2,#f7f9fc);z-index:1;
+  font-size:.78rem;color:var(--zpl-muted,#637085);gap:.5rem;
+}
+.zpl-iframe-tab .sa-iframe-loading::before{
+  content:'';width:20px;height:20px;border:2px solid var(--zpl-line,#dde3ee);
+  border-top-color:var(--zpl-acc,#1a56db);border-radius:50%;
+  animation:sa-spin .7s linear infinite;
+}
+@keyframes sa-spin{to{transform:rotate(360deg)}}
+.zpl-iframe-tab iframe.sa-loaded + .sa-iframe-loading{display:none}
+
+/* ── Page base ── */
+.zpl-page{color:var(--zpl-ink);font-size:.82rem;line-height:1.5;background:var(--zpl-bg);}
+.zpl-page h5{display:none}
+
+
+/* ════ LAYOUT: horizontal top tab nav ════ */
+.zpl-tabs{
+  list-style:none;margin:0 0 .85rem;padding:0 .3rem;
+  display:flex;gap:0;
+  border-bottom:2px solid var(--zpl-line);
+  background:var(--zpl-surface);
+  border-radius:var(--zpl-r) var(--zpl-r) 0 0;
+  flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;
+}
+.zpl-tabs::-webkit-scrollbar{display:none}
+.zpl-tabs .nav-item{flex-shrink:0}
+.zpl-tabs .nav-link{
+  border:none;border-bottom:2px solid transparent;border-radius:0;
+  padding:.55rem .85rem;
+  font-size:.72rem;font-weight:700;color:var(--zpl-muted);
+  margin-bottom:-2px;white-space:nowrap;
+  display:flex;align-items:center;gap:.35rem;
+  transition:color .13s,border-color .13s,background .13s;
+}
+.zpl-tabs .nav-link:hover{color:var(--zpl-ink);background:var(--zpl-acc-bg);}
+.zpl-tabs .nav-link.active{color:var(--zpl-acc);border-bottom-color:var(--zpl-acc);background:transparent;}
+.zpl-tab-num{
+  font-family:var(--zpl-mono);font-size:.57rem;font-weight:700;letter-spacing:.04em;
+  padding:.04rem .26rem;border-radius:3px;
+  background:var(--zpl-line);color:var(--zpl-muted);
+  flex-shrink:0;
+}
+.zpl-tabs .nav-link.active .zpl-tab-num{background:var(--zpl-acc-bg);color:var(--zpl-acc);}
+
+/* ── CONTENT AREA ── */
+.zpl-page #adminTabsContent{
+  padding:0!important;border:none!important;background:transparent!important;
+}
+.zpl-page .tab-pane{
+  padding:.9rem;
+  border:1px solid var(--zpl-line);border-radius:10px;
+  background:var(--zpl-surface);
+  box-shadow:0 2px 10px rgba(12,26,53,.05);
+}
+
+/* ── Kicker badges ── */
+.zpl-label{
+  display:inline-flex;align-items:center;gap:.32rem;
+  margin-bottom:.32rem;padding:.17rem .55rem;
+  border:1px solid rgba(26,74,112,.18);border-radius:4px;
+  background:rgba(26,74,112,.07);color:#1a4a70;
+  font-size:.59rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+}
+
+/* ════ CARDS ════ */
+.zpl-page .card{
+  overflow:hidden;border:1px solid var(--zpl-line);border-radius:8px;
+  background:var(--zpl-surface);box-shadow:0 1px 5px rgba(12,26,53,.06);
+}
+.zpl-page .card-header{
+  padding:.5rem .85rem;border-bottom:1px solid var(--zpl-line);
+  background:var(--zpl-surface2);
+  color:var(--zpl-ink)!important;font-size:.62rem;font-weight:800;
+  letter-spacing:.1em;text-transform:uppercase;
+}
+.zpl-page .card-body{padding:.8rem;}
+
+/* ════ FORMS ════ */
+.zpl-page .form-control,.zpl-page .form-control-sm,
+.zpl-page .form-select,.zpl-page .form-select-sm{
+  min-height:34px!important;padding:.33rem .65rem!important;
+  border:1px solid #cdd5e0!important;border-radius:6px!important;
+  background:#fafbfc!important;color:var(--zpl-ink)!important;
+  font-size:.78rem!important;box-shadow:none!important;
+}
+.zpl-page .form-control:focus,.zpl-page .form-select:focus{
+  border-color:var(--zpl-acc)!important;
+  box-shadow:0 0 0 3px rgba(26,86,219,.12)!important;
+}
+.zpl-page .form-label,.zpl-page label.form-label{
+  margin-bottom:.26rem!important;color:var(--zpl-mid)!important;
+  font-size:.65rem!important;font-weight:700!important;
+  letter-spacing:.08em;text-transform:uppercase;
+}
+.zpl-page .btn,.zpl-page .btn-sm{
+  min-height:34px!important;padding:0 .8rem!important;
+  border-radius:6px!important;font-size:.76rem!important;font-weight:700!important;
+}
+.btn-roster{border-radius:20px!important}
+
+/* ════ TABLES ════ */
+.zpl-page .table{font-size:.77rem;}
+.zpl-page .table thead th{
+  background:var(--zpl-surface2);color:#496077;
+  font-size:.62rem;font-weight:800;letter-spacing:.08em;
+  padding:.42rem .65rem;border-bottom:2px solid var(--zpl-line);
+}
+.zpl-page .table td{padding:.38rem .65rem;vertical-align:middle;border-color:var(--zpl-line);}
+.scrollable-table-container{overflow-x:auto;overflow-y:auto;max-height:340px;}
+
+/* ════ BADGES ════ */
+.zpl-badge{
+  display:inline-flex;align-items:center;
+  padding:.1rem .38rem;border-radius:4px;
+  font-size:.62rem;font-weight:700;line-height:1.4;white-space:nowrap;
+}
+.zpl-badge.on{background:var(--zpl-good-bg);color:var(--zpl-good);border:1px solid var(--zpl-good-bdr);}
+.zpl-badge.off{background:var(--zpl-surface2);color:var(--zpl-muted);border:1px solid var(--zpl-line);}
+.zpl-badge.warn{background:var(--zpl-warn-bg);color:var(--zpl-warn);border:1px solid var(--zpl-warn-bdr);}
+.zpl-badge.err{background:var(--zpl-bad-bg);color:var(--zpl-bad);border:1px solid var(--zpl-bad-bdr);}
+.zpl-badge.master{background:#fef3c7;color:#92400e;border:1px solid #fde68a;}
+
+/* ════ ACCESS TAB ════ */
+.sa-overview-grid{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:.65rem;margin-bottom:.8rem;
+}
+.sa-overview-card{
+  position:relative;overflow:hidden;
+  min-height:72px;padding:.65rem .75rem;
+  border:1px solid var(--zpl-line);border-radius:8px;
+  background:var(--zpl-surface);box-shadow:0 2px 8px rgba(17,32,51,.04);
+}
+.sa-overview-card::after{
+  content:"";position:absolute;inset:auto -12px -16px auto;
+  width:50px;height:50px;border-radius:50%;background:rgba(16,37,63,.04);
+}
+.sa-overview-label{display:block;margin-bottom:.3rem;color:#5c7087;font-size:.6rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;}
+.sa-overview-value{display:block;color:var(--zpl-ink);font-size:1.4rem;font-weight:800;line-height:1;letter-spacing:-.04em;font-family:var(--zpl-mono);}
+.sa-overview-note{display:block;margin-top:.28rem;color:#6b7d92;font-size:.67rem;}
+
+/* ════ DUMMY DATA TAB ════ */
+.sa-dummy-counts{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;}
+.sa-count-tile{padding:.65rem .8rem;border:1px solid var(--zpl-line);border-radius:7px;background:var(--zpl-surface2);}
+.sa-count-tile-lbl{font-size:.6rem;color:var(--zpl-muted);text-transform:uppercase;letter-spacing:.09em;margin-bottom:.2rem;}
+.sa-count-tile-val{font-size:1.5rem;font-weight:800;color:var(--zpl-ink);font-family:var(--zpl-mono);line-height:1.15;}
+
+/* ════ PERF GROUPS ════ */
+.sa-member-tag{
+  display:inline-flex;align-items:center;
+  background:var(--zpl-acc-bg);color:var(--zpl-acc);
+  border:1px solid var(--zpl-acc-bdr);border-radius:4px;
+  padding:.08rem .32rem;font-size:.65rem;font-weight:600;margin:.1rem;
+}
+
+/* ════ SYNC STATUS ════ */
+.sa-sync-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:.6rem;margin-bottom:.8rem;}
+.sa-sync-card{padding:.55rem .7rem;border:1px solid var(--zpl-line);border-radius:7px;background:var(--zpl-surface2);}
+.sa-sync-card-lbl{font-size:.57rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--zpl-muted);margin-bottom:.14rem;}
+.sa-sync-card-val{font-size:.8rem;font-weight:700;color:var(--zpl-ink);font-family:var(--zpl-mono);}
+.sa-sync-card.ok{border-color:var(--zpl-good-bdr);background:var(--zpl-good-bg);}
+.sa-sync-card.err{border-color:var(--zpl-bad-bdr);background:var(--zpl-bad-bg);}
+.sa-sync-card.warn{border-color:var(--zpl-warn-bdr);background:var(--zpl-warn-bg);}
+
+/* ════ MISC ════ */
+.zpl-page .alert{border-radius:7px;}
+.zpl-page .nav-pills{border-bottom:1px solid var(--zpl-line)!important;gap:.2rem;flex-wrap:wrap;padding-bottom:0;margin-bottom:.8rem;}
+.zpl-page /* Removed .nav-pills .nav-link inline override — now in zpl_design.css */
+.zpl-page .nav-pills .nav-link:hover{color:var(--zpl-ink);background:var(--zpl-acc-bg);}
+.zpl-page /* Removed .nav-pills .nav-link.active inline override — now in zpl_design.css */
+
+/* ════ RESPONSIVE ════ */
+@media(max-width:1100px){.sa-layout{grid-template-columns:196px minmax(0,1fr);}}
+@media(max-width:860px){
+  .sa-layout{grid-template-columns:1fr;}
+  .sa-sidebar{position:static;max-height:none;}
+  .sa-nav-list{flex-direction:row;flex-wrap:wrap;padding:.35rem;}
+  .sa-nav-btn{width:auto;padding:.35rem .55rem;}
+  .sa-nav-desc{display:none;}
+  .sa-overview-grid{grid-template-columns:repeat(2,1fr);}
+}
+@media(max-width:500px){
+  .sa-nav-num{display:none;}
+  .zpl-page .tab-pane{padding:.65rem;}
+  .sa-overview-grid{grid-template-columns:1fr 1fr;}
+}
+/* ── Iframe tab panes (Server Monitor, File Manager) ── */
+.zpl-iframe-tab{display:flex;flex-direction:column;height:calc(100vh - 140px);min-height:500px;}
+.zpl-iframe-bar{display:flex;align-items:center;justify-content:space-between;padding:.5rem .85rem;background:var(--zpl-ink);border-radius:var(--zpl-r) var(--zpl-r) 0 0;flex-shrink:0;}
+.zpl-iframe-label{font-size:.75rem;font-weight:700;color:#fff;letter-spacing:.04em;}
+.zpl-iframe-open{font-size:.72rem;color:rgba(255,255,255,.75);text-decoration:none;font-weight:600;}
+.zpl-iframe-open:hover{color:#fff;}
+.zpl-iframe-embed{flex:1;width:100%;border:0;border-radius:0 0 var(--zpl-r) var(--zpl-r);background:#fff;}
+
+</style>
+
+{% set sa_user_count = users|length if users is defined else 0 %}
+{% set sa_emp_count = employees|length if employees is defined else 0 %}
+
+<div class="zpl-page">
+
+
+<!-- ══ HORIZONTAL TAB NAV ══ -->
+<ul class="nav zpl-tabs" id="adminTabs" role="tablist">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link active" id="admin-users-tab" data-bs-toggle="tab" data-bs-target="#admin-users" type="button" role="tab">
+      <span class="zpl-tab-num">01</span>Access &amp; Personnel
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="admin-settings-tab" data-bs-toggle="tab" data-bs-target="#admin-settings" type="button" role="tab">
+      <span class="zpl-tab-num">02</span>Global Settings
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="admin-sync-tab" data-bs-toggle="tab" data-bs-target="#admin-sync" type="button" role="tab">
+      <span class="zpl-tab-num">03</span>Google Sheet Sync
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="admin-chat-tab" data-bs-toggle="tab" data-bs-target="#admin-chat" type="button" role="tab">
+      <span class="zpl-tab-num">04</span>Chat Scheduler
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="admin-dummy-tab" data-bs-toggle="tab" data-bs-target="#admin-dummy" type="button" role="tab">
+      <span class="zpl-tab-num">05</span>Dummy Data
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="admin-groups-tab" data-bs-toggle="tab" data-bs-target="#admin-groups" type="button" role="tab">
+      <span class="zpl-tab-num">06</span>Performance Groups
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="admin-monitor-tab" data-bs-toggle="tab" data-bs-target="#admin-monitor" type="button" role="tab">
+      <span class="zpl-tab-num">07</span>Server Monitor
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="admin-files-tab" data-bs-toggle="tab" data-bs-target="#admin-files" type="button" role="tab">
+      <span class="zpl-tab-num">08</span>File Manager
+    </button>
+    <li class="nav-item" role="presentation">
+    <button class="nav-link" id="admin-openclaw-tab" data-bs-toggle="tab" data-bs-target="#admin-openclaw" type="button" role="tab">
+      <span class="zpl-tab-num">09</span>OpenClaw
+    </button>
+    </li>
+    <li class="nav-item" role="presentation">
+    <button class="nav-link" id="admin-ollama-tab" data-bs-toggle="tab" data-bs-target="#admin-ollama" type="button" role="tab">
+      <span class="zpl-tab-num">10</span>Ollama
+    </button>
+    </li>
+    <li class="nav-item" role="presentation">
+    <button class="nav-link" id="admin-access-tab" data-bs-toggle="tab" data-bs-target="#admin-access" type="button" role="tab">
+      <span class="zpl-tab-num">11</span>Access Control
+    </button>
+    </li>
+  </li>
+</ul>
+
+        <div class="tab-content" id="adminTabsContent">
+
+            <!-- 1. Access & Personnel -->
+            <div class="tab-pane show active" id="admin-users" role="tabpanel" aria-labelledby="admin-users-tab">
+                <div class="sa-overview-grid">
+                    <div class="sa-overview-card">
+                        <span class="sa-overview-label">Accounts</span>
+                        <span class="sa-overview-value">{{ sa_user_count }}</span>
+                        <span class="sa-overview-note">Total user records</span>
+                    </div>
+                    <div class="sa-overview-card">
+                        <span class="sa-overview-label">Employees</span>
+                        <span class="sa-overview-value">{{ sa_emp_count }}</span>
+                        <span class="sa-overview-note">Provisioning targets</span>
+                    </div>
+                    <div class="sa-overview-card">
+                        <span class="sa-overview-label">Masters</span>
+                        <span class="sa-overview-value">{{ master_count or 0 }}</span>
+                        <span class="sa-overview-note">Recovery-safe seats</span>
+                    </div>
+                    <div class="sa-overview-card">
+                        <span class="sa-overview-label">Unlinked</span>
+                        <span class="sa-overview-value">{{ unlinked_emps|length if unlinked_emps else 0 }}</span>
+                        <span class="sa-overview-note">Awaiting provision</span>
+                    </div>
+                </div>
+
+                <ul class="nav nav-pills zpl-subtabs" id="userTabs" role="tablist">
+                    <li class="nav-item" role="presentation"><button class="nav-link active" id="user-roster-tab" data-bs-toggle="tab" data-bs-target="#user-roster" type="button" role="tab">Roster</button></li>
+                    <li class="nav-item" role="presentation"><button class="nav-link" id="user-account-tab" data-bs-toggle="tab" data-bs-target="#user-account" type="button" role="tab">Account Form</button></li>
+                    {% if unlinked_emps %}<li class="nav-item" role="presentation"><button class="nav-link" id="user-provision-tab" data-bs-toggle="tab" data-bs-target="#user-provision" type="button" role="tab">Unlinked <span class="zpl-badge warn ms-1">{{ unlinked_emps|length }}</span></button></li>{% endif %}
+                </ul>
+                <div class="tab-content" id="userTabsContent">
+                    <div class="tab-pane show active" id="user-roster" role="tabpanel">
+                        <div class="card">
+                            <div class="card-body p-2" style="background:var(--zpl-bg);border-bottom:1px solid var(--zpl-line);">
+                                <div class="d-flex flex-wrap gap-2 align-items-center">
+                                    <button type="button" class="btn btn-roster btn-roster-primary" onclick="submitBulkCredentialAction('bulk_send_user_credentials_email')">Bulk Send Login Mail</button>
+                                    <button type="button" class="btn btn-roster btn-roster-warn" onclick="submitBulkCredentialAction('bulk_generate_user_credentials_only')">Bulk Generate Only</button>
+                                    <span class="small text-muted">Select users then run bulk action.</span>
+                                </div>
+                            </div>
+                            <div class="card-body p-0 scrollable-table-container">
+                                <table class="table table-bordered align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th class="text-center" style="width:30px;"><input type="checkbox" id="checkAllUsers" onclick="toggleAllUsers(this)"></th>
+                                            <th>Username</th><th>Email</th><th>Role</th><th>Target</th><th>Secret Code</th><th class="text-center">Rights</th><th class="text-end">Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for user in users %}
+                                        <tr>
+                                            <td class="text-center"><input type="checkbox" class="user-select" value="{{ user.id }}"></td>
+                                            <td class="fw-bold">{{ user.username }}</td>
+                                            <td>{{ user.email or '-' }}</td>
+                                            <td><span class="zpl-badge off">{{ user.role|upper }}</span></td>
+                                            <td>{% if user.role == 'employee' %}{{ currency_symbol }}{{ user.target_amount }}{% else %}-{% endif %}</td>
+                                            <td>{% if user.secret_login_code_hash %}<span class="zpl-badge on">Set</span>{% else %}<span class="small text-muted">Not set</span>{% endif %}</td>
+                                            <td class="text-center">{% if user.can_auto_approve %}<span class="zpl-badge on">AUTO-OK</span>{% endif %}</td>
+                                            <td class="text-end">
+                                                <div class="d-flex justify-content-end gap-1 flex-wrap">
+                                                <button class="btn btn-roster btn-roster-neutral" onclick="viewUser('{{ user.id }}', '{{ user.username }}', '{{ user.email or '' }}', '{{ user.role }}', {{ 1 if user.can_auto_approve else 0 }}, '{{ user.target_amount or 0 }}', '{{ 'Set' if user.secret_login_code_hash else 'Not set' }}')">View</button>
+                                                <button class="btn btn-roster btn-roster-neutral" onclick="editUser('{{ user.id }}', '{{ user.username }}', '{{ user.email or '' }}', '{{ user.role }}', {{ 1 if user.can_auto_approve else 0 }}, '{{ user.target_amount or 0 }}')">Edit</button>
+                                                <form method="POST" class="d-inline"><input type="hidden" name="action" value="send_user_credentials_email"><input type="hidden" name="user_id" value="{{ user.id }}"><button type="submit" class="btn btn-roster btn-roster-primary" {% if not user.email %}disabled title="Add email first"{% endif %} onclick="return confirm('Generate fresh temporary password + secret code and email credentials?')">Send Login</button></form>
+                                                {% if user.id != session.get('user_id') %}<form method="POST" class="d-inline"><input type="hidden" name="action" value="generate_user_credentials_only"><input type="hidden" name="user_id" value="{{ user.id }}"><button type="submit" class="btn btn-roster btn-roster-warn" onclick="return confirm('Generate fresh temporary password + secret code (no email)?')">Generate</button></form>{% endif %}
+                                                {% if user.id != session.get('user_id') %}<form method="POST" class="d-inline"><input type="hidden" name="action" value="reset_user_password"><input type="hidden" name="user_id" value="{{ user.id }}"><button type="submit" class="btn btn-roster btn-roster-neutral" onclick="return confirm('Generate temporary password?')">Temp Reset</button></form>{% endif %}
+                                                {% if user.id != session.get('user_id') %}<form method="POST" class="d-inline"><input type="hidden" name="action" value="delete_user"><input type="hidden" name="user_id" value="{{ user.id }}"><button type="submit" class="btn btn-roster btn-roster-danger" onclick="return confirm('Delete user? This will archive linked employee data (ZIP email to admins) before deletion.')">Delete</button></form>{% endif %}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            <form method="POST" id="bulkCredForm" class="d-none">
+                                <input type="hidden" name="action" id="bulk_action">
+                                <input type="hidden" name="user_ids_csv" id="bulk_user_ids_csv">
+                            </form>
+                        </div>
+                    </div>
+                    <div class="tab-pane" id="user-account" role="tabpanel">
+                        <div class="card">
+                            <div class="card-header text-primary" id="userFormTitle">UPSERT ACCOUNT</div>
+                            <div class="card-body p-3">
+                                <form method="POST" id="userForm">
+                                    <input type="hidden" name="action" value="upsert_user">
+                                    <input type="hidden" name="user_id" id="form_user_id" value="">
+                                    <input type="hidden" name="emp_link_id" id="form_emp_link_id" value="">
+                                    <div class="row g-2">
+                                        <div class="col-md-6"><label class="form-label small fw-bold text-muted">USERNAME / ID</label><input type="text" name="username" id="form_username" class="form-control form-control-sm" required></div>
+                                        <div class="col-md-6"><label class="form-label small fw-bold text-muted">EMAIL (FOR OTP RESET)</label><input type="email" name="email" id="form_email" class="form-control form-control-sm" placeholder="user@desvelado.in"></div>
+                                        <div class="col-md-6"><label class="form-label small fw-bold text-muted">MANUAL PASSWORD</label><input type="password" name="password" id="form_password" class="form-control form-control-sm" placeholder="Enter password"><div class="small text-muted mt-1" id="passHint">Required for new.</div></div>
+                                        <div class="col-md-6"><label class="form-label small fw-bold text-muted">SECRET LOGIN CODE</label><div class="input-group input-group-sm"><input type="text" name="secret_login_code" id="form_secret_code" class="form-control text-uppercase" placeholder="Optional (A-Z, 0-9, _, -)"><button type="button" class="btn btn-outline-secondary" onclick="generateSecretCode()">Generate</button></div><div class="small text-muted mt-1">Unique per user. Enter a new value to rotate.</div></div>
+                                        <div class="col-md-4"><label class="form-label small fw-bold text-muted">ROLE</label><select name="role" id="form_role" class="form-select form-select-sm" required onchange="toggleTargetField(this.value)"><option value="editor">Editor</option><option value="hr">HR</option><option value="master">Master</option><option value="employee">Employee</option></select></div>
+                                        <div class="col-md-4" id="targetField" style="display:none;"><label class="form-label small fw-bold text-muted">PROFIT TARGET (MONTHLY)</label><input type="number" name="target" id="form_target" class="form-control form-control-sm" value="0"></div>
+                                        <div class="col-md-4 d-flex align-items-end"><div class="form-check form-switch mb-1"><input class="form-check-input" type="checkbox" name="can_auto_approve" id="form_approve" value="1"><label class="form-check-label small fw-bold">Auto-Approve</label></div></div>
+                                        <div class="col-12 d-flex gap-2"><button type="submit" class="btn btn-oracle-primary btn-sm" id="formSubmitBtn">Save Account</button><button type="button" class="btn btn-oracle btn-sm" onclick="resetUserForm()" id="formResetBtn" style="display:none;">Reset</button></div>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    {% if unlinked_emps %}
+                    <div class="tab-pane" id="user-provision" role="tabpanel">
+                        <div class="card" style="border-color:#ffd08a;">
+                            <div class="card-header" style="background:#fff6e6;color:#8a4b00;font-size:.68rem;font-weight:700;letter-spacing:.07em;text-transform:uppercase;">UNLINKED PERSONNEL — PROVISION</div>
+                            <div class="card-body p-2">
+                                <div class="row g-2">
+                                {% for emp in unlinked_emps %}
+                                <div class="col-md-6 col-xl-4"><div class="d-flex justify-content-between align-items-center p-2 border rounded"><span class="small fw-bold">{{ emp.name }}</span><button class="btn btn-oracle btn-sm py-0" onclick="provisionAccount('{{ emp.id }}', '{{ emp.name }}')">Link Account</button></div></div>
+                                {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- 2. Global Settings -->
+            <div class="tab-pane" id="admin-settings" role="tabpanel" aria-labelledby="admin-settings-tab">
+                <div class="zpl-label">Platform Controls</div>
+                <div class="d-flex align-items-center gap-2 mb-2"><div style="font-size:.88rem;font-weight:700;color:var(--zpl-ink)">Global Settings</div></div>
+
+                <ul class="nav nav-pills zpl-subtabs" id="settingsTabs" role="tablist">
+                    <li class="nav-item" role="presentation"><button class="nav-link active" id="st-security-tab" data-bs-toggle="tab" data-bs-target="#st-security" type="button" role="tab">Security</button></li>
+                    <li class="nav-item" role="presentation"><button class="nav-link" id="st-market-tab" data-bs-toggle="tab" data-bs-target="#st-market" type="button" role="tab">Market</button></li>
+                    <li class="nav-item" role="presentation"><button class="nav-link" id="st-notif-tab" data-bs-toggle="tab" data-bs-target="#st-notif" type="button" role="tab">Notifications</button></li>
+                    <li class="nav-item" role="presentation"><button class="nav-link" id="st-backup-tab" data-bs-toggle="tab" data-bs-target="#st-backup" type="button" role="tab">Backup</button></li>
+                    <li class="nav-item" role="presentation"><button class="nav-link" id="st-exports-tab" data-bs-toggle="tab" data-bs-target="#st-exports" type="button" role="tab">Exports</button></li>
+                </ul>
+                <div class="tab-content" id="settingsTabsContent">
+                    <div class="tab-pane show active" id="st-security" role="tabpanel">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <div class="card">
+                                    <div class="card-header text-primary">TRANSACTION LOCK</div>
+                                    <div class="card-body p-3">
+                                        <form method="POST" class="d-flex gap-2"><input type="hidden" name="action" value="lock_period"><input type="date" name="lock_date" class="form-control form-control-sm" value="{{ lock_date }}" required><button type="submit" class="btn btn-oracle-primary btn-sm px-3">Apply</button></form>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card">
+                                    <div class="card-header text-primary">MASTER RECOVERY CODES</div>
+                                    <div class="card-body p-3">
+                                        <div class="small text-muted mb-2">Maintain at least 2 master users. Current: <strong>{{ master_count }}</strong></div>
+                                        <form method="POST" class="d-flex gap-2 align-items-center"><input type="hidden" name="action" value="generate_recovery_codes"><input type="number" name="count" class="form-control form-control-sm" value="8" min="3" max="20"><button type="submit" class="btn btn-oracle-primary btn-sm">Generate</button></form>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="card">
+                                    <div class="card-header text-primary">APP TIMEZONE</div>
+                                    <div class="card-body p-3">
+                                        <form method="POST" class="row g-2 align-items-end"><input type="hidden" name="action" value="save_app_timezone"><div class="col-12"><label class="form-label small">System Timezone</label><select name="app_timezone" class="form-select form-select-sm">{% for tz_value, tz_label in timezone_settings.choices %}<option value="{{ tz_value }}" {% if timezone_settings.app_timezone == tz_value %}selected{% endif %}>{{ tz_label }}</option>{% endfor %}</select><div class="small text-muted mt-2">Default is IST.</div></div><div class="col-12"><button class="btn btn-oracle-primary btn-sm">Save</button></div></form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tab-pane" id="st-market" role="tabpanel">
+                        <div class="row g-3">
+                            <div class="col-xl-8">
+                                <div class="card">
+                                    <div class="card-header text-primary">MARKET DATA FLUSH</div>
+                                    <div class="card-body p-3">
+                                        <div class="alert alert-warning py-2 mb-3">Clears app PostgreSQL market tables only. Does not flush the separate live stream worker database.</div>
+                                        <div class="sa-table-shell mb-3"><table class="table table-sm mb-0"><thead><tr><th>Scope</th><th>Total Rows</th><th>Table Detail</th></tr></thead><tbody><tr><td>Instrument Master</td><td>{{ market_flush_stats.instrument_master.total }}</td><td class="small text-muted">{% for row in market_flush_stats.instrument_master.details %}{{ row.label }}: {{ row.count }}{% if not loop.last %} | {% endif %}{% endfor %}</td></tr><tr><td>Saved OHLC</td><td>{{ market_flush_stats.saved_ohlc.total }}</td><td class="small text-muted">{% for row in market_flush_stats.saved_ohlc.details %}{{ row.label }}: {{ row.count }}{% if not loop.last %} | {% endif %}{% endfor %}</td></tr><tr><td>Combos</td><td>{{ market_flush_stats.combos.total }}</td><td class="small text-muted">{% for row in market_flush_stats.combos.details %}{{ row.label }}: {{ row.count }}{% if not loop.last %} | {% endif %}{% endfor %}</td></tr><tr class="fw-bold"><td>All</td><td>{{ market_flush_stats.all_total }}</td><td class="small text-muted">Instrument Master + Saved OHLC + Combos</td></tr></tbody></table></div>
+                                        <div class="row g-2">
+                                            <div class="col-sm-6"><form method="POST" class="m-0"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="flush_market_data"><input type="hidden" name="flush_scope" value="instrument_master"><button class="btn btn-outline-danger btn-sm w-100" onclick="return confirm('Flush Instrument Master from app database?')">Flush Instrument Master</button></form></div>
+                                            <div class="col-sm-6"><form method="POST" class="m-0"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="flush_market_data"><input type="hidden" name="flush_scope" value="saved_ohlc"><button class="btn btn-outline-danger btn-sm w-100" onclick="return confirm('Flush all saved OHLC rows from app database?')">Flush Saved OHLC</button></form></div>
+                                            <div class="col-sm-6"><form method="POST" class="m-0"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="flush_market_data"><input type="hidden" name="flush_scope" value="combos"><button class="btn btn-outline-danger btn-sm w-100" onclick="return confirm('Flush all combo definitions and combo OHLC from app database?')">Flush Combos</button></form></div>
+                                            <div class="col-sm-6"><form method="POST" class="m-0"><input type="hidden" name="_csrf_token" value="{{ csrf_token }}"><input type="hidden" name="action" value="flush_market_data"><input type="hidden" name="flush_scope" value="all"><button class="btn btn-danger btn-sm w-100" onclick="return confirm('Flush Instrument Master, Saved OHLC, and Combos from app database?')">Flush All Market Data</button></form></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-xl-4">
+                                <div class="card">
+                                    <div class="card-header text-primary">PROVISIONING REMINDER</div>
+                                    <div class="card-body p-3">
+                                        <form method="POST" class="row g-2 align-items-end"><input type="hidden" name="action" value="save_provisioning_reminder_settings"><div class="col-6"><label class="form-label small">Enable</label><div class="form-check form-switch mt-1"><input class="form-check-input" type="checkbox" name="provisioning_reminder_enabled" value="1" {% if provisioning_reminder_settings.enabled %}checked{% endif %}></div></div><div class="col-6"><label class="form-label small">Pending Days</label><input type="number" class="form-control form-control-sm" name="provisioning_reminder_days" min="1" max="30" value="{{ provisioning_reminder_settings.days }}"></div><div class="col-12"><button class="btn btn-oracle-primary btn-sm">Save</button></div></form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tab-pane" id="st-notif" role="tabpanel">
+                        <div class="row g-3">
+                            <div class="col-xl-6">
+                                <div class="card">
+                                    <div class="card-header text-primary">MARGIN EMAIL SCHEDULER</div>
+                                    <div class="card-body p-3">
+                                        <form method="POST" class="row g-2 align-items-end"><input type="hidden" name="action" value="save_margin_email_settings"><div class="col-6"><label class="form-label small">Enable</label><div class="form-check form-switch mt-1"><input class="form-check-input" type="checkbox" name="margin_email_enabled" value="1" {% if margin_email_settings.enabled %}checked{% endif %}></div></div><div class="col-6"><label class="form-label small">Send Time</label><input type="time" class="form-control form-control-sm" name="margin_email_time" value="{{ margin_email_settings.time or '09:00' }}"></div><div class="col-12 d-flex gap-2"><button class="btn btn-oracle-primary btn-sm">Save</button></div></form>
+                                        <form method="POST" class="mt-3"><input type="hidden" name="action" value="run_margin_email_now"><button class="btn btn-oracle btn-sm" onclick="return confirm('Run margin allocation email for today now?')">Run Today Now</button></form>
+                                        <div class="sa-table-shell mt-3"><table class="table table-sm mb-0"><tbody><tr><th>Last Run</th><td>{{ margin_email_settings.last_run or '-' }}</td></tr><tr><th>Last Status</th><td>{{ margin_email_settings.last_status or '-' }}</td></tr><tr><th>Last Message</th><td>{{ margin_email_settings.last_message or '-' }}</td></tr></tbody></table></div>
+                                        <div class="small text-muted mt-2">Auto-send runs on working weekdays only.</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-xl-6">
+                                <div class="card">
+                                    <div class="card-header text-primary">MARGIN EMAIL RECENT RUNS</div>
+                                    <div class="card-body p-0 scrollable-table-container">
+                                        <table class="table table-sm align-middle mb-0"><thead><tr><th>Date</th><th>Scope</th><th>Status</th><th>Recipients</th></tr></thead><tbody>{% for row in margin_email_recent_runs %}<tr><td>{{ row.email_date }}</td><td>{{ row.view_scope|upper }}</td><td>{{ row.status|upper }}</td><td>{{ row.recipient_count }}</td></tr>{% endfor %}{% if not margin_email_recent_runs %}<tr><td colspan="4" class="text-center text-muted py-3">No margin email runs yet.</td></tr>{% endif %}</tbody></table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tab-pane" id="st-backup" role="tabpanel">
+                        <div class="row g-3">
+                            <div class="col-xl-7">
+                                <div class="card mb-3">
+                                    <div class="card-header text-primary">GOOGLE DRIVE BACKUP SETTINGS</div>
+                                    <div class="card-body p-3">
+                                        {% if backup_health.warnings %}<div class="alert alert-warning py-2 mb-3"><div class="fw-bold mb-1">Backup Health Warnings</div><ul class="mb-0 ps-3">{% for w in backup_health.warnings %}<li>{{ w }}</li>{% endfor %}</ul></div>{% else %}<div class="alert alert-success py-2 mb-3">Backup health checks are OK.</div>{% endif %}
+                                        <form method="POST" class="row g-2"><input type="hidden" name="action" value="save_backup_settings"><div class="col-md-3"><label class="form-label small">Enable</label><div class="form-check form-switch mt-1"><input class="form-check-input" type="checkbox" name="backup_enabled" value="1" {% if backup_settings.enabled %}checked{% endif %}></div></div><div class="col-md-3"><label class="form-label small">Daily Time</label><input type="time" name="backup_daily_time" class="form-control form-control-sm" value="{{ backup_settings.daily_time }}"></div><div class="col-md-3"><label class="form-label small">Interval (minutes)</label><input type="number" name="backup_interval_minutes" class="form-control form-control-sm" min="5" value="{{ backup_settings.interval_minutes }}"></div><div class="col-md-3"><label class="form-label small">Drive Remote</label><input type="text" name="backup_remote" class="form-control form-control-sm" value="{{ backup_settings.remote }}"></div><div class="col-md-4"><label class="form-label small">Drive Folder</label><input type="text" name="backup_folder" class="form-control form-control-sm" value="{{ backup_settings.folder }}"></div><div class="col-md-4"><label class="form-label small">Server ZIP Drive Root</label><input type="text" name="server_zip_backup_folder" class="form-control form-control-sm" value="{{ backup_settings.server_zip_folder }}"></div><div class="col-md-2"><label class="form-label small">Keep Daily</label><input type="number" name="backup_retention_daily" class="form-control form-control-sm" min="1" value="{{ backup_settings.retention_daily }}"></div><div class="col-md-3"><label class="form-label small">Keep Interval</label><input type="number" name="backup_retention_interval" class="form-control form-control-sm" min="1" value="{{ backup_settings.retention_interval }}"></div><div class="col-md-3"><label class="form-label small">Keep Manual</label><input type="number" name="backup_retention_manual" class="form-control form-control-sm" min="1" value="{{ backup_settings.retention_manual }}"></div><div class="col-12 d-flex gap-2 mt-2"><button class="btn btn-oracle-primary btn-sm">Save Backup Settings</button></div></form>
+                                        <div class="small text-muted mt-2">Scheduler changes apply only after running: <code>{{ backup_setup_command }}</code></div>
+                                        <div class="d-flex gap-2 mt-2"><form method="POST" class="m-0"><input type="hidden" name="action" value="test_backup_connection"><button class="btn btn-oracle btn-sm">Test Drive Connection</button></form><form method="POST" class="m-0"><input type="hidden" name="action" value="run_backup_now"><button class="btn btn-success btn-sm">Run Backup Now</button></form><a class="btn btn-outline-primary btn-sm" href="{{ url_for('master_download_app_backup_zip') }}">Download Full ZPL App ZIP</a></div>
+                                        <form method="POST" class="row g-2 align-items-end mt-1"><input type="hidden" name="action" value="run_server_zip_backup_now"><div class="col-md-5"><label class="form-label small">Server ZIP Backup Type</label><select name="server_zip_backup_type" class="form-select form-select-sm"><option value="all">All 3 ZIP Backups</option><option value="full_backup">Full Backup</option><option value="codeonly">Code Only</option><option value="recreate_server">Recreate Server</option></select></div><div class="col-md-7 d-flex gap-2"><button class="btn btn-warning btn-sm" onclick="return confirm('Run server ZIP backup and upload it to Google Drive now?')">Run Server ZIP Backup To Drive</button><button type="button" class="btn btn-outline-dark btn-sm" onclick="openServerZipManager()">Manage Server ZIPs</button></div></form>
+                                        <div class="small text-muted mt-2">rclone config: <code>{{ backup_health.checks.rclone_config_path }}</code> | file mode: <code>{{ backup_health.checks.rclone_config_mode }}</code> | dir mode: <code>{{ backup_health.checks.rclone_config_dir_mode }}</code></div>
+                                        <div class="small text-muted mt-1">Timers: daily=<code>{{ backup_health.checks['zpl-backup-daily.timer'] or 'n/a' }}</code>, interval=<code>{{ backup_health.checks['zpl-backup-interval.timer'] or 'n/a' }}</code></div>
+                                        <div class="small text-muted mt-1">Generated ZIPs are stored at <code>{{ full_app_backup_dir }}</code>.</div>
+                                        <div class="small text-muted mt-1">Server ZIP backups are stored locally at <code>{{ server_zip_backup_root_dir }}</code> and uploaded to <code>{{ backup_settings.remote }}:{{ backup_settings.server_zip_folder }}</code> with subfolders <code>full_backup</code>, <code>codeonly</code>, and <code>recreate_server</code>.</div>
+                                    </div>
+                                </div>
+                                <div class="card">
+                                    <div class="card-header text-primary">EMPLOYEE ARCHIVE RESTORE (ZIP)</div>
+                                    <div class="card-body p-3">
+                                        <form method="POST" enctype="multipart/form-data" class="row g-2 align-items-end"><input type="hidden" name="action" value="restore_employee_archive_zip"><div class="col-md-8"><label class="form-label small">Archive ZIP File</label><input type="file" name="archive_zip_file" class="form-control form-control-sm" accept=".zip" required></div><div class="col-md-4"><button class="btn btn-oracle-primary btn-sm w-100" onclick="return confirm('Restore all data from this archive ZIP?')">Restore All</button></div></form>
+                                        <div class="small text-muted mt-2">Use archive ZIP received over admin email after employee deletion.</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-xl-5">
+                                <div class="card">
+                                    <div class="card-header text-primary">BACKUP RUN LOGS (LATEST 10)</div>
+                                    <div class="card-body p-0 scrollable-table-container">
+                                        <table class="table table-sm mb-0"><thead><tr><th>Time</th><th>Type</th><th>Status</th><th>Message</th><th>Run Log</th></tr></thead><tbody>{% for r in backup_runs %}<tr><td class="small">{{ r.started_at }}</td><td class="small">{{ r.backup_type }}</td><td>{% if r.status == 'success' %}<span class="zpl-badge on">Success</span>{% elif r.status == 'failed' %}<span class="zpl-badge off" style="color:#dc2626;border-color:#dc2626;">Failed</span>{% else %}<span class="zpl-badge off">{{ r.status }}</span>{% endif %}</td><td class="small">{{ r.message or '-' }}</td><td class="small">{% if r.log_lines %}<details><summary class="text-primary" style="cursor:pointer;">View 10 lines</summary><pre class="mb-0 mt-2 p-2 bg-light border rounded" style="max-width:320px;white-space:pre-wrap;">{{ r.log_lines|join('\n') }}</pre></details>{% else %}<span class="text-muted">-</span>{% endif %}</td></tr>{% else %}<tr><td colspan="5" class="text-center text-muted py-3">No backup runs yet.</td></tr>{% endfor %}</tbody></table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tab-pane" id="st-exports" role="tabpanel">
+                        <div class="row g-3">
+                            <div class="col-xl-6">
+                                <div class="card">
+                                    <div class="card-header text-primary">SHEET MATRIX P&L CSV</div>
+                                    <div class="card-body p-3">
+                                        <form method="GET" action="{{ url_for('export_sheet_matrix_csv') }}" class="row g-2 align-items-end"><div class="col-6"><label class="form-label small">Scope</label><select name="scope" class="form-select form-select-sm"><option value="range">Date Range</option><option value="all">All</option></select></div><div class="col-6"><label class="form-label small">Format</label><select name="granularity" class="form-select form-select-sm"><option value="day">Day-wise</option><option value="month">Month-wise</option></select></div><div class="col-6"><label class="form-label small">From</label><input type="date" name="start_date" class="form-control form-control-sm" value="{{ export_defaults.start_date }}"></div><div class="col-6"><label class="form-label small">To</label><input type="date" name="end_date" class="form-control form-control-sm" value="{{ export_defaults.end_date }}"></div><div class="col-12"><button class="btn btn-oracle-primary btn-sm w-100">Download Sheet Matrix CSV</button></div></form>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-xl-6">
+                                <div class="card">
+                                    <div class="card-header text-primary">COSTING DATA CSV</div>
+                                    <div class="card-body p-3">
+                                        <form method="GET" action="{{ url_for('export_costing_csv') }}" class="row g-2 align-items-end"><div class="col-6"><label class="form-label small">Scope</label><select name="scope" class="form-select form-select-sm"><option value="range">Date Range</option><option value="all">All</option></select></div><div class="col-6"><label class="form-label small">Format</label><select name="granularity" class="form-select form-select-sm"><option value="day">Day-wise</option><option value="month">Month-wise</option></select></div><div class="col-6"><label class="form-label small">From</label><input type="date" name="start_date" class="form-control form-control-sm" value="{{ export_defaults.start_date }}"></div><div class="col-6"><label class="form-label small">To</label><input type="date" name="end_date" class="form-control form-control-sm" value="{{ export_defaults.end_date }}"></div><div class="col-12"><button class="btn btn-oracle-primary btn-sm w-100">Download Costing CSV</button></div></form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. Google Sheet Sync -->
+            <div class="tab-pane" id="admin-sync" role="tabpanel" aria-labelledby="admin-sync-tab">
+                <div class="zpl-label">External Sync</div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <div style="font-size:.88rem;font-weight:700;color:var(--zpl-ink)">Google Sheet Sync</div>
+                </div>
+                <div class="small text-muted mb-3">Run manual sync jobs, monitor live sync state, manage cache behavior, and review snapshot settings from one tab.</div>
+
+                <ul class="nav nav-pills zpl-subtabs sa-subtabs" id="sheetSyncTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="sync-status-tab" data-bs-toggle="tab" data-bs-target="#sync-status-pane" type="button" role="tab">Sync Status</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="sync-controls-tab" data-bs-toggle="tab" data-bs-target="#sync-controls-pane" type="button" role="tab">Manual Sync</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="sync-snapshot-tab" data-bs-toggle="tab" data-bs-target="#sync-snapshot-pane" type="button" role="tab">Snapshot Settings</button>
+                    </li>
+                </ul>
+                <div class="tab-content">
+                    <div class="tab-pane show active" id="sync-status-pane" role="tabpanel" aria-labelledby="sync-status-tab">
+                        <div class="sa-sync-card">
+                            <div class="sa-sync-grid">
+                                <div class="sa-sync-item"><span class="k">State</span><div class="v" id="adminSyncState">{% if sync_info.active %}Processing{% else %}Idle{% endif %}</div></div>
+                                <div class="sa-sync-item"><span class="k">Last Run</span><div class="v" id="adminSyncLastRun">{{ sync_info.last_run }}</div></div>
+                                <div class="sa-sync-item"><span class="k">Records</span><div class="v" id="adminSyncRecords">{{ sync_info.records }}</div></div>
+                                <div class="sa-sync-item"><span class="k">Mode</span><div class="v" id="adminSyncMode">Manual only</div></div>
+                            </div>
+                            <div class="sa-sync-progress"><span id="adminSyncProgressBar" style="width:0%;"></span></div>
+                            <div class="small text-muted" id="adminSyncMessage">{{ sync_info.message or 'No sync activity yet.' }}</div>
+                        </div>
+                    </div>
+                    <div class="tab-pane" id="sync-controls-pane" role="tabpanel" aria-labelledby="sync-controls-tab">
+                        <div class="row g-3">
+                            <div class="col-xl-6">
+                                <div class="card">
+                                    <div class="card-header text-primary">GOOGLE SHEET MANUAL SYNC</div>
+                                    <div class="card-body p-3">
+                                        <div class="row g-2 mb-3">
+                                            <div class="col-md-6">
+                                                <form action="{{ url_for('manual_sync') }}" method="POST" class="m-0">
+                                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                                                    <button type="submit" class="btn btn-success btn-sm w-100">Run Manual Sync</button>
+                                                </form>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <form action="{{ url_for('manual_sync_full') }}" method="POST" class="m-0" onsubmit="return confirm('Run full re-sync? This may take longer.');">
+                                                    <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                                                    <button type="submit" class="btn btn-outline-success btn-sm w-100">Run Full Re-sync</button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                        <form method="POST" class="row g-2 align-items-end">
+                                            <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                                            <input type="hidden" name="action" value="save_sheet_sync_presets">
+                                            <div class="col-8">
+                                                <label class="form-label small">Parallel Workers</label>
+                                                <input type="number" name="sheet_sync_parallel_workers" class="form-control form-control-sm" min="1" max="12" value="{{ sheet_sync_settings.parallel_workers }}">
+                                                <div class="small text-muted mt-1">Automatic preset sync is disabled. Sync runs only when the master user starts it manually.</div>
+                                            </div>
+                                            <div class="col-4">
+                                                <button class="btn btn-oracle-primary btn-sm w-100">Save</button>
+                                            </div>
+                                        </form>
+                                        <div class="mt-3 pt-3 border-top">
+                                            <form action="{{ url_for('clear_sync_cache') }}" method="POST" onsubmit="return confirm('Clear synchronization cache? This will force the app to re-send all approved data to Google Sheets on the next sync run.')">
+                                                <input type="hidden" name="_csrf_token" value="{{ csrf_token }}">
+                                                <button type="submit" class="btn btn-outline-danger btn-sm w-100">Clear Sync Cache (Force Re-sync)</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tab-pane" id="sync-snapshot-pane" role="tabpanel" aria-labelledby="sync-snapshot-tab">
+                        <div class="row g-3">
+                            <div class="col-xl-6">
+                                <div class="card">
+                                    <div class="card-header text-primary">SYNC SNAPSHOT SETTINGS (GOOGLE DRIVE)</div>
+                                    <div class="card-body p-3">
+                                        <form method="POST" class="row g-2 align-items-end">
+                                            <input type="hidden" name="action" value="save_sheet_snapshot_settings">
+                                            <div class="col-md-4">
+                                                <label class="form-label small">Snapshot On Sync</label>
+                                                <div class="form-check form-switch mt-1">
+                                                    <input class="form-check-input" type="checkbox" name="sheet_snapshot_enabled" value="1" {% if backup_settings.snapshot_enabled %}checked{% endif %}>
+                                                </div>
+                                            </div>
+                                            <div class="col-md-8">
+                                                <label class="form-label small">Snapshot Subfolder</label>
+                                                <input type="text" name="sheet_snapshot_subfolder" class="form-control form-control-sm" value="{{ backup_settings.snapshot_subfolder }}" placeholder="sync_snapshots">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label small">Retention (days, 0 = keep all)</label>
+                                                <input type="number" name="sheet_snapshot_retention_days" class="form-control form-control-sm" min="0" value="{{ backup_settings.snapshot_retention_days }}">
+                                            </div>
+                                            <div class="col-md-6">
+                                                <button class="btn btn-oracle-primary btn-sm w-100">Save Snapshot Settings</button>
+                                            </div>
+                                        </form>
+                                        <div class="small text-muted mt-3">Drive base path: <code>{{ backup_settings.remote }}:{{ backup_settings.folder }}/{{ backup_settings.snapshot_subfolder }}</code></div>
+                                        <div class="small text-muted mt-1">Snapshot status: <code>{{ backup_settings.snapshot_last_status or 'n/a' }}</code> | last run: <code>{{ backup_settings.snapshot_last_run or 'Never' }}</code></div>
+                                        <div class="small text-muted mt-1">Last snapshot path: <code>{{ backup_settings.snapshot_last_path or 'n/a' }}</code></div>
+                                        {% if backup_settings.snapshot_last_message %}
+                                        <div class="small text-muted mt-1">Snapshot message: <code>{{ backup_settings.snapshot_last_message }}</code></div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. Chat Scheduler -->
+            <div class="tab-pane" id="admin-chat" role="tabpanel" aria-labelledby="admin-chat-tab">
+                <div class="zpl-label">Outbound Messaging</div>
+                <div class="d-flex align-items-center gap-2 mb-2"><div style="font-size:.88rem;font-weight:700;color:var(--zpl-ink)">Chat Scheduler</div></div>
+
+                <ul class="nav nav-pills zpl-subtabs" id="chatTabs" role="tablist">
+                    <li class="nav-item" role="presentation"><button class="nav-link active" id="ct-rules-tab" data-bs-toggle="tab" data-bs-target="#ct-rules" type="button" role="tab">Rules</button></li>
+                    <li class="nav-item" role="presentation"><button class="nav-link" id="ct-add-tab" data-bs-toggle="tab" data-bs-target="#ct-add" type="button" role="tab">Add Rule</button></li>
+                    <li class="nav-item" role="presentation"><button class="nav-link" id="ct-config-tab" data-bs-toggle="tab" data-bs-target="#ct-config" type="button" role="tab">Config &amp; Test</button></li>
+                </ul>
+                <div class="tab-content" id="chatTabsContent">
+                    <div class="tab-pane show active" id="ct-rules" role="tabpanel">
+                        <div class="card">
+                            <div class="card-header text-primary">CHAT SCHEDULE RULES</div>
+                            <div class="card-body p-0 scrollable-table-container">
+                                <table class="table table-sm mb-0"><thead><tr><th>ID</th><th>Report</th><th>Period</th><th>Scope</th><th>Time</th><th>Enabled</th><th>Last</th><th>Action</th></tr></thead><tbody>{% for r in chat_rules %}<tr><td>{{ r.id }}</td><td>{{ r.kind|upper }}</td><td>{{ r.period }}</td><td>{% if r.target_scope == 'group' %}{{ r.group_name or ('Group #' ~ r.target_group_id) }}{% else %}Company{% endif %}</td><td>{{ r.send_time }}</td><td><form method="POST" class="m-0"><input type="hidden" name="action" value="toggle_chat_rule"><input type="hidden" name="rule_id" value="{{ r.id }}"><input type="checkbox" name="is_enabled" value="1" onchange="this.form.submit()" {% if r.is_enabled %}checked{% endif %}></form></td><td class="small">{{ r.last_sent_at or '-' }}</td><td><form method="POST" class="m-0" onsubmit="return confirm('Delete this chat rule?');"><input type="hidden" name="action" value="delete_chat_rule"><input type="hidden" name="rule_id" value="{{ r.id }}"><button class="btn btn-sm btn-danger">Delete</button></form></td></tr>{% else %}<tr><td colspan="8" class="text-center text-muted">No chat schedule rules configured.</td></tr>{% endfor %}</tbody></table>
+                            </div>
+                        </div>
+                        <form method="POST" class="mt-2 d-flex gap-2"><input type="hidden" name="action" value="run_chat_due_now"><button class="btn btn-oracle btn-sm">Run Due Now</button><button formmethod="POST" name="action" value="send_chat_procedure" class="btn btn-oracle btn-sm">Send Procedure</button></form>
+                    </div>
+                    <div class="tab-pane" id="ct-add" role="tabpanel">
+                        <div class="card">
+                            <div class="card-header text-primary">ADD CHAT RULE</div>
+                            <div class="card-body p-3">
+                                <form method="POST" class="row g-2 align-items-end"><input type="hidden" name="action" value="add_chat_rule"><div class="col-md-2"><label class="form-label small">Report</label><select name="kind" class="form-select form-select-sm"><option value="leaves">Leaves</option><option value="matrix">Sheet Matrix</option><option value="cost">Cost</option><option value="net">Net After Cost</option></select></div><div class="col-md-2"><label class="form-label small">Period</label><select name="period" class="form-select form-select-sm"><option value="today">Today</option><option value="week">This Week</option><option value="next_week">Next Week</option><option value="month">This Month</option></select></div><div class="col-md-2"><label class="form-label small">Time</label><input type="time" name="send_time" class="form-control form-control-sm" value="09:30" required></div><div class="col-md-2"><label class="form-label small">Scope</label><select name="target_scope" class="form-select form-select-sm js-chat-scope"><option value="company">Company</option><option value="group">Group</option></select></div><div class="col-md-3 js-chat-group-wrap d-none"><label class="form-label small">Performance Group</label><select name="target_group_id" class="form-select form-select-sm"><option value="">-- Select Group --</option>{% for g in perf_groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}</select></div><div class="col-md-1"><button class="btn btn-oracle-primary btn-sm w-100">Add</button></div></form>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tab-pane" id="ct-config" role="tabpanel">
+                        <div class="row g-3">
+                            <div class="col-xl-6">
+                                <div class="card mb-3">
+                                    <div class="card-header text-primary">WEBHOOK CONFIGURATION</div>
+                                    <div class="card-body p-3">
+                                        <form method="POST" class="row g-2"><input type="hidden" name="action" value="save_chat_settings"><div class="col-md-2"><label class="form-label small">Enable</label><div class="form-check form-switch mt-1"><input class="form-check-input" type="checkbox" name="chat_enabled" value="1" {% if chat_settings.enabled %}checked{% endif %}></div></div><div class="col-md-6"><label class="form-label small">Webhook URL</label><input type="text" name="chat_webhook_url" class="form-control form-control-sm" value="{{ chat_settings.webhook_url }}"></div><div class="col-md-4"><label class="form-label small">Shared Secret</label><input type="text" name="chat_shared_secret" class="form-control form-control-sm" value="{{ chat_settings.shared_secret }}"></div><div class="col-md-3"><label class="form-label small">Enable Scheduler</label><div class="form-check form-switch mt-1"><input class="form-check-input" type="checkbox" name="chat_schedule_enabled" value="1" {% if chat_settings.schedule_enabled %}checked{% endif %}></div></div><div class="col-md-3 d-flex align-items-end"><button class="btn btn-oracle-primary btn-sm">Save Chat Settings</button></div></form>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-xl-6">
+                                <div class="card">
+                                    <div class="card-header text-primary">TEST RUN</div>
+                                    <div class="card-body p-3">
+                                        <form method="POST" class="row g-2 align-items-end"><input type="hidden" name="action" value="send_chat_rule_test"><div class="col-md-3"><label class="form-label small">Test Report</label><select name="kind" class="form-select form-select-sm"><option value="leaves">Leaves</option><option value="matrix">Sheet Matrix</option><option value="cost">Cost</option><option value="net">Net After Cost</option></select></div><div class="col-md-3"><label class="form-label small">Period</label><select name="period" class="form-select form-select-sm"><option value="today">Today</option><option value="week">This Week</option><option value="next_week">Next Week</option><option value="month">This Month</option></select></div><div class="col-md-2"><label class="form-label small">Scope</label><select name="target_scope" class="form-select form-select-sm js-chat-scope"><option value="company">Company</option><option value="group">Group</option></select></div><div class="col-md-3 js-chat-group-wrap d-none"><label class="form-label small">Group</label><select name="target_group_id" class="form-select form-select-sm"><option value="">-- Select Group --</option>{% for g in perf_groups %}<option value="{{ g.id }}">{{ g.name }}</option>{% endfor %}</select></div><div class="col-md-1 d-grid"><button class="btn btn-oracle btn-sm">Test</button></div></form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. Dummy Data -->
+            <div class="tab-pane" id="admin-dummy" role="tabpanel" aria-labelledby="admin-dummy-tab">
+                <div class="zpl-label">Data Utilities</div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <div style="font-size:.88rem;font-weight:700;color:var(--zpl-ink)">Dummy Data</div>
+                </div>
+                <div class="small text-muted mb-3">Seed, inspect, or clean sample operational data with the same visual structure used across the rest of System Administration.</div>
+
+                <div class="row g-3">
+                    <div class="col-md-8">
+                        <div class="card">
+                            <div class="card-header text-primary">SAMPLE DATA FOR DEMO / COST TRAINING</div>
+                            <div class="card-body p-3">
+                                <p class="small text-muted mb-3">
+                                    Use this to quickly generate understandable sample data for PL Matrix and Cost Allocation pages.
+                                    Seed adds PL + monthly costs + daily cost overrides with <code>[DUMMY]</code> tags.
+                                </p>
+                                <div class="d-flex gap-2 flex-wrap">
+                                    <form method="POST" class="m-0">
+                                        <input type="hidden" name="action" value="seed_dummy_data">
+                                        <button type="submit" class="btn btn-oracle-primary btn-sm">Add Dummy PL + Cost Data</button>
+                                    </form>
+                                    <form method="POST" class="m-0" onsubmit="return confirm('Flush all dummy PL/cost data?');">
+                                        <input type="hidden" name="action" value="flush_dummy_data">
+                                        <button type="submit" class="btn btn-danger btn-sm">Flush Dummy Data</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-header text-primary">CURRENT DUMMY COUNTS</div>
+                            <div class="card-body p-3">
+                                <div class="sa-dummy-counts">
+                                    <div class="sa-count-tile">
+                                        <div class="sa-count-tile-lbl">Dummy PL Rows</div>
+                                        <div class="sa-count-tile-val">{{ dummy_pl_count }}</div>
+                                    </div>
+                                    <div class="sa-count-tile">
+                                        <div class="sa-count-tile-lbl">Dummy Cost Rows</div>
+                                        <div class="sa-count-tile-val">{{ dummy_cost_count }}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. Performance Groups -->
+            <div class="tab-pane" id="admin-groups" role="tabpanel" aria-labelledby="admin-groups-tab">
+                <div class="zpl-label">Team Structure</div>
+                <div class="d-flex align-items-center gap-2 mb-2"><div style="font-size:.88rem;font-weight:700;color:var(--zpl-ink)">Performance Groups</div></div>
+
+                <ul class="nav nav-pills zpl-subtabs" id="groupTabs" role="tablist">
+                    <li class="nav-item" role="presentation"><button class="nav-link active" id="pg-list-tab" data-bs-toggle="tab" data-bs-target="#pg-list" type="button" role="tab">Groups</button></li>
+                    <li class="nav-item" role="presentation"><button class="nav-link" id="pg-add-tab" data-bs-toggle="tab" data-bs-target="#pg-add" type="button" role="tab">Add Group</button></li>
+                </ul>
+                <div class="tab-content" id="groupTabsContent">
+                    <div class="tab-pane show active" id="pg-list" role="tabpanel">
+                        <div class="card">
+                            <div class="card-header text-primary">SAVED PERFORMANCE GROUPS</div>
+                            <div class="card-body p-0 scrollable-table-container">
+                                <table class="table table-sm mb-0"><thead><tr><th>Group</th><th>Members</th><th class="text-end">Action</th></tr></thead><tbody>{% for g in perf_groups %}<tr><td class="fw-bold">{{ g.name }}</td><td>{% set members = (perf_group_members|default({})).get(g.id, []) %}{% if members %}{% for m in members %}<span class="sa-member-tag">{{ m.name }}</span>{% endfor %}{% else %}<span class="text-muted small">No members</span>{% endif %}</td><td class="text-end"><form method="POST" class="d-inline" onsubmit="return confirm('Delete this group?');"><input type="hidden" name="action" value="delete_performance_group"><input type="hidden" name="group_id" value="{{ g.id }}"><button class="btn btn-outline-danger btn-sm py-0">Delete</button></form></td></tr>{% else %}<tr><td colspan="3" class="text-center text-muted py-3">No performance groups created.</td></tr>{% endfor %}</tbody></table>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="tab-pane" id="pg-add" role="tabpanel">
+                        <div class="card">
+                            <div class="card-header text-primary">CREATE PERFORMANCE GROUP</div>
+                            <div class="card-body p-3">
+                                <form method="POST" class="row g-2"><input type="hidden" name="action" value="save_performance_group"><div class="col-md-4"><label class="form-label small">Group Name</label><input type="text" name="group_name" class="form-control form-control-sm" placeholder="e.g. Alpha Desk" required></div><div class="col-md-6"><label class="form-label small">Employees (multi-select)</label><select name="member_ids[]" class="form-select form-select-sm" multiple size="6" required>{% for e in employees %}<option value="{{ e.id }}">{{ e.name }}</option>{% endfor %}</select></div><div class="col-md-2 d-flex align-items-end"><button class="btn btn-oracle-primary btn-sm w-100">Save Group</button></div></form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 7. Server Monitor -->
+            <div class="tab-pane" id="admin-monitor" role="tabpanel" aria-labelledby="admin-monitor-tab">
+                <div class="zpl-iframe-tab">
+                    <div class="zpl-iframe-bar">
+                        <span class="zpl-iframe-label">&#9679;&nbsp;Server Monitor</span>
+                        <a class="zpl-iframe-open" href="{{ url_for('server_monitor_page') }}" target="_blank" rel="noopener">Open full page &#8599;</a>
+                    </div>
+                    <iframe data-src="{{ url_for('server_monitor_page') }}" title="Server Monitor" class="zpl-iframe-embed" allowfullscreen onload="this.classList.add('sa-loaded')"></iframe>
+                    <div class="sa-iframe-loading">Loading Server Monitor</div>
+                </div>
+            </div>
+
+            <!-- 8. File Manager -->
+            <div class="tab-pane" id="admin-files" role="tabpanel" aria-labelledby="admin-files-tab">
+                <div class="zpl-iframe-tab">
+                    <div class="zpl-iframe-bar">
+                        <span class="zpl-iframe-label">&#128193;&nbsp;File Manager</span>
+                        <a class="zpl-iframe-open" href="{{ url_for('server_file_manager') }}" target="_blank" rel="noopener">Open full page &#8599;</a>
+                    </div>
+                    <iframe data-src="{{ url_for('server_file_manager') }}" title="Server File Manager" class="zpl-iframe-embed" allowfullscreen onload="this.classList.add('sa-loaded')"></iframe>
+                    <div class="sa-iframe-loading">Loading File Manager</div>
+                </div>
+            </div>
+
+
+            <!-- 9. OpenClaw -->
+            <div class="tab-pane" id="admin-openclaw" role="tabpanel" aria-labelledby="admin-openclaw-tab">
+                <!-- Status bar -->
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                    <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#888">OpenClaw Gateway</span>
+                    <span id="oc-status-badge" style="display:inline-flex;align-items:center;padding:2px 9px;border-radius:20px;font-size:9.5px;font-weight:700">...</span>
+                    <span id="oc-mem" style="font-size:10.5px;color:#999"></span>
+                    <span id="oc-pid" style="font-size:10.5px;color:#bbb"></span>
+                    <span id="oc-uptime" style="font-size:10.5px;color:#bbb"></span>
+                    <div style="margin-left:auto;display:flex;gap:4px">
+                        <button class="btn btn-sm btn-success" onclick="svcAction('openclaw','start')">Start</button>
+                        <button class="btn btn-sm btn-danger" onclick="svcAction('openclaw','stop')">Stop</button>
+                        <button class="btn btn-sm btn-secondary" onclick="svcAction('openclaw','restart')">Restart</button>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="svcStatus('openclaw')">Refresh</button>
+                    </div>
+                </div>
+                <!-- Sub-tabs: Web UI | Terminal -->
+                <div style="display:flex;align-items:center;background:#fff;border-bottom:2px solid #ececec;padding:0 8px;height:32px;gap:2px">
+                    <button class="oc-stab act" data-oc-tab="webui" style="padding:0 12px;height:32px;line-height:32px;font-size:11px;font-weight:500;color:#666;border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:color .12s">Web UI</button>
+                    <button class="oc-stab" data-oc-tab="terminal" style="padding:0 12px;height:32px;line-height:32px;font-size:11px;font-weight:500;color:#666;border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:color .12s">Terminal</button>
+                </div>
+                <!-- Web UI pane -->
+                <div id="oc-pane-webui" style="display:block">
+                    <div style="background:#fff;border:1px solid #e2e2e2;border-top:none;border-radius:0 0 4px 4px;overflow:hidden">
+                        <div style="display:flex;align-items:center;justify-content:space-between;padding:5px 10px;border-bottom:1px solid #f4f4f4;background:#fafafa">
+                            <span style="font-size:9.5px;font-weight:600;color:#999;text-transform:uppercase;letter-spacing:.05em">OpenClaw Control Dashboard</span>
+                            <a href="/openclaw/" target="_blank" style="font-size:10px;color:#387ed1;text-decoration:none">Open full page &#8599;</a>
+                        </div>
+                        <iframe id="oc-iframe" style="width:100%;height:calc(100vh - 300px);min-height:500px;border:none;background:#f8f8f8"></iframe>
+                    </div>
+                </div>
+                <!-- Terminal pane -->
+                <div id="oc-pane-terminal" style="display:none">
+                    <div style="background:#fff;border:1px solid #e2e2e2;border-top:none;border-radius:0 0 4px 4px;overflow:hidden">
+                        <!-- Preset buttons -->
+                        <div style="padding:6px 10px;display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid #f4f4f4;background:#fafafa">
+                            <button class="oc-cmd-btn" data-cmd="status">Status</button>
+                            <button class="oc-cmd-btn" data-cmd="doctor">Doctor</button>
+                            <button class="oc-cmd-btn" data-cmd="gateway status">Gateway</button>
+                            <button class="oc-cmd-btn" data-cmd="logs --tail 50">Logs</button>
+                            <button class="oc-cmd-btn" data-cmd="logs --doctor">Doctor Logs</button>
+                            <button class="oc-cmd-btn" data-cmd="memory">Memory</button>
+                            <button class="oc-cmd-btn" data-cmd="channels list">Channels</button>
+                            <button class="oc-cmd-btn" data-cmd="telemetry">Telemetry</button>
+                            <button class="oc-cmd-btn" data-cmd="--version">Version</button>
+                            <button class="oc-cmd-btn" data-cmd="--help">Help</button>
+                        </div>
+                        <!-- Interactive input -->
+                        <div style="padding:5px 10px;background:#1a2332;border-bottom:1px solid #0d1117">
+                            <div style="display:flex;gap:5px;align-items:center">
+                                <span style="color:#28a745;font-family:monospace;font-size:11px;font-weight:700;flex-shrink:0">openclaw $</span>
+                                <input id="oc-cli-input" type="text" placeholder="type command... (status, doctor, logs, gateway status)" style="flex:1;height:24px;background:transparent;border:none;outline:none;color:#e8f0fe;font-family:monospace;font-size:11.5px">
+                                <button id="oc-cli-run" style="height:24px;padding:0 10px;background:#387ed1;color:#fff;border:none;border-radius:3px;font-size:10px;font-weight:600;cursor:pointer">Run</button>
+                                <button onclick="document.getElementById('oc-cli-output').innerHTML=''" style="height:24px;padding:0 8px;background:transparent;color:#6b7a91;border:1px solid #333;border-radius:3px;font-size:9px;cursor:pointer">Clear</button>
+                            </div>
+                        </div>
+                        <!-- Output -->
+                        <div id="oc-cli-output" style="background:#0d1117;color:#c9d1d9;font-family:'SFMono-Regular',Consolas,monospace;font-size:11px;line-height:1.6;padding:10px 12px;height:calc(100vh - 340px);min-height:400px;overflow-y:auto;white-space:pre-wrap;word-break:break-word">Ready. Click a preset button or type a command above.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 10. Ollama -->
+            <div class="tab-pane" id="admin-ollama" role="tabpanel" aria-labelledby="admin-ollama-tab">
+                <!-- Status bar -->
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                    <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#888">Ollama LLM Server</span>
+                    <span id="ol-status-badge" style="display:inline-flex;align-items:center;padding:2px 9px;border-radius:20px;font-size:9.5px;font-weight:700">...</span>
+                    <span id="ol-mem" style="font-size:10.5px;color:#999"></span>
+                    <span id="ol-pid" style="font-size:10.5px;color:#bbb"></span>
+                    <span id="ol-uptime" style="font-size:10.5px;color:#bbb"></span>
+                    <div style="margin-left:auto;display:flex;gap:4px">
+                        <button class="btn btn-sm btn-success" onclick="svcAction('ollama','start')">Start</button>
+                        <button class="btn btn-sm btn-danger" onclick="svcAction('ollama','stop')">Stop</button>
+                        <button class="btn btn-sm btn-secondary" onclick="svcAction('ollama','restart')">Restart</button>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="svcStatus('ollama')">Refresh</button>
+                    </div>
+                </div>
+                <!-- Sub-tabs: Dashboard | Terminal -->
+                <div style="display:flex;align-items:center;background:#fff;border-bottom:2px solid #ececec;padding:0 8px;height:32px;gap:2px">
+                    <button class="ol-stab act" data-ol-tab="dashboard" style="padding:0 12px;height:32px;line-height:32px;font-size:11px;font-weight:500;color:#666;border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:color .12s">Dashboard</button>
+                    <button class="ol-stab" data-ol-tab="terminal" style="padding:0 12px;height:32px;line-height:32px;font-size:11px;font-weight:500;color:#666;border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:color .12s">Terminal</button>
+                </div>
+                <!-- Dashboard pane -->
+                <div id="ol-pane-dashboard" style="display:block">
+                    <div style="background:#fff;border:1px solid #e2e2e2;border-top:none;border-radius:0 0 4px 4px;padding:10px 12px">
+                        <div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#888;margin-bottom:8px">Loaded Models</div>
+                        <div id="ol-models-list" style="font-size:11.5px;color:#555">Loading...</div>
+                    </div>
+                </div>
+                <!-- Terminal pane -->
+                <div id="ol-pane-terminal" style="display:none">
+                    <div style="background:#fff;border:1px solid #e2e2e2;border-top:none;border-radius:0 0 4px 4px;overflow:hidden">
+                        <!-- Preset buttons -->
+                        <div style="padding:6px 10px;display:flex;flex-wrap:wrap;gap:4px;border-bottom:1px solid #f4f4f4;background:#fafafa">
+                            <button class="ol-cmd-btn" data-cmd="list">List Models</button>
+                            <button class="ol-cmd-btn" data-cmd="ps">Running Models</button>
+                            <button class="ol-cmd-btn" data-cmd="--version">Version</button>
+                            <button class="ol-cmd-btn" data-cmd="--help">Help</button>
+                        </div>
+                        <!-- Interactive input -->
+                        <div style="padding:5px 10px;background:#1a2332;border-bottom:1px solid #0d1117">
+                            <div style="display:flex;gap:5px;align-items:center">
+                                <span style="color:#f59e0b;font-family:monospace;font-size:11px;font-weight:700;flex-shrink:0">ollama $</span>
+                                <input id="ol-cli-input" type="text" placeholder="type command... (list, ps, --version)" style="flex:1;height:24px;background:transparent;border:none;outline:none;color:#e8f0fe;font-family:monospace;font-size:11.5px">
+                                <button id="ol-cli-run" style="height:24px;padding:0 10px;background:#f59e0b;color:#fff;border:none;border-radius:3px;font-size:10px;font-weight:600;cursor:pointer">Run</button>
+                                <button onclick="document.getElementById('ol-cli-output').innerHTML=''" style="height:24px;padding:0 8px;background:transparent;color:#6b7a91;border:1px solid #333;border-radius:3px;font-size:9px;cursor:pointer">Clear</button>
+                            </div>
+                        </div>
+                        <!-- Output -->
+                        <div id="ol-cli-output" style="background:#0d1117;color:#c9d1d9;font-family:'SFMono-Regular',Consolas,monospace;font-size:11px;line-height:1.6;padding:10px 12px;height:calc(100vh - 340px);min-height:400px;overflow-y:auto;white-space:pre-wrap;word-break:break-word">Ready. Click a preset button or type a command.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 11. Access Control -->
+            <div class="tab-pane" id="admin-access" role="tabpanel" aria-labelledby="admin-access-tab">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+                    <span style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#888">Role-Based Tab Access Control</span>
+                    <div style="display:flex;gap:4px;align-items:center">
+                        <label style="font-size:10px;color:#999">Role:</label>
+                        <select id="ac-role" style="height:24px;padding:0 6px;border:1px solid #ddd;border-radius:3px;font-size:11px;color:#303030;background:#fafafa" data-no-search>
+                            <option value="editor">Editor</option>
+                            <option value="employee">Employee</option>
+                        </select>
+                        <button onclick="acLoad()" style="height:24px;padding:0 10px;background:#387ed1;color:#fff;border:none;border-radius:3px;font-size:10px;font-weight:600;cursor:pointer">Load</button>
+                        <button onclick="acSaveAll()" style="height:24px;padding:0 10px;background:#28a745;color:#fff;border:none;border-radius:3px;font-size:10px;font-weight:600;cursor:pointer">Save All</button>
+                    </div>
+                </div>
+                <div style="font-size:10.5px;color:#888;margin-bottom:8px;padding:5px 8px;background:#f0f6ff;border:1px solid #d0e0f5;border-radius:3px">
+                    Master role always has full access and cannot be restricted. Toggle switches to allow/block tabs for Editor and Employee roles.
+                </div>
+                <div id="ac-grid" style="font-size:11.5px">Select a role and click Load to view permissions.</div>
+                <div id="ac-status" style="margin-top:6px"></div>
+            </div>
+
+        </div>
+</div>
+
+<script>
+    function toggleTargetField(role) { document.getElementById('targetField').style.display = (role === 'employee') ? 'block' : 'none'; }
+    function provisionAccount(id, name) {
+        resetUserForm();
+        document.getElementById('userFormTitle').innerText = 'PROVISION: ' + name;
+        document.getElementById('form_emp_link_id').value = id;
+        document.getElementById('form_username').value = name.toLowerCase().replace(/\s+/g, '') + '@desvelado.in';
+        document.getElementById('form_email').value = name.toLowerCase().replace(/\s+/g, '') + '@desvelado.in';
+        document.getElementById('form_secret_code').value = '';
+        document.getElementById('form_role').value = 'employee';
+        toggleTargetField('employee');
+        document.getElementById('formSubmitBtn').innerText = 'Create & Link';
+        document.getElementById('formResetBtn').style.display = 'block';
+    }
+    function editUser(id, username, email, role, canApprove, target) {
+        document.getElementById('userFormTitle').innerText = 'UPDATE: ' + username;
+        document.getElementById('form_user_id').value = id;
+        document.getElementById('form_username').value = username;
+        document.getElementById('form_email').value = email || '';
+        document.getElementById('form_role').value = role;
+        document.getElementById('form_approve').checked = (canApprove === 1);
+        document.getElementById('form_target').value = target;
+        document.getElementById('form_secret_code').value = '';
+        document.getElementById('formSubmitBtn').innerText = 'Update Changes';
+        document.getElementById('formResetBtn').style.display = 'block';
+        document.getElementById('passHint').innerText = 'Enter to reset.';
+        document.getElementById('form_password').required = false;
+        toggleTargetField(role);
+        // Switch to Account Form sub-tab
+        var t = document.getElementById('user-account-tab');
+        if (t) { bootstrap.Tab.getOrCreateInstance(t).show(); localStorage.setItem('master_user_tab', '#user-account'); }
+    }
+    function viewUser(id, username, email, role, canApprove, target, secretStatus) {
+        document.getElementById('vm-username').innerText = username;
+        document.getElementById('vm-id').innerText = id;
+        document.getElementById('vm-email').innerText = email || '—';
+        document.getElementById('vm-role').innerText = role.toUpperCase();
+        document.getElementById('vm-target').innerText = (role === 'employee') ? target : '—';
+        document.getElementById('vm-approve').innerText = (canApprove === 1) ? 'Yes' : 'No';
+        document.getElementById('vm-secret').innerText = secretStatus;
+        var m = new bootstrap.Modal(document.getElementById('userViewModal'));
+        m.show();
+    }
+    function resetUserForm() {
+        document.getElementById('userFormTitle').innerText = 'UPSERT ACCOUNT';
+        document.getElementById('form_user_id').value = '';
+        document.getElementById('form_emp_link_id').value = '';
+        document.getElementById('userForm').reset();
+        document.getElementById('form_email').value = '';
+        document.getElementById('formSubmitBtn').innerText = 'Save Account';
+        document.getElementById('formResetBtn').style.display = 'none';
+        document.getElementById('passHint').innerText = 'Required for new.';
+        document.getElementById('form_password').required = true;
+        toggleTargetField('editor');
+    }
+    function generateSecretCode() {
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        let token = 'DAZPL-';
+        for (let i = 0; i < 6; i++) token += chars[Math.floor(Math.random() * chars.length)];
+        document.getElementById('form_secret_code').value = token;
+    }
+    function toggleAllUsers(cb) {
+        document.querySelectorAll('.user-select').forEach(x => x.checked = cb.checked);
+    }
+    function submitBulkCredentialAction(actionName) {
+        const ids = Array.from(document.querySelectorAll('.user-select:checked')).map(x => x.value);
+        if (!ids.length) { alert('Select at least one user.'); return; }
+        const msg = actionName === 'bulk_send_user_credentials_email'
+            ? 'Generate fresh credentials and send login email to selected users?'
+            : 'Generate fresh credentials (no email) for selected users?';
+        if (!confirm(msg)) return;
+        document.getElementById('bulk_action').value = actionName;
+        document.getElementById('bulk_user_ids_csv').value = ids.join(',');
+        document.getElementById('bulkCredForm').submit();
+    }
+    function wireChatScope(selectEl) {
+        const form = selectEl.closest('form');
+        if (!form) return;
+        const wraps = form.querySelectorAll('.js-chat-group-wrap');
+        const isGroup = (selectEl.value || '').toLowerCase() === 'group';
+        wraps.forEach(w => w.classList.toggle('d-none', !isGroup));
+    }
+    document.querySelectorAll('select.js-chat-scope').forEach(sel => {
+        wireChatScope(sel);
+        sel.addEventListener('change', () => wireChatScope(sel));
+    });
+
+    /* ── Tab persistence: uses ZplTabs unified API from zpl_tabs.js ── */
+    (function () {
+        /* Wire all tab navs for auto-save on switch */
+        ZplTabs.wire('adminTabs', 'master_main_tab');
+        ZplTabs.wire('sheetSyncTabs', 'master_sheet_sub_tab');
+        ZplTabs.wire('userTabs', 'master_user_tab');
+        ZplTabs.wire('settingsTabs', 'master_settings_tab');
+        ZplTabs.wire('chatTabs', 'master_chat_tab');
+        ZplTabs.wire('groupTabs', 'master_group_tab');
+
+        var _pageHash = window.location.hash || '';
+        var _subTabMap = {
+            '#st-security':        ['#admin-settings', 'settingsTabs',  'master_settings_tab'],
+            '#st-market':          ['#admin-settings', 'settingsTabs',  'master_settings_tab'],
+            '#st-notif':           ['#admin-settings', 'settingsTabs',  'master_settings_tab'],
+            '#st-backup':          ['#admin-settings', 'settingsTabs',  'master_settings_tab'],
+            '#st-exports':         ['#admin-settings', 'settingsTabs',  'master_settings_tab'],
+            '#ct-rules':           ['#admin-chat',     'chatTabs',      'master_chat_tab'],
+            '#ct-add':             ['#admin-chat',     'chatTabs',      'master_chat_tab'],
+            '#ct-config':          ['#admin-chat',     'chatTabs',      'master_chat_tab'],
+            '#sync-status-pane':   ['#admin-sync',     'sheetSyncTabs', 'master_sheet_sub_tab'],
+            '#sync-controls-pane': ['#admin-sync',     'sheetSyncTabs', 'master_sheet_sub_tab'],
+            '#sync-snapshot-pane': ['#admin-sync',     'sheetSyncTabs', 'master_sheet_sub_tab'],
+            '#user-roster':        ['#admin-users',    'userTabs',      'master_user_tab'],
+            '#user-account':       ['#admin-users',    'userTabs',      'master_user_tab'],
+            '#user-provision':     ['#admin-users',    'userTabs',      'master_user_tab'],
+            '#pg-list':            ['#admin-groups',   'groupTabs',     'master_group_tab'],
+            '#pg-add':             ['#admin-groups',   'groupTabs',     'master_group_tab'],
+        };
+
+        var _sub = _subTabMap[_pageHash];
+        var _mainHash = _sub ? _sub[0] : _pageHash;
+
+        ZplTabs.restoreOrHash('adminTabs', 'master_main_tab', _mainHash || null);
+
+        var _mainNav = document.getElementById('adminTabs');
+        var _subsDone = false;
+        function _restoreSubs() {
+            if (_subsDone) return; _subsDone = true;
+            if (_sub) {
+                ZplTabs.restoreOrHash(_sub[1], _sub[2], _pageHash);
+            }
+            ZplTabs.restoreOrHash('sheetSyncTabs', 'master_sheet_sub_tab');
+            ZplTabs.restoreOrHash('userTabs', 'master_user_tab');
+            ZplTabs.restoreOrHash('settingsTabs', 'master_settings_tab');
+            ZplTabs.restoreOrHash('chatTabs', 'master_chat_tab');
+            ZplTabs.restoreOrHash('groupTabs', 'master_group_tab');
+        }
+        if (_mainNav) {
+            _mainNav.addEventListener('shown.bs.tab', function _onMain() {
+                _mainNav.removeEventListener('shown.bs.tab', _onMain);
+                _restoreSubs();
+            });
+        } else {
+            setTimeout(_restoreSubs, 200);
+        }
+
+        // ── Lazy-load heavy iframe tabs: set src from data-src on first activation ──
+        (function () {
+            var _loaded = {};
+            document.addEventListener('shown.bs.tab', function (e) {
+                var targetId = (e.target.getAttribute('data-bs-target') || '').replace('#', '');
+                if (!targetId || _loaded[targetId]) return;
+                var pane = document.getElementById(targetId);
+                if (!pane) return;
+                var iframe = pane.querySelector('iframe[data-src]');
+                if (!iframe) return;
+                _loaded[targetId] = true;
+                iframe.src = iframe.getAttribute('data-src');
+                iframe.removeAttribute('data-src');
+            });
+        }());
+    }());
+    function humanZipSize(bytes){
+        var n = Number(bytes || 0);
+        if (n >= 1024*1024*1024) return (n/(1024*1024*1024)).toFixed(2) + ' GB';
+        if (n >= 1024*1024) return (n/(1024*1024)).toFixed(2) + ' MB';
+        if (n >= 1024) return (n/1024).toFixed(1) + ' KB';
+        return n + ' B';
+    }
+    function renderServerZipFiles(data){
+        var body = document.getElementById('serverZipFilesBody');
+        var totalFiles = document.getElementById('szmTotalFiles');
+        var totalSize = document.getElementById('szmTotalSize');
+        if (!body) return;
+        var files = (data && data.files) || [];
+        totalFiles.textContent = String((data && data.total_files) || files.length || 0);
+        totalSize.textContent = humanZipSize((data && data.total_bytes) || 0);
+        if (!files.length) {
+            body.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">No server ZIP files saved.</td></tr>';
+            return;
+        }
+        body.innerHTML = files.map(function(row){
+            return '<tr>'
+                + '<td class="small text-muted">' + String(row.folder || '-') + '</td>'
+                + '<td class="small fw-bold">' + String(row.name || '-') + '</td>'
+                + '<td class="small">' + humanZipSize(row.size_bytes || 0) + '</td>'
+                + '<td class="small text-muted">' + String(row.modified_at || '-') + '</td>'
+                + '<td class="text-end"><button type="button" class="btn btn-outline-danger btn-sm py-0" onclick="deleteServerZipFile(' + JSON.stringify(String(row.rel_path || '')) + ')">Delete</button></td>'
+                + '</tr>';
+        }).join('');
+    }
+    function loadServerZipFiles(){
+        var body = document.getElementById('serverZipFilesBody');
+        if (body) body.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-3">Loading...</td></tr>';
+        fetch('{{ url_for("server_zip_backup_files_api") }}', { credentials: 'same-origin' })
+            .then(function(r){ return r.ok ? r.json() : Promise.reject(new Error('Failed to load ZIP files.')); })
+            .then(function(data){ if (!data.ok) throw new Error(data.message || 'Failed to load ZIP files.'); renderServerZipFiles(data); })
+            .catch(function(err){
+                if (body) body.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-3">' + String(err.message || err) + '</td></tr>';
+            });
+    }
+    function deleteServerZipFile(relPath){
+        if (!relPath) return;
+        if (!confirm('Delete this ZIP from server storage?')) return;
+        fetch('{{ url_for("server_zip_backup_files_delete_api") }}', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ rel_path: relPath })
+        })
+        .then(function(r){ return r.ok ? r.json() : Promise.reject(new Error('Delete failed.')); })
+        .then(function(data){
+            if (!data.ok) throw new Error(data.message || 'Delete failed.');
+            loadServerZipFiles();
+        })
+        .catch(function(err){ alert(String(err.message || err)); });
+    }
+    function openServerZipManager(){
+        var modalEl = document.getElementById('serverZipManagerModal');
+        if (!modalEl || !window.bootstrap) return;
+        var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        modal.show();
+        loadServerZipFiles();
+    }
+</script>
+<style>
+.zt-modal .modal-content{border:0;border-radius:10px;overflow:hidden;box-shadow:0 20px 60px rgba(15,23,42,.25);}
+.zt-modal .modal-header{background:#1a2332;border-bottom:1px solid rgba(255,255,255,.1);padding:.7rem 1rem;}
+.zt-modal .modal-header .modal-title{color:#fff;font-size:.85rem;font-weight:700;}
+.zt-modal .modal-header .btn-close{filter:invert(1) brightness(2);opacity:.65;}
+.zt-modal .modal-header .btn-close:hover{opacity:1;}
+.zt-modal .modal-body{padding:0;}
+.zt-modal-sub{font-size:.7rem;color:rgba(255,255,255,.55);line-height:1.4;margin-top:.2rem;}
+.zt-option-modal-grid{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:0;height:calc(82vh - 60px);max-height:680px;}
+.zt-option-modal-side{background:#f0f3f9;padding:1rem;overflow-y:auto;display:flex;flex-direction:column;gap:.65rem;border-right:1px solid #dde3ee;}
+.zt-option-modal-main{background:#fff;padding:1rem;overflow-y:auto;display:flex;flex-direction:column;gap:.65rem;}
+.zt-modal-panel,.zt-modal-panel-dark{background:#fff;border:1px solid #dde3ee;border-radius:6px;padding:.85rem;}
+.zt-modal-panel-head{font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#637085;margin-bottom:.6rem;}
+@media (max-width: 991.98px){.zt-option-modal-grid{grid-template-columns:1fr;height:auto;max-height:none;}.zt-option-modal-side{border-right:0;border-bottom:1px solid #dde3ee;}}
+
+/* ── Dark mode selector overrides ── */
+[data-zpl-theme="dark"] .zpl-page .form-control,
+[data-zpl-theme="dark"] .zpl-page .form-control-sm,
+[data-zpl-theme="dark"] .zpl-page .form-select,
+[data-zpl-theme="dark"] .zpl-page .form-select-sm { background: var(--zpl-surface2) !important; border-color: var(--zpl-line) !important; color: var(--zpl-ink) !important; }
+[data-zpl-theme="dark"] .zpl-badge.master { background: rgba(255,190,85,.12) !important; color: var(--zpl-warn) !important; border-color: rgba(255,190,85,.3) !important; }
+[data-zpl-theme="dark"] .zpl-iframe-embed { background: var(--zpl-bg) !important; }
+[data-zpl-theme="dark"] .zt-option-modal-side { background: var(--zpl-surface2) !important; border-right-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .zt-option-modal-main { background: var(--zpl-surface) !important; }
+[data-zpl-theme="dark"] .zt-modal-panel,[data-zpl-theme="dark"] .zt-modal-panel-dark { background: var(--zpl-surface) !important; border-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .zt-modal-panel-head { color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .zpl-page .table thead th { background: var(--zpl-surface2) !important; color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .table td { border-color: var(--zpl-line) !important; color: var(--zpl-ink) !important; }
+[data-zpl-theme="dark"] .table-hover tbody tr:hover td { background: var(--zpl-acc-bg) !important; }
+[data-zpl-theme="dark"] .card { background: var(--zpl-surface) !important; border-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .card-header { background: var(--zpl-surface2) !important; border-bottom-color: var(--zpl-line) !important; color: var(--zpl-mid) !important; }
+[data-zpl-theme="dark"] .tab-pane,[data-zpl-theme="dark"] .tab-content { background: var(--zpl-surface) !important; border-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .nav-tabs { border-bottom-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .nav-tabs .nav-link { color: var(--zpl-mid) !important; border-color: transparent !important; }
+[data-zpl-theme="dark"] .nav-tabs .nav-link.active { color: var(--zpl-acc) !important; background: var(--zpl-surface) !important; border-color: var(--zpl-line) var(--zpl-line) var(--zpl-surface) !important; }
+[data-zpl-theme="dark"] .dropdown-menu { background: var(--zpl-surface) !important; border-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .dropdown-item { color: var(--zpl-ink) !important; }
+[data-zpl-theme="dark"] .dropdown-item:hover { background: var(--zpl-acc-bg) !important; color: var(--zpl-acc) !important; }
+[data-zpl-theme="dark"] .modal-content { background: var(--zpl-surface) !important; border-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .modal-header { background: var(--zpl-surface2) !important; border-bottom-color: var(--zpl-line) !important; color: var(--zpl-ink) !important; }
+[data-zpl-theme="dark"] .modal-body { background: var(--zpl-surface) !important; color: var(--zpl-ink) !important; }
+[data-zpl-theme="dark"] .modal-footer { background: var(--zpl-surface2) !important; border-top-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .text-muted { color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .bg-white,[data-zpl-theme="dark"] .bg-light { background: var(--zpl-surface2) !important; }
+[data-zpl-theme="dark"] .border { border-color: var(--zpl-line) !important; }
+</style>
+<div class="modal fade zt-modal" id="serverZipManagerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h6 class="modal-title">Server ZIP Backup Manager</h6>
+                    <div class="zt-modal-sub">Inspect saved ZIPs on server, review sizes/folders, and delete old backups.</div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="zt-option-modal-grid">
+                    <aside class="zt-option-modal-side">
+                        <div class="zt-modal-panel-dark">
+                            <div class="zt-modal-panel-head">Summary</div>
+                            <div class="small text-muted mb-2">Server root</div>
+                            <div class="fw-bold small mb-3">{{ server_zip_backup_root_dir }}</div>
+                            <div class="small text-muted">Files</div>
+                            <div class="fw-bold mb-2" id="szmTotalFiles">0</div>
+                            <div class="small text-muted">Total Size</div>
+                            <div class="fw-bold" id="szmTotalSize">0 B</div>
+                        </div>
+                        <div class="zt-modal-panel-dark">
+                            <div class="zt-modal-panel-head">Actions</div>
+                            <button type="button" class="btn btn-oracle btn-sm w-100" onclick="loadServerZipFiles()">Refresh List</button>
+                        </div>
+                    </aside>
+                    <section class="zt-option-modal-main">
+                        <div class="zt-modal-panel">
+                            <div class="zt-modal-panel-head">Saved ZIP Files</div>
+                            <div class="table-responsive">
+                                <table class="table table-sm align-middle mb-0">
+                                    <thead><tr><th>Folder</th><th>ZIP</th><th>Size</th><th>Modified</th><th></th></tr></thead>
+                                    <tbody id="serverZipFilesBody"><tr><td colspan="5" class="text-center text-muted py-3">Loading...</td></tr></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- ── User View Modal ── -->
+<div class="modal fade" id="userViewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width:440px;">
+        <div class="modal-content" style="border:1px solid var(--zpl-line);border-radius:var(--zpl-r);overflow:hidden;">
+            <div class="modal-header" style="background:var(--zpl-ink);padding:.75rem 1.1rem;">
+                <h6 class="modal-title m-0" style="color:#fff;font-weight:700;font-size:.85rem;letter-spacing:.03em;">USER RECORD</h6>
+                <button type="button" class="btn-close btn-close-white btn-sm" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div style="padding:1.1rem 1.2rem;background:var(--zpl-surface);">
+                    <div style="font-size:1.3rem;font-weight:800;color:var(--zpl-ink);letter-spacing:-.03em;" id="vm-username"></div>
+                    <div style="font-size:.72rem;color:var(--zpl-muted);margin-top:.15rem;">ID: <span id="vm-id" style="font-family:var(--zpl-mono);"></span></div>
+                </div>
+                <div style="border-top:1px solid var(--zpl-line);padding:.9rem 1.2rem;display:grid;grid-template-columns:1fr 1fr;gap:.6rem .8rem;background:var(--zpl-surface2);">
+                    <div><div style="font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--zpl-muted);">Email</div><div style="font-size:.8rem;color:var(--zpl-mid);margin-top:.15rem;" id="vm-email"></div></div>
+                    <div><div style="font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--zpl-muted);">Role</div><div style="font-size:.8rem;color:var(--zpl-mid);margin-top:.15rem;" id="vm-role"></div></div>
+                    <div><div style="font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--zpl-muted);">Target</div><div style="font-size:.8rem;color:var(--zpl-mid);margin-top:.15rem;" id="vm-target"></div></div>
+                    <div><div style="font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--zpl-muted);">Auto-Approve</div><div style="font-size:.8rem;color:var(--zpl-mid);margin-top:.15rem;" id="vm-approve"></div></div>
+                    <div><div style="font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--zpl-muted);">Secret Code</div><div style="font-size:.8rem;color:var(--zpl-mid);margin-top:.15rem;" id="vm-secret"></div></div>
+                </div>
+            </div>
+            <div class="modal-footer" style="background:var(--zpl-surface);padding:.6rem 1rem;border-top:1px solid var(--zpl-line);">
+                <button type="button" class="btn btn-sm" style="background:var(--zpl-acc);color:#fff;font-weight:600;border:none;padding:.3rem .9rem;border-radius:var(--zpl-r);"
+                    onclick="(function(){var id=document.getElementById('vm-id').innerText,u=document.getElementById('vm-username').innerText,e=document.getElementById('vm-email').innerText,r=document.getElementById('vm-role').innerText.toLowerCase(),a=document.getElementById('vm-approve').innerText==='Yes'?1:0,t=document.getElementById('vm-target').innerText;bootstrap.Modal.getInstance(document.getElementById('userViewModal')).hide();editUser(id,u,e==='—'?'':e,r,a,t==='—'?'':t);})()">Edit This User</button>
+                <button type="button" class="btn btn-sm" style="background:var(--zpl-surface2);color:var(--zpl-mid);border:1px solid var(--zpl-line);padding:.3rem .9rem;border-radius:var(--zpl-r);" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+
+<script>
+(function(){
+    var csrfToken = (document.querySelector('meta[name="csrf-token"]') || {}).getAttribute && document.querySelector('meta[name="csrf-token"]').getAttribute('content') || '';
+
+    /* ═══ Sub-tab switching ═══ */
+    function wireSubTabs(btnClass, tabAttr, panePrefix) {
+        document.querySelectorAll('.' + btnClass).forEach(function(btn) {
+            btn.addEventListener('mousedown', function(e) {
+                e.preventDefault();
+                document.querySelectorAll('.' + btnClass).forEach(function(b) {
+                    b.classList.remove('act');
+                    b.style.color = '#666';
+                    b.style.borderBottomColor = 'transparent';
+                    b.style.background = 'none';
+                });
+                btn.classList.add('act');
+                btn.style.color = '#387ed1';
+                btn.style.borderBottomColor = '#387ed1';
+                btn.style.background = 'rgba(56,126,209,.07)';
+                var tab = btn.getAttribute(tabAttr);
+                document.querySelectorAll('[id^="' + panePrefix + '"]').forEach(function(p) { p.style.display = 'none'; });
+                var pane = document.getElementById(panePrefix + tab);
+                if (pane) pane.style.display = 'block';
+                // Lazy-load iframe
+                if (tab === 'webui') {
+                    var iframe = document.getElementById('oc-iframe');
+                    if (iframe && !iframe.src) iframe.src = '/openclaw/';
+                }
+            });
+            // Init active style
+            if (btn.classList.contains('act')) {
+                btn.style.color = '#387ed1';
+                btn.style.borderBottomColor = '#387ed1';
+                btn.style.background = 'rgba(56,126,209,.07)';
+                btn.style.fontWeight = '600';
+                btn.style.borderRadius = '3px 3px 0 0';
+            }
+        });
+    }
+    wireSubTabs('oc-stab', 'data-oc-tab', 'oc-pane-');
+    wireSubTabs('ol-stab', 'data-ol-tab', 'ol-pane-');
+
+    /* ═══ Preset button styling ═══ */
+    var cmdBtnStyle = 'height:22px;padding:0 8px;border:1px solid #ddd;border-radius:3px;font-size:10px;font-weight:600;color:#555;background:#fff;cursor:pointer;white-space:nowrap;transition:border-color .12s,color .12s';
+    document.querySelectorAll('.oc-cmd-btn,.ol-cmd-btn').forEach(function(btn) {
+        btn.setAttribute('style', cmdBtnStyle);
+        btn.addEventListener('mouseenter', function() { btn.style.borderColor = '#387ed1'; btn.style.color = '#387ed1'; });
+        btn.addEventListener('mouseleave', function() { btn.style.borderColor = '#ddd'; btn.style.color = '#555'; });
+    });
+
+    /* ═══ CLI runner ═══ */
+    function runCliCmd(service, cmd, outputEl) {
+        if (!cmd) return;
+        var endpoint = service === 'openclaw' ? '/api/openclaw_cli' : '/api/ollama_cli';
+        var prompt = service === 'openclaw' ? '$ openclaw ' : '$ ollama ';
+        var promptColor = service === 'openclaw' ? '#28a745' : '#f59e0b';
+
+        outputEl.innerHTML += '<div style="color:' + promptColor + ';font-weight:600;margin-top:6px">' + prompt + cmd.replace(/</g,'&lt;') + '</div><div style="color:#f59e0b">Running...</div>';
+        outputEl.scrollTop = outputEl.scrollHeight;
+
+        fetch(endpoint, {
+            method: 'POST', credentials: 'same-origin',
+            headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken},
+            body: JSON.stringify({cmd: cmd})
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            var divs = outputEl.querySelectorAll('div');
+            var last = divs[divs.length - 1];
+            if (last && last.textContent === 'Running...') last.remove();
+            var color = data.ok ? '#c9d1d9' : '#f85149';
+            var escaped = (data.output || '(no output)').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+            outputEl.innerHTML += '<div style="color:' + color + '">' + escaped + '</div>';
+            outputEl.innerHTML += '<div style="color:#484f58;border-top:1px solid #21262d;margin-top:4px;padding-top:4px;font-size:10px">exit: ' + (data.returncode || 0) + '</div>';
+            outputEl.scrollTop = outputEl.scrollHeight;
+        })
+        .catch(function(err) {
+            outputEl.innerHTML += '<div style="color:#f85149">Error: ' + err + '</div>';
+        });
+    }
+
+    // Wire preset buttons
+    document.querySelectorAll('.oc-cmd-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() { runCliCmd('openclaw', btn.dataset.cmd, document.getElementById('oc-cli-output')); });
+    });
+    document.querySelectorAll('.ol-cmd-btn').forEach(function(btn) {
+        btn.addEventListener('click', function() { runCliCmd('ollama', btn.dataset.cmd, document.getElementById('ol-cli-output')); });
+    });
+
+    // Wire interactive inputs
+    function wireInput(inputId, runBtnId, service, outputId) {
+        var inp = document.getElementById(inputId);
+        var btn = document.getElementById(runBtnId);
+        var out = document.getElementById(outputId);
+        var hist = []; var hIdx = -1;
+        if (!inp) return;
+        inp.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') { e.preventDefault(); var c = inp.value.trim(); if (c) { runCliCmd(service, c, out); hist.push(c); hIdx = hist.length; inp.value = ''; } }
+            if (e.key === 'ArrowUp') { e.preventDefault(); if (hIdx > 0) { hIdx--; inp.value = hist[hIdx] || ''; } }
+            if (e.key === 'ArrowDown') { e.preventDefault(); if (hIdx < hist.length - 1) { hIdx++; inp.value = hist[hIdx] || ''; } else { hIdx = hist.length; inp.value = ''; } }
+        });
+        if (btn) btn.addEventListener('click', function() { var c = inp.value.trim(); if (c) { runCliCmd(service, c, out); hist.push(c); hIdx = hist.length; inp.value = ''; } });
+    }
+    wireInput('oc-cli-input', 'oc-cli-run', 'openclaw', 'oc-cli-output');
+    wireInput('ol-cli-input', 'ol-cli-run', 'ollama', 'ol-cli-output');
+
+    /* ═══ Service status ═══ */
+    function updateBadge(prefix, active, mem, pid, uptime) {
+        var badge = document.getElementById(prefix + '-status-badge');
+        var memEl = document.getElementById(prefix + '-mem');
+        var pidEl = document.getElementById(prefix + '-pid');
+        var uptimeEl = document.getElementById(prefix + '-uptime');
+        if (badge) {
+            badge.textContent = active ? 'RUNNING' : 'STOPPED';
+            badge.style.cssText = 'display:inline-flex;align-items:center;padding:2px 9px;border-radius:20px;font-size:9.5px;font-weight:700;' +
+                (active ? 'background:#dcfce7;color:#15803d;border:1px solid #bbf7d0' : 'background:#fee2e2;color:#991b1b;border:1px solid #fecaca');
+        }
+        if (memEl) memEl.textContent = mem ? 'RAM: ' + mem + ' MB' : '';
+        if (pidEl) pidEl.textContent = pid && pid !== '0' ? 'PID: ' + pid : '';
+        if (uptimeEl) uptimeEl.textContent = uptime ? 'Since: ' + uptime : '';
+    }
+
+    window.svcStatus = function(svc) {
+        var prefix = svc === 'openclaw' ? 'oc' : 'ol';
+        fetch('/api/service_control/' + svc + '/status', {
+            method: 'POST', credentials: 'same-origin',
+            headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken}
+        })
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            updateBadge(prefix, data.active, data.memory_mb, data.pid, data.uptime);
+            if (svc === 'ollama' && data.models) {
+                var list = document.getElementById('ol-models-list');
+                if (list) {
+                    if (!data.models.length) { list.textContent = 'No models loaded'; }
+                    else {
+                        list.innerHTML = data.models.map(function(m) {
+                            return '<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid #f4f4f4"><span style="font-weight:600;color:#303030">' + m.name + '</span><span style="color:#999;font-size:10.5px">' + m.size_mb + ' MB</span></div>';
+                        }).join('');
+                    }
+                }
+            }
+            if (svc === 'openclaw' && data.active) {
+                var iframe = document.getElementById('oc-iframe');
+                if (iframe && !iframe.src) iframe.src = '/openclaw/';
+            }
+        })
+        .catch(function() { updateBadge(prefix, false, 0, '', ''); });
+    };
+
+    window.svcAction = function(svc, action) {
+        if (action === 'stop' && !confirm('Stop ' + svc + '?')) return;
+        var prefix = svc === 'openclaw' ? 'oc' : 'ol';
+        var badge = document.getElementById(prefix + '-status-badge');
+        if (badge) { badge.textContent = action + 'ing...'; badge.style.background = '#fef9c3'; badge.style.color = '#854d0e'; badge.style.borderColor = '#fef08a'; }
+        fetch('/api/service_control/' + svc + '/' + action, {
+            method: 'POST', credentials: 'same-origin',
+            headers: {'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken}
+        })
+        .then(function(r) { return r.json(); })
+        .then(function() { var c = 0; var t = setInterval(function() { svcStatus(svc); c++; if (c >= 5) clearInterval(t); }, 2000); })
+        .catch(function() { svcStatus(svc); });
+    };
+
+    document.addEventListener('shown.bs.tab', function(e) {
+        var target = e.target.getAttribute('data-bs-target') || '';
+        if (target === '#admin-openclaw') svcStatus('openclaw');
+        if (target === '#admin-ollama') svcStatus('ollama');
+    });
+})();
+</script>
+
+
+
+
+<script>
+(function(){
+    var csrf = (document.querySelector('meta[name="csrf-token"]')||{}).getAttribute&&document.querySelector('meta[name="csrf-token"]').getAttribute('content')||'';
+    var _registry = [];
+    var _perms = {};
+    var _role = 'editor';
+
+    window.acLoad = function() {
+        _role = document.getElementById('ac-role').value;
+        document.getElementById('ac-grid').innerHTML = 'Loading...';
+        fetch('/master/api/tab_permissions', {credentials:'same-origin', headers:{'X-CSRF-Token':csrf}})
+        .then(function(r){return r.json()})
+        .then(function(data){
+            if (!data.ok) return;
+            _registry = data.registry;
+            _perms = data.permissions || {};
+            _render();
+        });
+    };
+
+    function _render() {
+        var rp = _perms[_role] || {};
+        var groups = {};
+        _registry.forEach(function(t) { groups[t.group] = groups[t.group] || []; groups[t.group].push(t); });
+        var h = '';
+        Object.keys(groups).forEach(function(g) {
+            var allOn = groups[g].every(function(t){ return rp[t.key] !== false; });
+            h += '<div style="background:#fff;border:1px solid #e2e2e2;border-radius:4px;margin-bottom:6px;overflow:hidden">';
+            h += '<div style="padding:5px 10px;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#888;background:#fafafa;border-bottom:1px solid #ebebeb;display:flex;align-items:center;justify-content:space-between">';
+            h += '<span>' + g + '</span>';
+            h += '<label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:9px;color:#387ed1;font-weight:600">';
+            h += '<input type="checkbox" class="ac-gcb" data-g="' + g + '"' + (allOn?' checked':'') + ' style="accent-color:#387ed1;width:11px;height:11px"> ALL</label></div>';
+            h += '<div style="padding:4px 10px;display:flex;flex-wrap:wrap;gap:4px">';
+            groups[g].forEach(function(t) {
+                var ok = rp[t.key] !== false;
+                h += '<label style="display:flex;align-items:center;gap:4px;padding:3px 8px;background:' + (ok?'#dcfce7':'#fee2e2') + ';border:1px solid ' + (ok?'#bbf7d0':'#fecaca') + ';border-radius:3px;cursor:pointer;font-size:10.5px;color:' + (ok?'#15803d':'#991b1b') + ';font-weight:600">';
+                h += '<input type="checkbox" class="ac-tcb" data-k="' + t.key + '"' + (ok?' checked':'') + ' style="accent-color:#387ed1;width:11px;height:11px">' + t.label + '</label>';
+            });
+            h += '</div></div>';
+        });
+        var el = document.getElementById('ac-grid');
+        el.innerHTML = h;
+        el.onclick = function(e) {
+            var cb = e.target; if (cb.tagName !== 'INPUT') return;
+            if (cb.classList.contains('ac-tcb')) {
+                var k = cb.dataset.k, ok = cb.checked, lb = cb.parentElement;
+                lb.style.background = ok ? '#dcfce7' : '#fee2e2';
+                lb.style.borderColor = ok ? '#bbf7d0' : '#fecaca';
+                lb.style.color = ok ? '#15803d' : '#991b1b';
+                if (!_perms[_role]) _perms[_role] = {};
+                _perms[_role][k] = ok;
+            }
+            if (cb.classList.contains('ac-gcb')) {
+                var g = cb.dataset.g, ok = cb.checked;
+                _registry.forEach(function(t) { if (t.group===g) { if(!_perms[_role])_perms[_role]={}; _perms[_role][t.key]=ok; }});
+                _render();
+            }
+        };
+    }
+
+    window.acSaveAll = function() {
+        var p = _perms[_role] || {};
+        document.getElementById('ac-status').innerHTML = '<div style="padding:4px 8px;background:#e0f2fe;border:1px solid #bae6fd;border-radius:3px;font-size:10.5px;color:#0369a1">Saving...</div>';
+        fetch('/master/api/tab_permissions/bulk', {
+            method:'POST', credentials:'same-origin',
+            headers:{'Content-Type':'application/json','X-CSRF-Token':csrf},
+            body:JSON.stringify({role:_role,permissions:p})
+        }).then(function(r){return r.json()}).then(function(d){
+            document.getElementById('ac-status').innerHTML = d.ok
+                ? '<div style="padding:4px 8px;background:#dcfce7;border:1px solid #bbf7d0;border-radius:3px;font-size:10.5px;color:#15803d">Saved ' + (d.count||0) + ' permissions for ' + _role + '</div>'
+                : '<div style="padding:4px 8px;background:#fee2e2;border:1px solid #fecaca;border-radius:3px;font-size:10.5px;color:#991b1b">' + (d.message||'Error') + '</div>';
+        });
+    };
+
+    document.addEventListener('shown.bs.tab', function(e) {
+        if ((e.target.getAttribute('data-bs-target')||'')==='#admin-access') acLoad();
+    });
+})();
+</script>
+
+<!-- AJAX form handler: POST actions without full page reload (v2) -->
+<script>
+(function() {
+    'use strict';
+    var csrfToken = (document.querySelector('meta[name="csrf-token"]') || {}).getAttribute &&
+                    document.querySelector('meta[name="csrf-token"]').getAttribute('content') || '';
+
+    function showFlash(msg, cat) {
+        var activePane = document.querySelector('#adminTabsContent .tab-pane.show.active') ||
+                         document.getElementById('adminTabsContent') || document.body;
+        var div = document.createElement('div');
+        var bsCat = (cat === 'danger' || cat === 'error') ? 'danger' : cat === 'warning' ? 'warning' : cat === 'info' ? 'info' : 'success';
+        div.className = 'alert alert-' + bsCat + ' alert-dismissible fade show zpl-slide-up';
+        div.setAttribute('role', 'alert');
+        div.style.cssText = 'margin:0.5rem 0;font-size:0.78rem;border-radius:var(--zpl-r);';
+        div.innerHTML = msg + '<button type="button" class="btn-close" data-bs-dismiss="alert" style="font-size:0.55rem;padding:0.65rem;"></button>';
+        activePane.insertBefore(div, activePane.firstChild);
+        setTimeout(function() { if (div.parentNode) { div.classList.remove('show'); setTimeout(function(){ div.remove(); }, 150); } }, 6000);
+    }
+
+    document.addEventListener('submit', function(e) {
+        var form = e.target;
+        if (!form || !form.matches || !form.matches('form[method="POST"], form[method="post"]')) return;
+        var formAction = form.getAttribute('action') || '';
+        if (formAction && formAction !== '' && !formAction.match(/\/master\b/)) return;
+        if (form.enctype === 'multipart/form-data') return;
+
+        e.preventDefault();
+        var formData = new FormData(form);
+        if (!formData.get('_csrf_token') && csrfToken) formData.append('_csrf_token', csrfToken);
+
+        var submitBtn = form.querySelector('[type="submit"], button:not([type="button"]):not([type="reset"])');
+        var originalText = '';
+        if (submitBtn) {
+            originalText = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span style="display:inline-block;width:12px;height:12px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:zpl-spin .6s linear infinite;margin-right:4px;vertical-align:middle;"></span> Working...';
+        }
+
+        fetch(form.action || window.location.pathname, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRF-Token': csrfToken },
+            body: formData
+        })
+        .then(function(resp) {
+            var ct = resp.headers.get('content-type') || '';
+            if (ct.indexOf('application/json') !== -1) return resp.json();
+            window.location.reload();
+            return null;
+        })
+        .then(function(data) {
+            if (!data) return;
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = originalText; }
+            if (data.flashes && data.flashes.length) {
+                data.flashes.forEach(function(f) { showFlash(f[1], f[0]); });
+            }
+            /* Stay on current tab — do NOT switch tabs.
+               The user clicked a button on the tab they're on,
+               so they should stay there. Only switch if the
+               redirect hash is for a DIFFERENT main tab. */
+            if (data.redirect) {
+                var currentMainTab = '';
+                var activeMainBtn = document.querySelector('#adminTabs .nav-link.active');
+                if (activeMainBtn) currentMainTab = activeMainBtn.getAttribute('data-bs-target') || '';
+
+                /* Only switch if the redirect points to a different main tab */
+                var subMap = {
+                    '#st-security': '#admin-settings', '#st-market': '#admin-settings',
+                    '#st-notif': '#admin-settings', '#st-backup': '#admin-settings', '#st-exports': '#admin-settings',
+                    '#ct-rules': '#admin-chat', '#ct-add': '#admin-chat', '#ct-config': '#admin-chat',
+                    '#sync-status-pane': '#admin-sync', '#sync-controls-pane': '#admin-sync', '#sync-snapshot-pane': '#admin-sync',
+                    '#user-roster': '#admin-users', '#user-account': '#admin-users', '#user-provision': '#admin-users',
+                    '#pg-list': '#admin-groups', '#pg-add': '#admin-groups',
+                    '#admin-dummy': '#admin-dummy', '#admin-monitor': '#admin-monitor', '#admin-files': '#admin-files'
+                };
+                var targetMain = subMap[data.redirect] || data.redirect;
+                if (targetMain && targetMain !== currentMainTab) {
+                    /* Different main tab — switch */
+                    var mainBtn = document.querySelector('#adminTabs [data-bs-target="' + targetMain + '"]');
+                    if (mainBtn && window.bootstrap) bootstrap.Tab.getOrCreateInstance(mainBtn).show();
+                }
+                /* If redirect is a subtab, switch to it within the current main tab */
+                if (subMap[data.redirect]) {
+                    var parentMain = subMap[data.redirect];
+                    setTimeout(function() {
+                        var subNavs = {'#admin-settings':'settingsTabs','#admin-chat':'chatTabs',
+                                       '#admin-sync':'sheetSyncTabs','#admin-users':'userTabs','#admin-groups':'groupTabs'};
+                        var navId = subNavs[parentMain];
+                        if (navId) {
+                            var subNav = document.getElementById(navId);
+                            if (subNav) {
+                                var subBtn = subNav.querySelector('[data-bs-target="' + data.redirect + '"]');
+                                if (subBtn && window.bootstrap) bootstrap.Tab.getOrCreateInstance(subBtn).show();
+                            }
+                        }
+                    }, 100);
+                }
+            }
+            /* Reset the form if it was an 'add' action */
+            var actionInput = form.querySelector('input[name="action"]');
+            var actionVal = actionInput ? actionInput.value : '';
+            if (actionVal.startsWith('add_') || actionVal.startsWith('seed_') || actionVal === 'flush_dummy_data') {
+                form.reset();
+            }
+        })
+        .catch(function(err) {
+            console.error('AJAX form error:', err);
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = originalText; }
+            form.submit();
+        });
+    }, true);
+})();
+</script>
+
+{% endblock %}

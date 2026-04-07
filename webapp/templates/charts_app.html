@@ -1,0 +1,1654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='zpl-favicon.svg') }}">
+    <title>Desvelado ZPL &mdash; Chart</title>
+    <style>
+        *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+        html,body{height:100%;overflow:hidden;font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:11px;background:#003a70;color:#fff}
+
+        /* ─── Professional command bar ─── */
+        .toolbar-wrap{background:#1a1a2e;border-bottom:1px solid #2a2a44;flex-shrink:0}
+        .toolbar{display:flex;align-items:center;padding:0 6px;gap:0;min-height:34px}
+        .toolbar+.toolbar{border-top:1px solid #2a2a44;min-height:28px}
+        /* Zone capsules */
+        .tb-zone{display:inline-flex;align-items:center;gap:4px;flex-shrink:0;padding:3px 8px;border-right:1px solid #2a2a44}
+        .tb-zone:last-child{border-right:none}
+        .tb-zone-label{font-size:6.5px;color:#6b7280;text-transform:uppercase;letter-spacing:.12em;font-weight:800;margin-right:1px;white-space:nowrap}
+        /* Symbol pill */
+        .sym-pill{display:inline-flex;align-items:center;gap:6px;background:#2a2a44;border:1px solid #3b3b5c;border-radius:4px;padding:3px 12px;min-height:26px;flex-shrink:0;max-width:300px}
+        .sym-pill .sym-name{font-size:11px;font-weight:700;color:#e2e8f0;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .sym-pill .sym-pane{font-size:7px;background:#3b82f6;color:#fff;padding:1px 5px;border-radius:2px;font-weight:700}
+        /* Controls */
+        .toolbar label{color:#6b7280;font-size:7px;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap;flex-shrink:0;font-weight:800}
+        .toolbar select,.toolbar input[type="text"]{
+            background:#2a2a44;color:#e2e8f0;
+            border:1px solid #3b3b5c;border-radius:3px;
+            font-size:9.5px;font-family:inherit;
+            padding:2px 5px;height:22px;outline:none;flex-shrink:0;
+        }
+        .toolbar select:focus,.toolbar input[type="text"]:focus{border-color:#3b82f6;box-shadow:0 0 0 1px rgba(59,130,246,.3)}
+        .toolbar select{max-width:130px;min-width:38px;cursor:pointer}
+        .toolbar select option{background:#1a1a2e;color:#e2e8f0}
+        .toolbar input[type="text"]{width:105px}
+        .tb-sep{color:#2a2a44;flex-shrink:0;user-select:none;font-size:8px;padding:0 1px}
+        /* Primary buttons */
+        .tb-btn{
+            background:transparent;color:#9ca3af;
+            border:1px solid transparent;border-radius:3px;
+            font-size:8.5px;font-family:inherit;
+            padding:2px 6px;height:22px;
+            cursor:pointer;white-space:nowrap;flex-shrink:0;
+            line-height:16px;transition:all .12s;letter-spacing:.02em;
+        }
+        .tb-btn:hover{background:#2a2a44;color:#e2e8f0}
+        .tb-btn.active{background:#3b82f6;color:#fff;border-color:#3b82f6;font-weight:600}
+        /* Secondary buttons */
+        .tb-btn.sec{color:#6b7280;font-size:8px}
+        .tb-btn.sec:hover{color:#d1d5db;background:#2a2a44}
+        .tb-btn.sec.active{background:rgba(59,130,246,.2);color:#93c5fd}
+        .tb-btn.warn{color:#fbbf24}.tb-btn.warn:hover{color:#fde68a;background:#2a2a44}
+        .tb-btn.menu{font-size:13px;padding:2px 6px;color:#9ca3af}
+        .tb-btn.menu:hover,.tb-btn.menu.open{background:#3b82f6;color:#fff}
+        .tb-btn.v{color:#6b7280}.tb-btn.v:hover,.tb-btn.v.active{color:#93c5fd;background:rgba(59,130,246,.15)}
+        .tb-btn.t{color:#6b7280}.tb-btn.t:hover{color:#6ee7b7}
+        .tb-btn.eye{color:#6b7280}.tb-btn.eye:hover,.tb-btn.eye.active{color:#f9a8d4}
+        .status-msg{position:fixed;bottom:0;left:0;right:0;height:24px;background:#ffffff;border-top:2px solid #e5e7eb;color:#059669;font-size:11px;font-weight:600;font-family:inherit;padding:3px 12px;z-index:200;display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .status-msg.err{color:#dc2626;background:#fff;border-top-color:#dc2626}
+        .tb-group{display:inline-flex;align-items:center;gap:4px;flex-shrink:0}
+
+        /* ─── Sidebar nav ─── */
+        .sidebar-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:90;display:none}
+        .sidebar-overlay.open{display:block}
+        .sidebar-nav{position:fixed;left:0;top:0;bottom:0;width:220px;background:#f8f9fa;border-right:1px solid #dee2e6;z-index:100;transform:translateX(-100%);transition:transform .18s ease;overflow-y:auto;padding-top:8px}
+        .sidebar-nav.open{transform:translateX(0)}
+        .sidebar-nav .sn-hdr{color:#003a70;font-size:11px;font-weight:700;padding:8px 14px 4px;letter-spacing:.03em}
+        .sidebar-nav a{display:block;color:#495057;text-decoration:none;padding:7px 14px;font-size:11px;border-left:3px solid transparent;transition:background .1s}
+        .sidebar-nav a:hover{background:#fff;color:#0073e1}
+        .sidebar-nav a.active{color:#0073e1;border-left-color:#0073e1;background:#fff;font-weight:600}
+        .sidebar-nav .sn-sep{height:1px;background:#dee2e6;margin:6px 14px}
+
+        /* ─── Watchlist sidebar ─── */
+        .wl-panel{width:0;overflow:hidden;background:#ffffff;border-right:1px solid #e2e8f0;flex-shrink:0;display:flex;flex-direction:column;transition:width .15s ease;font-family:-apple-system,'Segoe UI',Roboto,sans-serif}
+        .wl-panel.open{width:240px}
+        .wl-panel .wl-header{padding:8px 10px;display:flex;align-items:center;gap:4px;border-bottom:1px solid #e2e8f0;background:#f8fafc;flex-shrink:0}
+        .wl-panel .wl-header-title{font-size:11px;font-weight:800;color:#1e293b;text-transform:uppercase;letter-spacing:.04em;flex:1}
+        .wl-panel .wl-hbtn{background:#fff;border:1px solid #cbd5e1;color:#475569;font-size:10px;padding:2px 7px;border-radius:3px;cursor:pointer;height:20px;line-height:16px;font-weight:600}
+        .wl-panel .wl-hbtn:hover{background:#f1f5f9;color:#0f172a;border-color:#94a3b8}
+        .wl-panel .wl-hbtn.del:hover{color:#dc2626;border-color:#dc2626;background:#fef2f2}
+        .wl-search{padding:6px 10px;border-bottom:1px solid #e2e8f0;flex-shrink:0;background:#f8fafc}
+        .wl-search input{width:100%;height:26px;border:1px solid #cbd5e1;border-radius:3px;padding:2px 8px;font-size:10px;outline:none;font-family:inherit;color:#0f172a;background:#fff;font-weight:500}
+        .wl-search input:focus{border-color:#3b82f6;box-shadow:0 0 0 2px rgba(59,130,246,.15)}
+        .wl-search input::placeholder{color:#94a3b8}
+        .wl-search-drop{position:absolute;left:0;right:0;background:#fff;border:1px solid #e2e8f0;border-radius:0 0 4px 4px;max-height:220px;overflow-y:auto;z-index:10;box-shadow:0 6px 16px rgba(0,0,0,.08);display:none}
+        .wl-search-drop.open{display:block}
+        .wl-search-item{padding:5px 10px;font-size:10px;color:#1e293b;cursor:pointer;display:flex;align-items:center;gap:6px;border-bottom:1px solid #f1f5f9}
+        .wl-search-item:hover{background:#eff6ff;color:#1d4ed8}
+        .wl-search-item .wsi-lbl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+        .wl-search-item .wsi-add{color:#3b82f6;font-weight:800;font-size:13px;cursor:pointer;padding:0 4px;line-height:1}
+        .wl-search-item .wsi-add:hover{background:#3b82f6;color:#fff;border-radius:3px}
+        .wl-tabs{display:flex;border-bottom:1px solid #e2e8f0;flex-shrink:0;overflow-x:auto;background:#f8fafc}
+        .wl-tab{flex:1;min-width:0;padding:6px 4px;font-size:9px;text-align:center;color:#64748b;cursor:pointer;border:none;background:none;border-bottom:2px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600}
+        .wl-tab:hover{color:#0f172a;background:#f1f5f9}
+        .wl-tab.active{color:#1d4ed8;border-bottom-color:#3b82f6;font-weight:700;background:#fff}
+        .wl-items{flex:1;overflow-y:auto;padding:0}
+        .wl-item{display:flex;align-items:center;padding:7px 10px;font-size:10px;color:#0f172a;cursor:pointer;gap:4px;border-bottom:1px solid #f1f5f9;font-weight:600}
+        .wl-item:hover{background:#eff6ff;color:#1d4ed8}
+        .wl-item .wl-lbl{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .wl-item .wl-rm{color:#cbd5e1;font-size:12px;cursor:pointer;flex-shrink:0;padding:0 3px}
+        .wl-item .wl-rm:hover{color:#dc2626}
+        .wl-empty{padding:20px 10px;font-size:11px;color:#94a3b8;text-align:center}
+
+        /* ─── Search autocomplete ─── */
+        .search-wrap{position:relative;display:inline-flex;align-items:center;flex-shrink:0}
+        .search-wrap input{width:220px;padding-left:20px!important}
+        .search-wrap .search-icon{position:absolute;left:5px;top:50%;transform:translateY(-50%);color:rgba(255,255,255,.4);font-size:11px;pointer-events:none}
+        .search-drop{
+            position:absolute;top:100%;left:0;z-index:200;
+            background:#fff;border:1px solid #dee2e6;border-radius:4px;
+            width:420px;max-height:340px;overflow-y:auto;
+            margin-top:3px;display:none;
+            box-shadow:0 8px 28px rgba(0,0,0,.2);
+        }
+        .search-drop .sd-hdr{padding:4px 10px;font-size:8px;color:#6c757d;text-transform:uppercase;letter-spacing:.06em;font-weight:700;background:#f1f3f5;border-bottom:1px solid #dee2e6;position:sticky;top:0}
+        .search-drop.open{display:block}
+        .search-drop .sd-item{
+            padding:5px 10px;font-size:10px;color:#212529;cursor:pointer;
+            border-bottom:1px solid #f1f3f5;display:flex;justify-content:space-between;align-items:center;gap:6px;
+        }
+        .search-drop .sd-item:last-child{border-bottom:none}
+        .search-drop .sd-item:hover,.search-drop .sd-item.sel{background:#e7edf4;color:#003a70}
+        .search-drop .sd-val{color:#adb5bd;font-size:9px;font-family:'SF Mono','Consolas',monospace}
+        .search-drop .sd-tag{font-size:8px;padding:1px 5px;border-radius:2px;color:#fff;display:inline-block;font-weight:600}
+        .search-drop .sd-tag.ce{background:#198754}.search-drop .sd-tag.pe{background:#dc3545}
+        .search-drop .sd-tag.fut{background:#0073e1}.search-drop .sd-tag.eq{background:#6c757d}
+        .search-drop .sd-name{font-weight:600;white-space:nowrap;color:#003a70}
+        .search-drop .sd-detail{color:#6c757d;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .search-drop .sd-empty{padding:10px;font-size:10px;color:#adb5bd;text-align:center}
+        .search-drop .sd-add{color:#0073e1;font-size:12px;font-weight:700;cursor:pointer;flex-shrink:0;padding:0 3px;line-height:1;border-radius:2px}
+        .search-drop .sd-add:hover{background:#0073e1;color:#fff}
+
+        /* ─── Main area ─── */
+        .main-area{flex:1;width:100%;min-height:0;position:relative;margin-bottom:22px}
+        .chart-iframe{width:100%;height:100%;border:none;display:block}
+        .chart-loading{position:absolute;top:8px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;z-index:5;color:#fff;font-size:10px;font-weight:600;gap:6px;padding:6px 16px;border-radius:6px;pointer-events:none}
+        .chart-loading.show{display:flex}
+        .chart-loading .cl-spinner{width:20px;height:20px;border:2px solid rgba(148,163,184,.2);border-top-color:#3b82f6;border-radius:50%;animation:clspin .6s linear infinite}
+        @keyframes clspin{to{transform:rotate(360deg)}}
+
+        /* ─── Scrollbar (subtle, dark on hover) ─── */
+        ::-webkit-scrollbar{height:6px;width:6px}
+        ::-webkit-scrollbar-track{background:transparent}
+        ::-webkit-scrollbar-thumb{background:rgba(0,58,112,.15);border-radius:3px}
+        ::-webkit-scrollbar-thumb:hover{background:rgba(0,58,112,.4)}
+        *{scrollbar-width:thin;scrollbar-color:rgba(0,58,112,.15) transparent}
+
+        /* ─── Full-height flex layout ─── */
+        body{display:flex;flex-direction:column}
+
+        /* ─── Dark mode overrides ─── */
+        [data-zpl-theme="dark"] body,[data-zpl-theme="dark"] html{background:var(--zpl-bg,#0f141c);color:var(--zpl-ink,#e5eef9)}
+        [data-zpl-theme="dark"] .sidebar-nav{background:var(--zpl-surface,#1a2431);border-right-color:var(--zpl-line,#2e3d52)}
+        [data-zpl-theme="dark"] .sidebar-nav .sn-hdr{color:var(--zpl-mid,#b8c8dd)}
+        [data-zpl-theme="dark"] .sidebar-nav a{color:var(--zpl-mid,#b8c8dd)}
+        [data-zpl-theme="dark"] .sidebar-nav a:hover,[data-zpl-theme="dark"] .sidebar-nav a.active{background:var(--zpl-acc-bg,rgba(41,151,255,.18));color:var(--zpl-acc,#2997ff)}
+        [data-zpl-theme="dark"] .sidebar-nav .sn-sep{background:var(--zpl-line,#2e3d52)}
+        [data-zpl-theme="dark"] .wl-panel{background:var(--zpl-surface,#1a2431);border-right-color:var(--zpl-line,#2e3d52)}
+        [data-zpl-theme="dark"] .wl-panel .wl-header{background:var(--zpl-surface2,#151d28);border-bottom-color:var(--zpl-line,#2e3d52)}
+        [data-zpl-theme="dark"] .wl-panel .wl-header-title{color:var(--zpl-ink,#e5eef9)}
+        [data-zpl-theme="dark"] .wl-panel .wl-hbtn{background:var(--zpl-surface2,#151d28);border-color:var(--zpl-line,#2e3d52);color:var(--zpl-mid,#b8c8dd)}
+        [data-zpl-theme="dark"] .wl-panel .wl-hbtn:hover{background:var(--zpl-acc-bg,rgba(41,151,255,.18));color:var(--zpl-ink,#e5eef9)}
+        [data-zpl-theme="dark"] .wl-search{background:var(--zpl-surface2,#151d28);border-bottom-color:var(--zpl-line,#2e3d52)}
+        [data-zpl-theme="dark"] .wl-search input{background:var(--zpl-surface,#1a2431);border-color:var(--zpl-line,#2e3d52);color:var(--zpl-ink,#e5eef9)}
+        [data-zpl-theme="dark"] .wl-search-drop{background:var(--zpl-surface,#1a2431);border-color:var(--zpl-line,#2e3d52)}
+        [data-zpl-theme="dark"] .wl-search-item{color:var(--zpl-ink,#e5eef9);border-bottom-color:var(--zpl-line,#2e3d52)}
+        [data-zpl-theme="dark"] .wl-search-item:hover{background:var(--zpl-acc-bg,rgba(41,151,255,.18));color:var(--zpl-acc,#2997ff)}
+        [data-zpl-theme="dark"] .wl-tabs{background:var(--zpl-surface2,#151d28);border-bottom-color:var(--zpl-line,#2e3d52)}
+        [data-zpl-theme="dark"] .wl-tab{color:var(--zpl-muted,#8fa4bf)}
+        [data-zpl-theme="dark"] .wl-tab:hover{background:var(--zpl-surface,#1a2431);color:var(--zpl-ink,#e5eef9)}
+        [data-zpl-theme="dark"] .wl-tab.active{background:var(--zpl-surface,#1a2431);color:var(--zpl-acc,#2997ff)}
+        [data-zpl-theme="dark"] .wl-item{color:var(--zpl-ink,#e5eef9);border-bottom-color:var(--zpl-line,#2e3d52)}
+        [data-zpl-theme="dark"] .wl-item:hover{background:var(--zpl-acc-bg,rgba(41,151,255,.18));color:var(--zpl-acc,#2997ff)}
+        [data-zpl-theme="dark"] .search-drop{background:var(--zpl-surface,#1a2431);border-color:var(--zpl-line,#2e3d52)}
+        [data-zpl-theme="dark"] .search-drop .sd-hdr{background:var(--zpl-surface2,#151d28);color:var(--zpl-muted,#8fa4bf);border-bottom-color:var(--zpl-line,#2e3d52)}
+        [data-zpl-theme="dark"] .search-drop .sd-item{color:var(--zpl-ink,#e5eef9);border-bottom-color:var(--zpl-line,#2e3d52)}
+        [data-zpl-theme="dark"] .search-drop .sd-item:hover,[data-zpl-theme="dark"] .search-drop .sd-item.sel{background:var(--zpl-acc-bg,rgba(41,151,255,.18));color:var(--zpl-acc,#2997ff)}
+        [data-zpl-theme="dark"] .search-drop .sd-name{color:var(--zpl-ink,#e5eef9)}
+        [data-zpl-theme="dark"] .search-drop .sd-detail,[data-zpl-theme="dark"] .search-drop .sd-val{color:var(--zpl-muted,#8fa4bf)}
+        [data-zpl-theme="dark"] .status-msg{background:var(--zpl-surface,#1a2431) !important;border-top-color:var(--zpl-line,#2e3d52)}
+        [data-zpl-theme="dark"] .status-msg.err{border-top-color:#ff6b6b}
+    </style>
+</head>
+<body>
+
+<!-- Sidebar overlay -->
+<div class="sidebar-overlay" id="sideOverlay"></div>
+<nav class="sidebar-nav" id="sideNav">
+    <div class="sn-hdr">Desvelado ZPL</div>
+    {% if user_role == 'master' %}
+    <a href="{{ url_for('master_dashboard') }}">System Admin</a>
+    <a href="{{ url_for('approvals') }}">Approvals</a>
+    <a href="{{ url_for('changelog') }}">Audit Log</a>
+    <a href="{{ url_for('app_logs_page') }}">Logs</a>
+    {% endif %}
+    {% if user_role in ['master', 'editor'] %}
+    <div class="sn-sep"></div>
+    <a href="{{ url_for('editor_dashboard') }}">Standard Entry</a>
+    <a href="{{ url_for('focused_editor') }}">Speed Entry</a>
+    <a href="{{ url_for('cost_allocation') }}">Cost Allocation</a>
+    <a href="{{ url_for('margin_master_page') }}">Margin Master</a>
+    <a href="{{ url_for('sheet_matrix') }}">Sheet Matrix</a>
+    <div class="sn-sep"></div>
+    <a href="{{ url_for('zerodha_connect') }}">Zerodha Connect</a>
+    <a href="{{ url_for('charts_page') }}" class="active">Charts</a>
+    <a href="{{ url_for('strategy_builder') }}">Strategy Builder</a>
+    <a href="{{ url_for('scan_page') }}">Scan</a>
+    <div class="sn-sep"></div>
+    <a href="{{ url_for('calendar_view') }}">Yearly Calendar</a>
+    <a href="{{ url_for('analytics') }}">Analytics</a>
+    <a href="{{ url_for('performance') }}">Performance</a>
+    <a href="{{ url_for('todo') }}">To-Do</a>
+    <a href="{{ url_for('notes') }}">Notes</a>
+    <a href="{{ url_for('leaves') }}">Leaves</a>
+    <a href="{{ url_for('summary') }}">Summary</a>
+    {% endif %}
+</nav>
+
+<!-- ═══════════ Professional Command Bar ═══════════ -->
+<div class="toolbar-wrap">
+    <!-- Row 1: Context + Symbol Pill + Search -->
+    <div class="toolbar" id="toolbar">
+        <button class="tb-btn menu" id="btnMenu" title="Navigation">&#9776;</button>
+
+        <!-- DATA zone -->
+        <div class="tb-zone">
+            <span class="tb-zone-label">Data</span>
+            <select id="selSource"><option value="ohlc">Saved Data</option><option value="live">Live Fetch</option></select>
+            <select id="selMode"><option value="individual">Individual</option><option value="combo">Combo</option></select>
+        </div>
+
+        <!-- INSTRUMENT zone -->
+        <div class="tb-zone" id="indivCtrl">
+            <span id="liveFilters" style="display:none"><label>Seg</label><select id="selSegment"><option value="">--</option></select></span>
+            <label>Sym</label><select id="selSymbol"><option value="">--</option></select>
+            <span id="liveFilters2" style="display:none"><label>OType</label><select id="selInstType"><option value="">--</option></select><label>Strike</label><select id="selStrike"><option value="">--</option></select></span>
+            <label>Exp</label><select id="selExpiry"><option value="">--</option></select>
+            <label>Tok</label><select id="selToken"><option value="">--</option></select>
+        </div>
+        <div id="comboCtrl" class="tb-zone" style="display:none">
+            <select id="selComboType"><option value="straddle">Straddle</option><option value="strangle">Strangle</option><option value="spread">Spread</option><option value="strategy">Strategy</option><option value="custom">Custom</option></select>
+            <select id="selComboId"><option value="">--</option></select>
+        </div>
+
+        <!-- SYMBOL PILL — visual anchor -->
+        <div class="sym-pill" id="symPill">
+            <span class="sym-name" id="symPillName">Select Symbol</span>
+            <span class="sym-pane" id="symPillPane">Pane 1</span>
+        </div>
+
+        <!-- SEARCH zone -->
+        <div class="tb-zone" style="flex:1;min-width:160px">
+            <span class="search-wrap" style="flex:1">
+                <span class="search-icon">&#128269;</span>
+                <input type="text" id="searchBox" placeholder="Search symbol or token..." autocomplete="off" style="width:100%">
+                <div class="search-drop" id="searchDrop"></div>
+            </span>
+            <button class="tb-btn active" id="btnGo" style="display:none" title="Fetch live data">Go</button>
+        </div>
+
+        
+    </div>
+
+    <!-- Row 2: Timeframe + View + Layout + Tools -->
+    <div class="toolbar" id="toolbar2">
+        <!-- TIMEFRAME zone -->
+        <div class="tb-zone">
+            <span class="tb-zone-label">TF</span>
+            <button class="tb-btn active" data-tf="1m">1m</button>
+            <button class="tb-btn" data-tf="3m">3m</button>
+            <button class="tb-btn" data-tf="5m">5m</button>
+            <button class="tb-btn" data-tf="10m">10m</button>
+            <button class="tb-btn" data-tf="15m">15m</button>
+            <button class="tb-btn" data-tf="30m">30m</button>
+            <button class="tb-btn" data-tf="45m">45m</button>
+            <button class="tb-btn" data-tf="1h">1h</button>
+            <button class="tb-btn" data-tf="75m">75m</button>
+            <button class="tb-btn" data-tf="90m">90m</button>
+            <button class="tb-btn" data-tf="2h">2h</button>
+            <button class="tb-btn" data-tf="1d">1d</button>
+        </div>
+
+        <!-- VIEW zone -->
+        <div class="tb-zone">
+            <span class="tb-zone-label">View</span>
+            <select id="selChartType"><option value="candles">Candles</option><option value="heikin_ashi">Heikin Ashi</option><option value="line">Line</option><option value="bars">Bars</option></select>
+            <select id="selDraw"><option value="none">Pointer</option><option value="trendline">Trendline</option><option value="horizontal">Horizontal</option></select>
+        </div>
+
+        <!-- LAYOUT zone -->
+        <div class="tb-zone" id="gridGroup">
+            <span class="tb-zone-label">Layout</span>
+            <button class="tb-btn active" data-grid="1">1x1</button>
+            <button class="tb-btn" data-grid="2">1x2</button>
+            <button class="tb-btn" data-grid="3">1x3</button>
+            <button class="tb-btn" data-grid="4">2x2</button>
+            <button class="tb-btn" data-grid="6">2x3</button>
+        </div>
+
+        <!-- TOOLS zone (secondary) -->
+        <div class="tb-zone">
+            <span class="tb-zone-label">Tools</span>
+            <button class="tb-btn sec" id="btnIndicators" title="Indicators">Ind</button>
+            <button class="tb-btn sec" id="btnChartSetup" title="Chart Setup">Setup</button>
+            <button class="tb-btn sec" id="btnComboBuilder" title="Combo Builder">CB</button>
+            <button class="tb-btn warn" id="btnLoadMore" title="Load more candles">+Load More</button>
+            <button class="tb-btn sec" id="btnExportCsv" title="Download candles as CSV">&#8595; CSV</button>
+        </div>
+
+        <!-- ACTIONS zone (far right, muted) -->
+        <div class="tb-zone" style="border-right:none">
+            <button class="tb-btn sec" id="btnAddWl" title="Add to watchlist">+WL</button>
+            <button class="tb-btn sec" id="btnWl" title="Toggle watchlist">&#9733;</button>
+            <button class="tb-btn sec" id="btnNewTab" title="New tab">&#8599;</button>
+            <button class="tb-btn eye" id="btnToggleUI" title="Hide iframe UI">&#128065;</button>
+        </div>
+
+        <span style="margin-left:auto;display:inline-flex;align-items:center;gap:5px;flex-shrink:0;padding:0 6px">
+            <a href="{{ url_for('editor_dashboard') }}" target="_blank" class="tb-btn sec" title="Home" style="text-decoration:none">&#127968;</a>
+            <span style="color:rgba(255,255,255,.4);font-size:7.5px;font-weight:600">{{ session.get('username','') or session.get('name','') }}</span>
+        </span>
+    </div>
+</div>
+
+<!-- Content area: watchlist sidebar + chart -->
+<div style="display:flex;flex:1;min-height:0">
+    <!-- Watchlist sidebar -->
+    <div class="wl-panel" id="wlPanel">
+        <div class="wl-header">
+            <span class="wl-header-title">Watchlists</span>
+            <button class="wl-hbtn" id="wlNew" title="New watchlist">+</button>
+            <button class="wl-hbtn" id="wlRename" title="Rename active">&#9998;</button>
+            <button class="wl-hbtn del" id="wlDel" title="Delete active">&#10005;</button>
+        </div>
+        <div class="wl-tabs" id="wlTabs"></div>
+        <div class="wl-search" style="position:relative">
+            <input type="text" id="wlSearchBox" placeholder="Search to add..." autocomplete="off">
+            <div class="wl-search-drop" id="wlSearchDrop"></div>
+        </div>
+        <div class="wl-items" id="wlItems"></div>
+    </div>
+    <!-- Chart area -->
+    <div class="main-area" id="mainArea">
+        <div class="chart-loading" id="chartLoading"><div class="cl-spinner"></div><span id="chartLoadMsg">Loading...</span></div>
+        <iframe class="chart-iframe" id="chartFrame" src="{{ chart_iframe_src }}" title="ZPL Chart" loading="eager" referrerpolicy="same-origin" allowfullscreen></iframe>
+    </div>
+</div>
+
+<div class="status-msg" id="statusMsg">All good</div>
+<script>
+(function(){
+    /* ── helpers ── */
+    var $=function(id){return document.getElementById(id)};
+    var selSource=$('selSource'),selMode=$('selMode'),selSymbol=$('selSymbol'),selExpiry=$('selExpiry'),selToken=$('selToken');
+    var selComboType=$('selComboType'),selComboId=$('selComboId');
+    var indivCtrl=$('indivCtrl'),comboCtrl=$('comboCtrl');
+    var searchBox=$('searchBox'),btnLoad=$('btnLoadMore'),statusMsg=$('statusMsg');
+    var iframe=$('chartFrame');
+    var btnMenu=$('btnMenu'),sideNav=$('sideNav'),sideOverlay=$('sideOverlay');
+    var btnWl=$('btnWl'),wlItems=$('wlItems'),mainArea=$('mainArea');
+    var selChartType=$('selChartType'),selDraw=$('selDraw');
+    var btnIndicators=$('btnIndicators'),btnChartSetup=$('btnChartSetup'),btnComboBuilder=$('btnComboBuilder');
+    var btnAddWl=$('btnAddWl'),btnNewTab=$('btnNewTab'),btnToggleUI=$('btnToggleUI');
+    var selSegment=$('selSegment'),selInstType=$('selInstType'),selStrike=$('selStrike');
+    var liveFilters=$('liveFilters'),liveFilters2=$('liveFilters2'),btnGo=$('btnGo');
+    var currentTf='1m';
+    /* TradingView-style smart loading */
+    var TF_LIMITS={
+        '1m':400, '3m':400, '5m':400, '10m':350,
+        '15m':300, '30m':300, '45m':300,
+        '1h':300, '75m':200, '90m':150, '2h':300,
+        '1d':300
+    };
+    var loadedCandles=0; /* tracks how many candles currently loaded */
+    var iframeUIHidden=false;
+    var isLive=false;
+    var currentSymLabel='';
+
+    /* ── Parse URL params ── */
+    var up=new URLSearchParams(window.location.search);
+    if(up.get('source'))selSource.value=up.get('source');
+    if(up.get('entity_mode'))selMode.value=up.get('entity_mode');
+    if(up.get('timeframe'))currentTf=up.get('timeframe');
+    highlightTf();updateSourceMode();
+
+    /* ── Sidebar nav ── */
+    btnMenu.addEventListener('click',function(){
+        var open=sideNav.classList.toggle('open');
+        sideOverlay.classList.toggle('open',open);
+        btnMenu.classList.toggle('open',open);
+    });
+    sideOverlay.addEventListener('click',function(){
+        sideNav.classList.remove('open');sideOverlay.classList.remove('open');btnMenu.classList.remove('open');
+    });
+
+    /* ── Source/Mode logic ── */
+    function updateSourceMode(){
+        isLive=selSource.value==='live';
+        /* Live mode: lock to Individual, show segment/type filters, show Go button */
+        if(isLive){
+            selMode.value='individual';selMode.disabled=true;
+            liveFilters.style.display='';liveFilters2.style.display='';
+            btnGo.style.display='';
+            indivCtrl.style.display='';comboCtrl.style.display='none';
+            btnLoad.style.display='';/* Keep +5d visible in all individual modes */
+            loadCascade();
+        }else{
+            selMode.disabled=false;
+            liveFilters.style.display='none';liveFilters2.style.display='none';
+            btnGo.style.display='none';
+            updateModeUI();
+            loadMeta();
+        }
+    }
+    function updateModeUI(){
+        let isCombo=selMode.value==='combo';
+        indivCtrl.style.display=isCombo?'none':'';
+        comboCtrl.style.display=isCombo?'':'none';
+        btnLoad.style.display='';
+    }
+    selMode.addEventListener('change',function(){updateModeUI();if(selMode.value==='combo')loadComboIds();});
+    selSource.addEventListener('change',updateSourceMode);
+
+    /* ── Timeframe buttons — change via iframe DOM, never reload ── */
+    function highlightTf(){document.querySelectorAll('[data-tf]').forEach(function(b){b.classList.toggle('active',b.dataset.tf===currentTf)})}
+    document.querySelectorAll('[data-tf]').forEach(function(b){
+        b.addEventListener('click',function(){
+            currentTf=b.dataset.tf;highlightTf();loadedCandles=0;
+            if(iframeReady&&changeIframeTf(currentTf))return;
+            /* Fallback only if iframe not ready */
+            refreshChartFull();
+        });
+    });
+
+    /* ── Grid layout buttons — click iframe's internal grid buttons (no reload) ── */
+    var currentGrid=1;
+    var gridBtns=document.querySelectorAll('[data-grid]');
+    gridBtns.forEach(function(b){
+        b.addEventListener('click',function(){
+            var val=b.dataset.grid;
+            currentGrid=parseInt(val);
+            gridBtns.forEach(function(g){g.classList.toggle('active',g.dataset.grid===val)});
+            clickIframeGridBtn(b.textContent.trim());
+        });
+    });
+    function clickIframeGridBtn(label){
+        try{
+            var doc=iDoc();if(!doc)return;
+            var btns=doc.querySelectorAll('button');
+            for(var i=0;i<btns.length;i++){
+                var txt=btns[i].textContent.trim();
+                if(txt===label){btns[i].click();showStatus('Grid: '+label);return}
+            }
+        }catch(e){}
+    }
+
+    /* Soft refresh: re-fetch candles inside iframe without full reload.
+       Clicks the current timeframe button to trigger a data re-fetch. */
+    function softRefresh(){
+        try{
+            var doc=iframe.contentDocument||iframe.contentWindow.document;
+            if(!doc)return false;
+            var hideStyle=doc.getElementById('zpl-hide-iframe-ui');
+            if(hideStyle)hideStyle.disabled=true;
+            var btns=doc.querySelectorAll('button');
+            for(var i=0;i<btns.length;i++){
+                var txt=btns[i].textContent.trim();
+                if(txt===currentTf||(currentTf==='1h'&&txt==='60m')||(currentTf==='1d'&&txt==='1D')){
+                    btns[i].click();
+                    if(hideStyle)setTimeout(function(){hideStyle.disabled=false},100);
+                    return true;
+                }
+            }
+            if(hideStyle)hideStyle.disabled=false;
+        }catch(e){}
+        return false;
+    }
+
+    /* Change timeframe inside iframe using its SELECT dropdown (has ALL timeframes) */
+    /* Maps parent tf → iframe tf value */
+    var tfToIframe={'1m':'1m','3m':'3m','5m':'5m','10m':'10m','15m':'15m','30m':'30m','45m':'45m','1h':'60m','75m':'75m','90m':'90m','2h':'120m','1d':'1d'};
+
+    function changeIframeTf(tf){
+        try{
+            var doc=iframe.contentDocument||iframe.contentWindow.document;
+            if(!doc)return false;
+            var hideStyle=doc.getElementById('zpl-hide-iframe-ui');
+            var wasHidden=false;
+            if(hideStyle){hideStyle.disabled=true;wasHidden=true}
+            var iframeTf=tfToIframe[tf]||tf;
+
+            /* Method 1: Use the timeframe SELECT dropdown (has all TFs) */
+            var sels=doc.querySelectorAll('select');
+            for(var j=0;j<sels.length;j++){
+                var opts=sels[j].options;
+                for(var k=0;k<opts.length;k++){
+                    if(opts[k].value===iframeTf){
+                        var setter=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set;
+                        setter.call(sels[j],iframeTf);
+                        sels[j].dispatchEvent(new Event('change',{bubbles:true}));
+                        if(wasHidden)setTimeout(function(){hideStyle.disabled=false},150);
+                        return true;
+                    }
+                }
+            }
+
+            /* Method 2: Click a visible button */
+            var btns=doc.querySelectorAll('button');
+            for(var i=0;i<btns.length;i++){
+                var txt=(btns[i].textContent||'').trim();
+                if(txt===iframeTf||txt===tf){
+                    btns[i].click();
+                    if(wasHidden)setTimeout(function(){hideStyle.disabled=false},150);
+                    return true;
+                }
+            }
+
+            if(wasHidden){hideStyle.disabled=false}
+        }catch(e){}
+        return false;
+    }
+
+    /* ══════════════════════════════════
+       Cascade dropdowns (Live mode)
+       ══════════════════════════════════ */
+    function loadCascade(){
+        var src=selSource.value;
+        var url='/scan/api/instrument_cascade?source='+src;
+        if(selSegment.value)url+='&segment='+encodeURIComponent(selSegment.value);
+        if(selSymbol.value)url+='&name='+encodeURIComponent(selSymbol.value);
+        if(selInstType.value)url+='&type='+encodeURIComponent(selInstType.value);
+        if(selStrike.value)url+='&strike='+encodeURIComponent(selStrike.value);
+        if(selExpiry.value)url+='&expiry='+encodeURIComponent(selExpiry.value);
+        fetch(url).then(function(r){return r.json()}).then(function(d){
+            if(!d.ok)return;
+            fillSelect(selSegment,d.segments,selSegment.value);
+            fillSelect(selSymbol,d.names,selSymbol.value);
+            fillSelect(selInstType,d.types,selInstType.value);
+            fillSelect(selStrike,(d.strikes||[]).map(String),selStrike.value);
+            fillSelect(selExpiry,d.expiries,selExpiry.value);
+            /* Tokens */
+            selToken.innerHTML='<option value="">--</option>';
+            (d.tokens||[]).forEach(function(t){
+                var o=document.createElement('option');
+                o.value=String(t.instrument_token);
+                /* Build readable label: Name Expiry Strike OType */
+                var parts=[];
+                if(t.name)parts.push(t.name);
+                if(t.expiry)parts.push(t.expiry);
+                if(t.strike&&t.strike>0)parts.push(t.strike==Math.floor(t.strike)?String(Math.floor(t.strike)):String(t.strike));
+                if(t.option_type)parts.push(t.option_type);
+                var lbl=parts.join(' ')||(t.tradingsymbol||String(t.instrument_token));
+                o.textContent=lbl;
+                o.dataset.tradingsymbol=t.tradingsymbol||'';
+                o.dataset.displabel=lbl;
+                selToken.appendChild(o);
+            });
+            if(d.tokens&&d.tokens.length===1){
+                selToken.selectedIndex=1;
+                var autoOpt=selToken.options[1];
+                if(autoOpt)currentSymLabel=autoOpt.dataset.displabel||autoOpt.textContent;
+            }
+        }).catch(function(err){
+            console.error('Chart API error:', err);
+            showStatus && showStatus('Failed to load data — check connection.', true);
+        });
+    }
+    function fillSelect(sel,values,keep){
+        var prev=keep||'';
+        sel.innerHTML='<option value="">--</option>';
+        (values||[]).forEach(function(v){
+            var o=document.createElement('option');o.value=v;o.textContent=v;sel.appendChild(o);
+        });
+        if(prev){for(var i=0;i<sel.options.length;i++){if(sel.options[i].value===prev){sel.selectedIndex=i;break}}}
+    }
+    /* Cascade: Seg → Sym → OType → Strike → Exp → Tok */
+    selSegment.addEventListener('change',function(){
+        selSymbol.value='';selInstType.value='';selStrike.value='';selExpiry.value='';selToken.innerHTML='<option value="">--</option>';
+        loadCascade();
+    });
+    selInstType.addEventListener('change',function(){
+        selStrike.value='';selExpiry.value='';selToken.innerHTML='<option value="">--</option>';
+        loadCascade();
+    });
+    selStrike.addEventListener('change',function(){
+        selExpiry.value='';selToken.innerHTML='<option value="">--</option>';
+        loadCascade();
+    });
+
+    /* ══════════════════════════════════
+       OHLC/1min mode: load symbols (meta)
+       ══════════════════════════════════ */
+    function loadMeta(){
+        fetch('/scan/api/combo_builder/meta?source='+selSource.value+'&available_only=1')
+            .then(function(r){return r.json()}).then(function(d){
+                if(!d.ok)return;
+                selSymbol.innerHTML='<option value="">--</option>';
+                (d.meta.underlyings||[]).forEach(function(s){var o=document.createElement('option');o.value=s;o.textContent=s;selSymbol.appendChild(o)});
+                var urlSym=up.get('symbol_name')||'';
+                if(urlSym)selSymbol.value=urlSym.toUpperCase();
+                if(selSymbol.value)loadExpiries();
+            }).catch(function(err){
+                console.error('Chart API error:', err);
+                showStatus && showStatus('Failed to load data — check connection.', true);
+            });
+    }
+    function loadExpiries(){
+        if(isLive){loadCascade();return}
+        var sym=selSymbol.value;
+        selExpiry.innerHTML='<option value="">--</option>';selToken.innerHTML='<option value="">--</option>';
+        if(!sym)return;
+        fetch('/scan/api/instrument_cascade?source='+selSource.value+'&name='+encodeURIComponent(sym))
+            .then(function(r){return r.json()}).then(function(d){
+                if(!d.ok)return;
+                fillSelect(selExpiry,d.expiries,'');
+                selToken.innerHTML='<option value="">--</option>';
+                (d.tokens||[]).forEach(function(t){
+                    var o=document.createElement('option');
+                    o.value=String(t.instrument_token);
+                    var parts=[];
+                    if(t.name)parts.push(t.name);
+                    if(t.expiry)parts.push(t.expiry);
+                    if(t.strike&&t.strike>0)parts.push(t.strike==Math.floor(t.strike)?String(Math.floor(t.strike)):String(t.strike));
+                    if(t.option_type)parts.push(t.option_type);
+                    var lbl=parts.join(' ')||(t.tradingsymbol||String(t.instrument_token));
+                    o.textContent=lbl;o.dataset.tradingsymbol=t.tradingsymbol||'';o.dataset.displabel=lbl;
+                    selToken.appendChild(o);
+                });
+            }).catch(function(err){
+                console.error('Chart API error:', err);
+                showStatus && showStatus('Failed to load data — check connection.', true);
+            });
+    }
+    function loadTokensFiltered(){
+        if(isLive){loadCascade();return}
+        var sym=selSymbol.value;if(!sym)return;
+        var url='/scan/api/instrument_cascade?source='+selSource.value+'&name='+encodeURIComponent(sym);
+        if(selExpiry.value)url+='&expiry='+encodeURIComponent(selExpiry.value);
+        fetch(url).then(function(r){return r.json()}).then(function(d){
+            if(!d.ok)return;
+            selToken.innerHTML='<option value="">--</option>';
+            (d.tokens||[]).forEach(function(t){
+                var o=document.createElement('option');
+                o.value=String(t.instrument_token);
+                var parts=[];
+                if(t.name)parts.push(t.name);
+                if(t.expiry)parts.push(t.expiry);
+                if(t.strike&&t.strike>0)parts.push(t.strike==Math.floor(t.strike)?String(Math.floor(t.strike)):String(t.strike));
+                if(t.option_type)parts.push(t.option_type);
+                var lbl=parts.join(' ')||(t.tradingsymbol||String(t.instrument_token));
+                o.textContent=lbl;o.dataset.tradingsymbol=t.tradingsymbol||'';o.dataset.displabel=lbl;
+                selToken.appendChild(o);
+            });
+        }).catch(function(err){
+            console.error('Chart API error:', err);
+            showStatus && showStatus('Failed to load data — check connection.', true);
+        });
+    }
+    selSymbol.addEventListener('change',function(){
+        selExpiry.value='';selToken.innerHTML='<option value="">--</option>';
+        if(isLive)loadCascade(); else loadExpiries();
+    });
+    selExpiry.addEventListener('change',function(){
+        if(isLive)loadCascade(); else loadTokensFiltered();
+    });
+    selToken.addEventListener('change',function(){
+        var opt=selToken.options[selToken.selectedIndex];
+        currentSymLabel=(opt&&opt.dataset.displabel)?opt.dataset.displabel:(opt?opt.textContent:'');
+        if(isLive){
+            btnGo.classList.add('btn-warning');btnGo.classList.remove('btn-primary');
+            btnGo.title='Click Go to load the selected token';
+            return;
+        }
+        loadSymbolInChart(selToken.value,currentSymLabel);
+    });
+
+    /* ── Go button (Live mode: fetch from broker then show) ── */
+    btnGo.addEventListener('click',function(){
+        btnGo.classList.remove('btn-warning');btnGo.classList.add('btn-primary');btnGo.title='Fetch live data';
+        var tok=selToken.value;if(!tok){showStatus('Select a token first',true);return}
+        var opt=selToken.options[selToken.selectedIndex];
+        var tsym=opt.dataset.tradingsymbol||opt.textContent||'';
+        currentSymLabel=opt.dataset.displabel||opt.textContent||tsym;
+        btnGo.disabled=true;
+        btnGo.textContent='Loading...';
+        var now=new Date();
+        var from=new Date(now.getTime()-7*24*60*60*1000);
+        var toTs=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')+' 15:30:00+05:30';
+        var fromTs=from.getFullYear()+'-'+String(from.getMonth()+1).padStart(2,'0')+'-'+String(from.getDate()).padStart(2,'0')+' 09:15:00+05:30';
+        showStatus('Fetching '+currentSymLabel+' | '+fromTs.substring(0,10)+' to '+toTs.substring(0,10));
+        var t0=Date.now();
+        fetch('/scan/api/fetch_token_range',{
+            method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({token:parseInt(tok),tradingsymbol:tsym,from_ts:fromTs,to_ts:toTs,interval:'minute'})
+        }).then(function(r){
+            if(r.status===403){btnGo.disabled=false;btnGo.textContent='Go';showStatus('Live data fetch requires editor or master role.',true);return Promise.reject('403')}
+            return r.json()
+        }).then(function(d){
+            btnGo.disabled=false;btnGo.textContent='Go';
+            var elapsed=((Date.now()-t0)/1000).toFixed(1);
+            if(d.ok){
+                showStatus('Loaded '+tsym+' | '+fromTs.substring(0,10)+' to '+toTs.substring(0,10)+' | '+(d.message||'')+' | '+elapsed+'s');
+                selToken.value=tok;
+                loadSymbolInChart(tok,currentSymLabel);
+            }else{
+                showStatus((d.message||'Fetch failed')+' | '+tsym,true);
+            }
+        }).catch(function(e){btnGo.disabled=false;btnGo.textContent='Go';showStatus('Error: '+e,true)});
+    });
+
+    /* ── Combo controls ── */
+    selComboType.addEventListener('change',loadComboIds);
+    selComboId.addEventListener('change',refreshChart);
+    function loadComboIds(){
+        var ct=selComboType.value,q=searchBox.value.trim();
+        var url='/scan/api/security_lookup?entity_mode=combo&combo_type='+ct+'&limit=50';
+        if(q)url+='&q='+encodeURIComponent(q);
+        fetch(url).then(function(r){return r.json()}).then(function(d){
+            selComboId.innerHTML='<option value="">--</option>';
+            if(d.ok)(d.items||[]).filter(function(it){return it.value!=='All'}).forEach(function(it){
+                var o=document.createElement('option');o.value=it.value;o.textContent=formatComboLabel(it.label);selComboId.appendChild(o)});
+        }).catch(function(err){
+            console.error('Chart API error:', err);
+            showStatus && showStatus('Failed to load data — check connection.', true);
+        });
+    }
+
+    /* ── Search with autocomplete ── */
+    var searchDrop=$('searchDrop');
+    var searchTimer,searchAbort=null,searchSelIdx=-1,searchResults=[];
+
+    searchBox.addEventListener('input',function(){
+        clearTimeout(searchTimer);
+        var q=searchBox.value.trim();
+        if(q.length<2){closeDrop();return}
+        searchTimer=setTimeout(function(){doSearch(q)},250);
+    });
+
+    searchBox.addEventListener('focus',function(){
+        if(searchResults.length>0)searchDrop.classList.add('open');
+    });
+
+    searchBox.addEventListener('keydown',function(e){
+        if(!searchDrop.classList.contains('open'))return;
+        if(e.key==='ArrowDown'){e.preventDefault();searchSelIdx=Math.min(searchSelIdx+1,searchResults.length-1);hlDrop()}
+        else if(e.key==='ArrowUp'){e.preventDefault();searchSelIdx=Math.max(searchSelIdx-1,0);hlDrop()}
+        else if(e.key==='Enter'){e.preventDefault();if(searchSelIdx>=0&&searchResults[searchSelIdx])pickResult(searchResults[searchSelIdx])}
+        else if(e.key==='Escape'){closeDrop()}
+    });
+
+    document.addEventListener('click',function(e){
+        if(!searchBox.contains(e.target)&&!searchDrop.contains(e.target))closeDrop();
+    });
+
+    function doSearch(q){
+        if(searchAbort)searchAbort.abort();
+        searchAbort=new AbortController();
+        var src=selSource.value;
+        /* Use smart instrument search - works across all sources */
+        var url='/scan/api/instrument_search?q='+encodeURIComponent(q)+'&limit=30';
+        if(src==='ohlc')url+='&source=ohlc';
+        fetch(url,{signal:searchAbort.signal})
+            .then(function(r){return r.json()})
+            .then(function(d){
+                if(!d.ok){searchResults=[];renderDrop();return}
+                searchResults=d.items||[];
+                searchSelIdx=-1;
+                renderDrop();
+            })
+            .catch(function(){});
+    }
+
+    function renderDrop(){
+        if(!searchResults.length){
+            searchDrop.innerHTML='<div class="sd-empty">No matching instruments</div>';
+            searchDrop.classList.add('open');return;
+        }
+        var html='<div class="sd-hdr">'+searchResults.length+' results</div>';
+        var lastGroup='';
+        searchResults.forEach(function(it,i){
+            var grp=(it.name||'')+'|'+(it.segment||'');
+            if(grp!==lastGroup){
+                lastGroup=grp;
+                html+='<div style="padding:3px 10px;font-size:7.5px;color:#003a70;text-transform:uppercase;letter-spacing:.06em;font-weight:700;background:#f1f3f5;border-top:1px solid #dee2e6">'+(it.name||'?')+' <span style="color:#adb5bd;font-weight:400">'+(it.segment||'')+'</span></div>';
+            }
+            var typeCls=(it.type||'').toLowerCase();
+            var tag=it.type?'<span class="sd-tag '+typeCls+'">'+it.type+'</span>':'';
+            var strike=it.strike&&it.strike>0?(it.strike===Math.floor(it.strike)?String(Math.floor(it.strike)):String(it.strike)):'';
+            html+='<div class="sd-item'+(i===searchSelIdx?' sel':'')+'" data-idx="'+i+'">';
+            html+='<span style="display:flex;align-items:center;gap:5px;flex:1;min-width:0">';
+            if(tag)html+=tag;
+            if(strike)html+='<span style="font-weight:600;min-width:45px">'+strike+'</span>';
+            if(it.expiry)html+='<span class="sd-detail">'+it.expiry+'</span>';
+            html+='</span>';
+            html+='<span class="sd-val">'+it.value+'</span>';
+            html+='<span class="sd-add" data-idx="'+i+'" title="Add to watchlist">+</span>';
+            html+='</div>';
+        });
+        searchDrop.innerHTML=html;
+        searchDrop.classList.add('open');
+        /* Single delegated click handler for the entire dropdown */
+        searchDrop.onclick=function(e){
+            e.preventDefault();e.stopPropagation();
+            /* Check if + button was clicked */
+            var addBtn=e.target.closest('.sd-add');
+            if(addBtn){
+                var idx=parseInt(addBtn.dataset.idx);
+                var it=searchResults[idx];if(!it)return;
+                ensureWatchlistExists(function(){addToWatchlist(it,addBtn)});
+                return;
+            }
+            /* Otherwise check if an item row was clicked */
+            var item=e.target.closest('.sd-item');
+            if(item){
+                var idx2=parseInt(item.dataset.idx);
+                if(searchResults[idx2])pickResult(searchResults[idx2]);
+            }
+        };
+    }
+
+    function hlDrop(){
+        searchDrop.querySelectorAll('.sd-item').forEach(function(el,i){
+            el.classList.toggle('sel',i===searchSelIdx);
+        });
+        var sel=searchDrop.querySelector('.sd-item.sel');
+        if(sel)sel.scrollIntoView({block:'nearest'});
+    }
+
+    function pickResult(item){
+        closeDrop();
+        searchBox.value=item.label||item.value;
+        var parts=[];
+        if(item.name)parts.push(item.name);
+        if(item.expiry)parts.push(item.expiry);
+        if(item.strike&&item.strike>0)parts.push(item.strike==Math.floor(item.strike)?String(Math.floor(item.strike)):String(item.strike));
+        if(item.type)parts.push(item.type);
+        var label=parts.join(' ')||item.label||item.value;
+        loadSymbolInChart(item.value,label);
+    }
+
+    function closeDrop(){searchDrop.classList.remove('open');searchResults=[];searchSelIdx=-1;}
+
+    /* ══════════════════════════════════
+       Chart loading overlay
+       ══════════════════════════════════ */
+    var chartLoading=$('chartLoading'),chartLoadMsg=$('chartLoadMsg');
+
+    function showChartLoading(msg){
+        chartLoadMsg.textContent=msg||'Loading...';
+        chartLoading.classList.add('show');
+    }
+    function hideChartLoading(){chartLoading.classList.remove('show')}
+
+    /* ══════════════════════════════════
+       TradingView-style chart management:
+       - Iframe loads ONCE on initial page load
+       - All subsequent symbol/TF/grid changes use DOM interaction
+       - No iframe reloads after first load
+       ══════════════════════════════════ */
+    var iframeReady=false;
+
+    function setSingleSelectOption(sel,value,label){
+        if(!sel)return;
+        sel.innerHTML='<option value="">--</option>';
+        if(!value)return;
+        var o=document.createElement('option');
+        o.value=value;
+        o.textContent=label||value;
+        sel.appendChild(o);
+        sel.value=value;
+    }
+
+    function syncToolbarSelection(sid,label,entityMode,comboType){
+        var em=entityMode||'individual';
+        var ct=comboType||'';
+        if(em==='combo' && selSource && selSource.value==='live'){
+            selSource.value='ohlc';
+            updateSourceMode();
+            showStatus('Switched to Saved Data for combo chart');
+        }
+        if(selMode && !selMode.disabled){
+            selMode.value=em;
+        }
+        updateModeUI();
+        if(em==='combo'){
+            if(selComboType && ct)selComboType.value=ct;
+            setSingleSelectOption(selComboId,sid,formatComboLabel(label||sid));
+            setSingleSelectOption(selToken,'','');
+        }else{
+            setSingleSelectOption(selToken,sid,label||sid);
+            setSingleSelectOption(selComboId,'','');
+        }
+    }
+
+    /* Load symbol into chart — uses postMessage (no reload) when ready, full reload as fallback */
+    function loadSymbolInChart(sid,label,entityMode,comboType){
+        if(!sid)return;
+        currentSymLabel=label||sid;
+        var em=entityMode||'individual';
+        var ct=comboType||'';
+        syncToolbarSelection(sid,currentSymLabel,em,ct);
+
+        if(iframeReady){
+            postSymbolToIframe(sid,currentSymLabel,em,ct);
+            hideChartLoading();
+        }else{
+            showChartLoading('Loading: '+currentSymLabel);
+            refreshChartFull();
+        }
+    }
+
+    /* Send symbol to iframe via postMessage — calls LuminaChart's internal F() function directly.
+       No DOM interaction, no search, no timing issues. */
+    function postSymbolToIframe(securityId,label,entityMode,comboType){
+        try{
+            iframe.contentWindow.postMessage({
+                type:'zpl-set-symbol',
+                item:{value:securityId,label:label||securityId,entity:entityMode||'individual',combo_type:comboType||''},
+                source:(selSource?selSource.value:'ohlc')
+            },'*');
+            showStatus('Loaded: '+(label||securityId));
+            document.title='ZPL \u2014 '+(label||'Chart')+' \u00b7 '+currentTf;
+        }catch(e){showStatus('postMessage failed',true)}
+    }
+
+    /* Full iframe reload — only for initial load or mode change */
+    function refreshChartFull(){
+        showChartLoading('Loading chart...');
+        iframeReady=false;/* will be set true on load event */
+        var p=new URLSearchParams();
+        p.set('embed','1');
+        p.set('source',selSource.value||'ohlc');p.set('entity_mode',selMode.value);
+        p.set('timeframe',tfToIframe[currentTf]||currentTf);
+        if(selToken.value)p.set('token',selToken.value);
+        /* tfLimits replaced by TF_LIMITS */
+        p.set('limit',String(loadedCandles||(TF_LIMITS[currentTf]||300)));
+        p.set('timezone','Asia/Kolkata');
+        if(selMode.value==='combo'){
+            p.set('combo_type',selComboType.value);
+            var cid=selComboId.value;if(cid){p.set('security_id',cid);p.set('symbol',currentSymLabel||cid)}
+        }else{
+            var tok=selToken.value;
+            if(tok){p.set('security_id',tok);p.set('symbol',currentSymLabel||tok)}
+        }
+        iframe.src='{{ url_for("static", filename="luminachart/index.html") }}'+'?'+p.toString();
+        document.title='ZPL \u2014 '+(currentSymLabel||'Chart')+' \u00b7 '+currentTf;
+        /* Restore grid layout after iframe reloads */
+        if(currentGrid>1){
+            var _grh=function(){
+                iframe.removeEventListener('load',_grh);
+                setTimeout(function(){clickIframeGridBtn({1:'1x1',2:'1x2',3:'1x3',4:'2x2',6:'2x3'}[currentGrid]||'1x1')},500);
+            };
+            iframe.addEventListener('load',_grh);
+        }
+    }
+
+    /* Format combo label cleanly */
+    function formatComboLabel(rawLabel){
+        if(!rawLabel)return rawLabel;
+        /* Strip only trailing (type) like (straddle), (strategy), (custom) — not (ATM) mid-string */
+        var lbl=rawLabel.replace(/\s*\((straddle|strangle|spread|strategy|custom)\)\s*$/i,'').trim();
+        /* Strip [segment] like [NFO-OPT] */
+        lbl=lbl.replace(/\s*\[[^\]]*\]\s*/g,' ').trim();
+        /* For pipe-separated: "Name | Symbol | Expiry" → "Symbol Expiry Name" */
+        if(lbl.indexOf('|')>=0){
+            var parts=lbl.split('|').map(function(s){return s.trim()});
+            if(parts.length>=3){lbl=parts[1]+' '+parts[2]+' '+parts[0]}
+            else if(parts.length===2){lbl=parts[1]+' '+parts[0]}
+        }
+        return lbl;
+    }
+
+    /* ══════════════════════════════════
+       NEVER-RELOAD chart update logic:
+       - First load only uses refreshChartFull
+       - ALL subsequent changes use DOM interaction
+       - Find active pane → switch its selects → search
+       ══════════════════════════════════ */
+
+    /* (switchPaneMode/findActivePane removed — using URL params for mode changes) */
+
+    /* Refresh chart — uses postMessage when ready, full reload as fallback */
+    function refreshChart(){
+        if(selMode.value==='combo'){
+            var cid=selComboId.value;if(!cid)return;
+            var rawLabel=(selComboId.options[selComboId.selectedIndex]||{}).text||cid;
+            currentSymLabel=formatComboLabel(rawLabel);
+            if(iframeReady){
+                postSymbolToIframe(cid,currentSymLabel,'combo',selComboType.value||'straddle');
+                hideChartLoading();
+            }else{
+                showChartLoading('Loading: '+currentSymLabel);
+                refreshChartFull();
+            }
+            return;
+        }
+        /* Individual */
+        if(iframeReady&&selToken.value){
+            loadSymbolInChart(selToken.value,currentSymLabel);
+        }else{
+            showChartLoading('Loading chart...');
+            refreshChartFull();
+        }
+    }
+
+    /* ── After iframe loads: mark ready + hide UI + inject CSS ── */
+    iframe.addEventListener('load',function(){
+        if(!iframe.src||iframe.src==='about:blank')return;
+        iframeReady=true;loadedCandles=TF_LIMITS[currentTf]||300;
+        hideChartLoading();
+        setTimeout(function(){
+            /* Always hide the green symbol/timeframe/source overlay row */
+            try{
+                var doc=iframe.contentDocument||iframe.contentWindow.document;
+                var st=doc.createElement('style');
+                st.id='zpl-hide-overlay';
+                st.textContent='div.pointer-events-none.absolute.left-4.top-4>div:first-child{display:none!important}'
+                    +'aside{display:none!important}'
+                    +'::-webkit-scrollbar{height:5px;width:5px}'
+                    +'::-webkit-scrollbar-track{background:transparent}'
+                    +'::-webkit-scrollbar-thumb{background:rgba(148,163,184,.12);border-radius:3px}'
+                    +'::-webkit-scrollbar-thumb:hover{background:rgba(148,163,184,.35)}'
+                    +'*{scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.12) transparent}'
+                    /* Range slider at bottom of chart */
+                    +'.zpl-range-wrap{position:fixed;bottom:0;left:0;right:0;height:14px;z-index:50;display:flex;align-items:center;padding:0 64px 0 0;background:rgba(2,4,9,.6)}'
+                    +'.zpl-range-wrap input[type=range]{width:100%;height:4px;-webkit-appearance:none;appearance:none;background:rgba(148,163,184,.1);border-radius:2px;outline:none;cursor:pointer}'
+                    +'.zpl-range-wrap input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:8px;background:rgba(148,163,184,.25);border-radius:4px;cursor:grab}'
+                    +'.zpl-range-wrap input[type=range]::-webkit-slider-thumb:hover{background:rgba(148,163,184,.5)}'
+                    +'.zpl-range-wrap input[type=range]::-moz-range-thumb{width:40px;height:8px;background:rgba(148,163,184,.25);border-radius:4px;border:none;cursor:grab}'
+                    +'.zpl-range-wrap input[type=range]::-moz-range-thumb:hover{background:rgba(148,163,184,.5)}';
+                doc.head.appendChild(st);
+                /* Inject range slider at bottom */
+                if(!doc.querySelector('.zpl-range-wrap')){
+                    var rw=doc.createElement('div');
+                    rw.className='zpl-range-wrap';
+                    rw.innerHTML='<input type="range" min="0" max="100" value="100" id="zplChartRange">';
+                    doc.body.appendChild(rw);
+                    /* Range slider dispatches mouse wheel events on the chart canvas to scroll */
+                    var rangeEl=doc.getElementById('zplChartRange');
+                    rangeEl.addEventListener('input',function(){
+                        var canvas=doc.querySelector('canvas');
+                        if(!canvas)return;
+                        var pct=parseInt(rangeEl.value);
+                        /* Convert slider position to wheel delta to pan the chart */
+                        var direction=(pct<50)?-1:1;
+                        if(pct===50||pct===parseInt(rangeEl._prev||100))return;
+                        rangeEl._prev=pct;
+                        var sliderPos=pct/100;
+                        var totalCandles=window._chartTotalCandles||500;
+                        var delta=direction>0?-Math.max(1,Math.round(sliderPos*totalCandles*0.1)):Math.max(1,Math.round((1-sliderPos)*totalCandles*0.1));
+                        var ev=new WheelEvent('wheel',{deltaY:delta*30,bubbles:true,cancelable:true,clientX:canvas.offsetWidth/2,clientY:canvas.offsetHeight/2});
+                        canvas.dispatchEvent(ev);
+                    });
+                }
+            }catch(e){}
+            if(iframeUIHidden)applyIframeHide(true);
+            syncViewFromIframe();
+            /* Hook iframe's built-in star buttons to add to our watchlist */
+            hookPaneStarButtons(doc);
+        },300);
+    });
+
+    /* Intercept iframe's built-in star (Add to watchlist) buttons → add to OUR watchlist */
+    function hookPaneStarButtons(doc){
+        if(!doc)return;
+        try{
+            /* Find all "Add to watchlist" buttons inside iframe */
+            var starBtns=doc.querySelectorAll('button[title="Add to watchlist"]');
+            starBtns.forEach(function(btn){
+                if(btn._zplHooked)return;
+                btn._zplHooked=true;
+                btn.addEventListener('click',function(e){
+                    /* Find the pane's symbol — walk up to find header text */
+                    var pane=btn.closest('section')||btn.closest('div');
+                    if(!pane)return;
+                    /* Find symbol text in the pane header (the overlay text or header spans) */
+                    var symbolText='';var secId='';
+                    /* Look for spans that have symbol info — skip "Pane N", "Live", "Updated", small UI text */
+                    var headerEls=pane.querySelectorAll('span,div');
+                    for(var i=0;i<headerEls.length;i++){
+                        var txt=(headerEls[i].textContent||'').trim();
+                        if(txt&&txt.length>4&&!/^Pane \d/.test(txt)&&txt!=='Live'&&txt!=='Updated'
+                            &&txt!=='Loading candles...'&&!/^[OHLC]:/.test(txt)
+                            &&headerEls[i].children.length===0&&headerEls[i].offsetHeight>0){
+                            symbolText=txt;break;
+                        }
+                    }
+                    if(!symbolText)symbolText=currentSymLabel||'Unknown';
+                    /* Use the correct ID based on current mode */
+                    var isComboMode=selMode.value==='combo';
+                    secId=isComboMode?(selComboId.value||symbolText):(selToken.value||symbolText);
+                    var em=isComboMode?'combo':'individual';
+                    var ct=isComboMode?(selComboType.value||''):'';
+                    ensureWatchlistExists(function(){
+                        addToWatchlist({value:secId,label:currentSymLabel||symbolText,name:'',expiry:'',strike:0,type:'',entityMode:em,comboType:ct},null);
+                    });
+                    /* Visual feedback — change star color */
+                    btn.style.color='#22c55e';
+                    setTimeout(function(){btn.style.color=''},2000);
+                });
+            });
+            /* Re-hook when DOM changes (new panes added) */
+            if(!doc._zplStarObserver){
+                doc._zplStarObserver=new MutationObserver(function(){hookPaneStarButtons(doc)});
+                doc._zplStarObserver.observe(doc.body,{childList:true,subtree:true});
+            }
+        }catch(e){}
+    }
+
+    /* ══════════════════════════════════
+       Iframe DOM interaction helpers
+       ══════════════════════════════════ */
+    function iDoc(){try{return iframe.contentDocument||iframe.contentWindow.document}catch(e){return null}}
+
+    /* Find a <select> in the iframe by checking if one of its options has a given value */
+    function findIframeSelectByOption(optVal){
+        var doc=iDoc();if(!doc)return null;
+        var opt=doc.querySelector('option[value="'+optVal+'"]');
+        return opt?opt.closest('select'):null;
+    }
+
+    /* Set a React-controlled select value (native setter trick) */
+    function setReactSelect(sel,val){
+        if(!sel)return;
+        var setter=Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype,'value').set;
+        setter.call(sel,val);
+        sel.dispatchEvent(new Event('input',{bubbles:true}));
+        sel.dispatchEvent(new Event('change',{bubbles:true}));
+    }
+
+    /* Find an iframe button by its visible text content */
+    function findIframeButton(text){
+        var doc=iDoc();if(!doc)return null;
+        var btns=doc.querySelectorAll('button');
+        for(var i=0;i<btns.length;i++){
+            if(btns[i].textContent.trim()===text)return btns[i];
+        }
+        return null;
+    }
+
+    /* Find the N-th toolbar icon button in the pane header (small round buttons) */
+    function findPaneIconButtons(){
+        var doc=iDoc();if(!doc)return[];
+        /* Pane header buttons are small rounded buttons with SVG icons.
+           They are inside the pane container, typically in a flex row at the top-right. */
+        var btns=doc.querySelectorAll('button');
+        var iconBtns=[];
+        for(var i=0;i<btns.length;i++){
+            var b=btns[i];
+            /* Icon buttons typically contain an SVG and are small (< 40px wide) */
+            if(b.querySelector('svg')&&b.offsetWidth>0&&b.offsetWidth<50&&b.offsetHeight<50){
+                var cls=(b.className||'')+(b.getAttribute('class')||'');
+                if(cls.indexOf('rounded')>=0){
+                    iconBtns.push(b);
+                }
+            }
+        }
+        return iconBtns;
+    }
+
+    /* Sync parent view controls from iframe state after load */
+    function syncViewFromIframe(){
+        var doc=iDoc();if(!doc)return;
+        /* Chart type: find select with option[value="candles"] */
+        var ctSel=findIframeSelectByOption('candles');
+        if(ctSel)selChartType.value=ctSel.value;
+        /* Drawing mode: find select with option[value="trendline"] */
+        var drSel=findIframeSelectByOption('trendline');
+        if(drSel)selDraw.value=drSel.value;
+    }
+
+    /* ══════════════════════════════════
+       View controls → iframe
+       ══════════════════════════════════ */
+
+    /* Chart type */
+    selChartType.addEventListener('change',function(){
+        var sel=findIframeSelectByOption('candles');
+        if(sel){setReactSelect(sel,selChartType.value);return}
+        /* If panel not open, try clicking Chart Setup button first */
+        clickPanelButton('data',function(){
+            setTimeout(function(){
+                var sel2=findIframeSelectByOption('candles');
+                if(sel2)setReactSelect(sel2,selChartType.value);
+            },200);
+        });
+    });
+
+    /* Drawing tool */
+    selDraw.addEventListener('change',function(){
+        var sel=findIframeSelectByOption('trendline');
+        if(sel){setReactSelect(sel,selDraw.value);return}
+        clickPanelButton('drawings',function(){
+            setTimeout(function(){
+                var sel2=findIframeSelectByOption('trendline');
+                if(sel2)setReactSelect(sel2,selDraw.value);
+            },200);
+        });
+    });
+
+    /* Click a panel toggle button in the iframe pane header.
+       panelName: 'data' | 'indicators' | 'drawings'
+       The icon buttons are in a specific order in the pane header. */
+    function clickPanelButton(panelName,cb){
+        /* Use script injection to toggle panel in iframe */
+        var doc;try{doc=iDoc()}catch(e){if(cb)cb();return}
+        if(!doc){if(cb)cb();return}
+        var hideEl=doc.getElementById('zpl-hide-iframe-ui');
+        if(hideEl)hideEl.disabled=true;
+        var btns=doc.querySelectorAll('button');
+        var clicked=false;
+        for(var i=0;i<btns.length;i++){
+            var txt=btns[i].textContent.trim();
+            var cls=btns[i].className||'';
+            if(panelName==='indicators'&&txt==='Indicators'){btns[i].click();clicked=true;break}
+            if(panelName==='data'&&cls.indexOf('rounded-xl')>=0&&cls.indexOf('p-3')>=0&&btns[i].querySelector('svg')&&!clicked){btns[i].click();clicked=true;break}
+        }
+        if(hideEl)setTimeout(function(){hideEl.disabled=false},300);
+        if(cb)setTimeout(cb,100);
+    }
+
+    /* Indicators panel toggle */
+    btnIndicators.addEventListener('click',function(){
+        var opening=!btnIndicators.classList.contains('active');
+        btnIndicators.classList.toggle('active',opening);
+        /* If hide mode is on, exempt the settings panel so it can show */
+        if(iframeUIHidden)applyIframeHide(true,opening?{panel:true}:null);
+        clickPanelButton('indicators');
+        /* Close: re-apply full hide after panel closes */
+        if(!opening&&iframeUIHidden)setTimeout(function(){applyIframeHide(true)},150);
+    });
+
+    /* Chart Setup panel toggle */
+    btnChartSetup.addEventListener('click',function(){
+        var opening=!btnChartSetup.classList.contains('active');
+        btnChartSetup.classList.toggle('active',opening);
+        if(iframeUIHidden)applyIframeHide(true,opening?{panel:true}:null);
+        clickPanelButton('data');
+        if(!opening&&iframeUIHidden)setTimeout(function(){applyIframeHide(true)},150);
+    });
+
+    /* Combo Builder (find and click the "Combo Builder" text button in iframe) */
+    btnComboBuilder.addEventListener('click',function(){
+        var btn=findIframeButton('Combo Builder');
+        if(btn){
+            var opening=!btnComboBuilder.classList.contains('active');
+            btnComboBuilder.classList.toggle('active',opening);
+            if(iframeUIHidden)applyIframeHide(true,opening?{panel:true}:null);
+            btn.click();
+            if(!opening&&iframeUIHidden)setTimeout(function(){applyIframeHide(true)},150);
+            return;
+        }
+        showStatus('Combo Builder not available',true);
+    });
+
+    /* ══════════════════════════════════
+       Add to Watchlist button (top toolbar)
+       ══════════════════════════════════ */
+    btnAddWl.addEventListener('click',function(){
+        let isCombo=selMode.value==='combo';
+        var tok=isCombo?selComboId.value:selToken.value;
+        if(!tok){showStatus('Select a symbol first',true);return}
+        var label=currentSymLabel||tok;
+        ensureWatchlistExists(function(){
+            addToWatchlist({value:tok,label:label,name:'',expiry:'',strike:0,type:'',entityMode:isCombo?'combo':'individual',comboType:isCombo?(selComboType.value||''):''},null);
+        });
+    });
+
+    /* ══════════════════════════════════
+       Hide/show all iframe UI controls
+       ══════════════════════════════════ */
+    /* Build the hide-UI stylesheet with per-section rules that can be exempted */
+    function buildHideCSS(exemptions){
+        var ex=exemptions||{};
+        var rules=[];
+        /* Hide symbol/timeframe overlay text */
+        rules.push('.pointer-events-none.absolute.left-4.top-4{display:none!important}');
+        if(!ex.aside) rules.push('aside{display:none!important}');
+        if(!ex.panel) rules.push('.w-72{display:none!important}');
+        /* Hide top toolbar selects and search — but NOT pane header controls */
+        rules.push('.flex-wrap.items-center.gap-3 select{display:none!important}');
+        rules.push('.flex-wrap.items-center.gap-3 input[placeholder]{display:none!important}');
+        rules.push('.flex-wrap.items-center.gap-3 button{display:none!important}');
+        /* Hide text buttons like "Combo Builder", "Open in New Tab", "Indicators" */
+        rules.push('button.rounded-xl.border{display:none!important}');
+        /* Hide grid layout buttons inside iframe (we have them in top row) */
+        rules.push('button.rounded-lg.px-2.py-1{display:none!important}');
+        /* KEEP pane header buttons visible (star, arrows, Pane N, Live) */
+        rules.push('.flex.items-center.gap-1 button.rounded-lg.p-1{display:block!important}');
+        rules.push('canvas{display:block!important;pointer-events:auto!important}');
+        return rules.join('\n');
+    }
+
+    function applyIframeHide(hide,exemptions){
+        var doc=iDoc();if(!doc)return;
+        var styleId='zpl-hide-iframe-ui';
+        var existing=doc.getElementById(styleId);
+        if(hide){
+            if(!existing){
+                var st=doc.createElement('style');
+                st.id=styleId;
+                doc.head.appendChild(st);
+                existing=st;
+            }
+            existing.textContent=buildHideCSS(exemptions);
+        }else{
+            if(existing)existing.remove();
+        }
+    }
+
+    /* Temporarily exempt a section while hide mode is on */
+    function hideExempt(section,show){
+        if(!iframeUIHidden)return;
+        var ex={};ex[section]=show;
+        applyIframeHide(true,show?ex:null);
+    }
+
+    btnToggleUI.addEventListener('click',function(){
+        iframeUIHidden=!iframeUIHidden;
+        btnToggleUI.classList.toggle('active',iframeUIHidden);
+        applyIframeHide(iframeUIHidden);
+    });
+
+    /* ══════════════════════════════════
+       Open in New Tab
+       ══════════════════════════════════ */
+    btnNewTab.addEventListener('click',function(){
+        var url=iframe.src;
+        if(url&&url!=='about:blank'){
+            window.open(url,'_blank');
+        }else{
+            showStatus('Load a chart first',true);
+        }
+    });
+
+    /* ══════════════════════════════════
+       Fetch +5d older candles
+       ══════════════════════════════════ */
+    btnLoad.addEventListener('click',function(){
+        var sid=selMode.value==='combo'?(selComboId.value||''):(selToken.value||'');
+        if(!sid){showStatus('Select a symbol first',true);return}
+        btnLoad.disabled=true;
+        btnLoad.textContent='Loading...';
+        var chunk=TF_LIMITS[currentTf]||300;
+        var newLimit=loadedCandles+chunk;
+        showStatus('Loading '+(newLimit)+' candles ('+currentTf+')...');
+
+        /* First try from saved data with higher limit */
+        var src=selSource.value||'ohlc';
+        var em=selMode.value||'individual';
+        var ct=selComboType.value||'';
+        var url='/scan/api/candles?security_id='+encodeURIComponent(sid)+'&source='+src+'&entity_mode='+em+'&combo_type='+ct+'&timeframe='+currentTf+'&limit='+newLimit;
+        fetch(url,{credentials:'same-origin'}).then(function(r){return r.json()}).then(function(d){
+            if(d.ok&&d.candles&&d.candles.length>=loadedCandles){
+                loadedCandles=d.candles.length;
+                window._lastCandles=d.candles;
+                showStatus('Loaded '+loadedCandles+' candles ('+currentTf+')');
+                /* Reload chart data without full page refresh */
+                var sid2=selMode.value==='combo'?(selComboId.value||''):(selToken.value||'');
+                var em2=selMode.value||'individual';
+                var ct2=(selMode.value==='combo'?selComboType.value:'');
+                postSymbolToIframe(sid2,currentSymLabel,em2,ct2);
+                if(d.candles.length<newLimit){btnLoad.disabled=true;btnLoad.textContent='No more data';}
+            }else if(d.ok&&d.candles&&d.candles.length<loadedCandles){
+                /* No more saved data - try fetching from broker */
+                showStatus('No more saved data. Fetching from broker...');
+                var tok2=selToken.value;
+                if(tok2){
+                    var opt2=selToken.options[selToken.selectedIndex];
+                    var tsym2=opt2.dataset.tradingsymbol||opt2.textContent||'';
+                    var now2=new Date();
+                    var from2=new Date(now2.getTime()-(loadedCandles/375+7)*24*60*60*1000);
+                    var toTs2=now2.getFullYear()+'-'+String(now2.getMonth()+1).padStart(2,'0')+'-'+String(now2.getDate()).padStart(2,'0')+' 15:30:00+05:30';
+                    var fromTs2=from2.getFullYear()+'-'+String(from2.getMonth()+1).padStart(2,'0')+'-'+String(from2.getDate()).padStart(2,'0')+' 09:15:00+05:30';
+                    fetch('/scan/api/fetch_token_range',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:parseInt(tok2),tradingsymbol:tsym2,from_ts:fromTs2,to_ts:toTs2,interval:'minute'})}).then(function(r3){return r3.json()}).then(function(d3){
+                        if(d3.ok){showStatus('Fetched from broker: '+(d3.message||''));var sid3=selMode.value==='combo'?(selComboId.value||''):(selToken.value||'');postSymbolToIframe(sid3,currentSymLabel,selMode.value||'individual',selMode.value==='combo'?selComboType.value:'')}
+                        else showStatus(d3.message||'Broker fetch failed',true);
+                        btnLoad.disabled=false;btnLoad.textContent='+Load More';
+                    }).catch(function(e3){showStatus('Error: '+e3,true);btnLoad.disabled=false;btnLoad.textContent='+Load More'});
+                    return;
+                }
+                showStatus('All available data loaded ('+loadedCandles+' candles)');
+            }else{
+                showStatus(d.message||'No data',true);
+            }
+            btnLoad.disabled=false;btnLoad.textContent='+Load More';
+        }).catch(function(e){showStatus('Error: '+e,true);btnLoad.disabled=false;btnLoad.textContent='+Load More'});
+    })
+
+    /* ══════════════════════════════════
+       Watchlist helpers
+       ══════════════════════════════════ */
+    function addToWatchlist(item,btnEl){
+        if(!activeWlId){ensureWatchlistExists(function(){addToWatchlist(item,btnEl)});return}
+        var parts=[];
+        if(item.name)parts.push(item.name);
+        if(item.expiry)parts.push(item.expiry);
+        if(item.strike&&item.strike>0)parts.push(String(Math.floor(item.strike)));
+        if(item.type)parts.push(item.type);
+        var label=parts.join(' ')||item.label||item.value;
+        /* Format combo/strategy labels to clean style */
+        if(item.entityMode==='combo'||label.indexOf('|')>=0||label.indexOf('[')>=0){
+            label=formatComboLabel(label);
+        }
+        fetch('/scan/api/watchlists/'+activeWlId+'/items',{
+            method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({label:label,securityId:item.value,source:selSource.value,entityMode:item.entityMode||selMode.value||'individual',comboType:item.comboType||selComboType.value||'',watchlist_type:'charts'})
+        }).then(function(r){return r.json()}).then(function(d){
+            if(d.ok){
+                if(btnEl){btnEl.textContent='\u2713';btnEl.style.color='#198754'}
+                showStatus('Added: '+label);loadWatchlists();
+            }else{showStatus(d.message||'Failed to add',true)}
+        }).catch(function(e){showStatus('Error: '+e,true)});
+    }
+
+    function ensureWatchlistExists(cb){
+        if(activeWlId&&activeWlId>0){if(cb)cb();return}
+        /* Create default watchlist */
+        fetch('/scan/api/watchlists',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({name:'Watchlist 1',watchlist_type:'charts'})
+        }).then(function(r){return r.json()}).then(function(d){
+            if(d.ok){activeWlId=d.id;loadWatchlists(cb)}
+        });
+    }
+
+    /* ══════════════════════════════════
+       Watchlist Sidebar (PostgreSQL, tabbed)
+       ══════════════════════════════════ */
+    var wlPanel=$('wlPanel'),wlTabs=$('wlTabs'),wlNew=$('wlNew'),wlRename=$('wlRename'),wlDel=$('wlDel');
+    var chartWatchlists=[],activeWlId=0,wlOpen=false;
+
+    btnWl.addEventListener('click',function(){
+        wlOpen=!wlOpen;
+        wlPanel.classList.toggle('open',wlOpen);
+        btnWl.classList.toggle('active',wlOpen);
+    });
+
+    function loadWatchlists(cb){
+        fetch('/scan/api/watchlists?watchlist_type=charts').then(function(r){return r.json()}).then(function(d){
+            if(!d.ok)return;
+            chartWatchlists=d.watchlists||[];
+            /* Auto-create preset watchlists 1-5 if none exist */
+            if(!chartWatchlists.length){
+                createPresetWatchlists(function(){loadWatchlists(cb)});
+                return;
+            }
+            renderWlTabs();
+            renderWlItems();
+            if(cb)cb();
+        }).catch(function(){});
+    }
+
+    function createPresetWatchlists(cb){
+        var names=['Watchlist 1','Watchlist 2','Watchlist 3','Watchlist 4','Watchlist 5'];
+        var done=0;
+        names.forEach(function(name){
+            fetch('/scan/api/watchlists',{method:'POST',headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({name:name,watchlist_type:'charts'})
+            }).then(function(r){return r.json()}).then(function(){
+                done++;if(done===names.length&&cb)cb();
+            });
+        });
+    }
+
+    function renderWlTabs(){
+        wlTabs.innerHTML='';
+        chartWatchlists.forEach(function(wl){
+            var tab=document.createElement('div');
+            tab.className='wl-tab'+(wl.id===activeWlId?' active':'');
+            tab.textContent=wl.name;
+            tab.title=wl.name+' ('+wl.items.length+' items)';
+            tab.dataset.wid=wl.id;
+            tab.addEventListener('click',function(){activeWlId=wl.id;renderWlTabs();renderWlItems()});
+            /* Double-click to rename inline */
+            tab.addEventListener('dblclick',function(e){
+                e.preventDefault();
+                var input=document.createElement('input');
+                input.type='text';input.value=wl.name;
+                input.style.cssText='width:100%;font-size:8px;background:rgba(255,255,255,.15);color:#fff;border:1px solid #0073e1;border-radius:2px;padding:1px 3px;outline:none;text-align:center';
+                tab.innerHTML='';tab.appendChild(input);input.focus();input.select();
+                function save(){
+                    var n=input.value.trim();
+                    if(n&&n!==wl.name){
+                        fetch('/scan/api/watchlists/'+wl.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:n,watchlist_type:'charts'})})
+                            .then(function(){loadWatchlists()});
+                    }else{renderWlTabs()}
+                }
+                input.addEventListener('blur',save);
+                input.addEventListener('keydown',function(ev){if(ev.key==='Enter')save();if(ev.key==='Escape')renderWlTabs()});
+            });
+            wlTabs.appendChild(tab);
+        });
+        /* Auto-select first if none active */
+        if(!activeWlId&&chartWatchlists.length){activeWlId=chartWatchlists[0].id;renderWlTabs()}
+    }
+
+    function getActiveWl(){return chartWatchlists.find(function(w){return w.id===activeWlId})}
+
+    function renderWlItems(){
+        var wl=getActiveWl();
+        if(!wl||!wl.items.length){
+            wlItems.innerHTML='<div class="wl-empty">No symbols.<br>Use search + to add.</div>';return;
+        }
+        wlItems.innerHTML='';
+        wl.items.forEach(function(it){
+            var div=document.createElement('div');
+            div.className='wl-item';
+            let isCombo=it.entityMode==='combo';
+            var badge=isCombo?'<span style="font-size:7px;background:#0073e1;color:#fff;padding:0 3px;border-radius:2px;margin-right:3px;font-weight:700">'+(it.comboType||'C').substring(0,3).toUpperCase()+'</span>':'';
+            div.innerHTML=badge+'<span class="wl-lbl" title="'+(it.label||it.securityId)+'">'+(it.label||it.securityId)+'</span><span class="wl-rm" title="Remove">\u00d7</span>';
+            div.dataset.sid=it.securityId;div.dataset.src=it.source||'ohlc';
+            div.dataset.em=it.entityMode||'individual';div.dataset.ct=it.comboType||'';div.dataset.lbl=it.label||'';
+            /* Click → load chart (with auto-fetch if no data) */
+            div.querySelector('.wl-lbl').addEventListener('click',function(e){
+                e.preventDefault();e.stopPropagation();
+                var sid=it.securityId||'';
+                if(!sid){showStatus('No security ID',true);return}
+                /* Keep current source mode on watchlist click */
+                var lbl=it.label||sid;
+                if(it.entityMode==='combo')lbl=formatComboLabel(lbl);
+                loadSymbolInChart(sid,lbl,it.entityMode||'individual',it.comboType||'');
+            });
+            /* × remove */
+            div.querySelector('.wl-rm').addEventListener('click',function(){
+                fetch('/scan/api/watchlists/'+activeWlId+'/items/'+it.id+'?watchlist_type=charts',{method:'DELETE'})
+                    .then(function(r){return r.json()}).then(function(){loadWatchlists()});
+            });
+            wlItems.appendChild(div);
+        });
+    }
+
+    /* Header buttons */
+    wlNew.addEventListener('click',function(){
+        var name=(window.prompt('Watchlist name','Watchlist '+(chartWatchlists.length+1))||'').trim();
+        if(!name)return;
+        fetch('/scan/api/watchlists',{method:'POST',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({name:name,watchlist_type:'charts'})
+        }).then(function(r){return r.json()}).then(function(d){
+            if(d.ok){activeWlId=d.id;loadWatchlists();showStatus('Created: '+name)}
+        });
+    });
+    wlRename.addEventListener('click',function(){
+        var wl=getActiveWl();if(!wl)return;
+        var name=(window.prompt('Rename',wl.name)||'').trim();
+        if(!name||name===wl.name)return;
+        fetch('/scan/api/watchlists/'+wl.id,{method:'PATCH',headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({name:name,watchlist_type:'charts'})
+        }).then(function(){loadWatchlists()});
+    });
+    wlDel.addEventListener('click',function(){
+        var wl=getActiveWl();if(!wl)return;
+        if(!confirm('Delete "'+wl.name+'"?'))return;
+        fetch('/scan/api/watchlists/'+wl.id+'?watchlist_type=charts',{method:'DELETE'})
+            .then(function(){activeWlId=0;loadWatchlists()});
+    });
+
+    /* ══════════════════════════════════
+       Watchlist panel search bar
+       ══════════════════════════════════ */
+    var wlSearchBox=$('wlSearchBox'),wlSearchDrop=$('wlSearchDrop');
+    var wlSearchTimer,wlSearchAbort=null;
+
+    wlSearchBox.addEventListener('input',function(){
+        clearTimeout(wlSearchTimer);
+        var q=wlSearchBox.value.trim();
+        if(q.length<2){wlSearchDrop.classList.remove('open');return}
+        wlSearchTimer=setTimeout(function(){
+            if(wlSearchAbort)wlSearchAbort.abort();
+            wlSearchAbort=new AbortController();
+            fetch('/scan/api/instrument_search?q='+encodeURIComponent(q)+'&limit=15&include_combos=1',{signal:wlSearchAbort.signal})
+                .then(function(r){return r.json()})
+                .then(function(d){
+                    if(!d.ok||!d.items.length){wlSearchDrop.innerHTML='<div style="padding:8px;font-size:9px;color:#adb5bd;text-align:center">No results</div>';wlSearchDrop.classList.add('open');return}
+                    wlSearchDrop.innerHTML=d.items.map(function(it,i){
+                        return '<div class="wl-search-item" data-idx="'+i+'"><span class="wsi-lbl">'+it.label+'</span><span class="wsi-add" data-idx="'+i+'" title="Add to watchlist">+</span></div>';
+                    }).join('');
+                    wlSearchDrop.classList.add('open');
+                    wlSearchDrop._results=d.items;
+                    /* Single delegated click handler — click adds to WL + loads chart */
+                    wlSearchDrop.onclick=function(ev){
+                        ev.preventDefault();ev.stopPropagation();
+                        var row=ev.target.closest('.wl-search-item');
+                        if(!row)return;
+                        var idx=parseInt(row.dataset.idx);
+                        var it=wlSearchDrop._results[idx];if(!it)return;
+                        /* Add to watchlist */
+                        ensureWatchlistExists(function(){addToWatchlist(it,row.querySelector('.wsi-add'))});
+                        /* Load in chart (auto-fetches if no data) */
+                        wlSearchDrop.classList.remove('open');wlSearchBox.value='';
+                        loadSymbolInChart(it.value,it.label);
+                    };
+                }).catch(function(){});
+        },300);
+    });
+
+    document.addEventListener('click',function(e){
+        if(!wlSearchBox.contains(e.target)&&!wlSearchDrop.contains(e.target))wlSearchDrop.classList.remove('open');
+    });
+
+    /* Load on init */
+    /* Always open watchlist panel on load */
+    wlOpen=true;wlPanel.classList.add('open');btnWl.classList.add('active');
+    loadWatchlists();
+
+    function showStatus(msg,isErr){statusMsg.textContent=msg;statusMsg.className='status-msg'+(isErr?' err':'');clearTimeout(window._statusTimer);window._statusTimer=setTimeout(function(){statusMsg.textContent='All good';statusMsg.className='status-msg'},isErr?10000:5000);try{fetch('/logs/api/client_issue',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({level:isErr?'ERROR':'INFO',source:'charts',message:msg})}).catch(function(){})}catch(e){}}
+
+    /* Keep symbol pill updated */
+    var symPillName=$('symPillName'),symPillPane=$('symPillPane');
+    function updateSymPill(){
+        symPillName.textContent=currentSymLabel||'Select Symbol';
+        symPillPane.textContent='Pane '+(currentGrid>1?(typeof activePaneIdx!=='undefined'?(activePaneIdx+1):'Active'):'1');
+    }
+    /* Hook into postSymbolToIframe to update pill */
+    var _origPost=postSymbolToIframe;
+    postSymbolToIframe=function(sid,lbl,em,ct){_origPost(sid,lbl,em,ct);updateSymPill()};
+    var _origFull=refreshChartFull;
+    refreshChartFull=function(){_origFull();updateSymPill()};
+
+    /* ── CSV Export ── */
+    document.getElementById('btnExportCsv').addEventListener('click', function() {
+        var rows = window._lastCandles || [];
+        if (!rows.length) { alert('No candle data loaded.'); return; }
+        var header = 'datetime,open,high,low,close,volume\n';
+        var csv = header + rows.map(function(c) {
+            return [c.t || c.ts || c.datetime, c.o || c.open, c.h || c.high, c.l || c.low, c.c || c.close, c.v || c.volume || 0].join(',');
+        }).join('\n');
+        var blob = new Blob([csv], {type: 'text/csv'});
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'chart_data.csv';
+        a.click();
+    });
+
+    /* ── Init ── */
+    loadMeta();
+    if(selMode.value==='combo')loadComboIds();
+
+    // Handle messages from chart iframe (ready state, errors)
+    window.addEventListener('message', function(e) {
+        if (e.origin !== window.location.origin) return;
+        if (!e.data || typeof e.data !== 'object') return;
+        if (e.data.type === 'chart-ready') {
+            console.log('Chart iframe ready');
+        } else if (e.data.type === 'chart-error') {
+            showStatus && showStatus('Chart error: ' + (e.data.message || 'unknown'), true);
+        }
+    });
+})();
+</script>
+
+</body>
+</html>

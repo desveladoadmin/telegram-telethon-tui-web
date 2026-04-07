@@ -1,0 +1,68 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+    .wiki-hero {
+        background: linear-gradient(135deg, #0f3b63 0%, #1f6fb2 100%);
+        color: #fff;
+        border-radius: 10px;
+        padding: 18px 20px;
+    }
+    .wiki-card {
+        border: 1px solid #e8edf3;
+        border-radius: 10px;
+        background: #fff;
+    }
+    .wiki-card h6 {
+        font-weight: 700;
+        color: #0f3b63;
+        margin-bottom: 10px;
+    }
+    .wiki-list { margin: 0; padding-left: 1rem; }
+    .wiki-list li { margin-bottom: 6px; color: #4b5d70; }
+
+/* ── Dark mode overrides ── */
+[data-zpl-theme="dark"] .wiki-card { background: var(--zpl-surface) !important; border-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .wiki-card h6 { color: var(--zpl-acc) !important; }
+[data-zpl-theme="dark"] .wiki-list li { color: var(--zpl-mid) !important; }
+[data-zpl-theme="dark"] .text-muted { color: var(--zpl-muted) !important; }
+</style>
+
+<div class="small text-muted mb-3 zpl-page">
+    {% if role == 'master' %}
+    Master Guide: full controls, approvals, audit, users, and security.
+    {% elif role == 'editor' %}
+    Editor Guide: speed entry, approvals flow, costing, and review screens.
+    {% elif role == 'employee' %}
+    Employee Guide: your P&L, costing, tasks, leaves, and performance view.
+    {% else %}
+    Login to see role-specific help.
+    {% endif %}
+</div>
+
+{% if role == 'master' %}
+<div class="row g-3">
+    <div class="col-lg-6"><div class="wiki-card p-3"><h6>System Admin</h6><ul class="wiki-list small"><li>Create/update users and map each account to employee roster.</li><li>Set secret login code, email ID, role, and reset password.</li><li>Use group setup for analytics/sheet matrix/calendar/performance group filters.</li><li>Use dummy data tools for testing matrix/cost workflows safely.</li></ul></div></div>
+    <div class="col-lg-6"><div class="wiki-card p-3"><h6>Approvals + Audit</h6><ul class="wiki-list small"><li>Approve/reject P&L entries and leave requests from dedicated tabs.</li><li>Use Audit Log to track edits/deletes and user action history.</li><li>Notification bell shows only unread active items; clicking marks them read.</li><li>If a new pending item appears, bell count will increase again automatically.</li></ul></div></div>
+    <div class="col-lg-6"><div class="wiki-card p-3"><h6>Cost Allocation</h6><ul class="wiki-list small"><li>Define cost types in Cost Definitions and enable/disable by employee/month.</li><li>Use Allocation Matrix for employee-wise and company-wise daily allocations.</li><li>Review Cost vs PL analysis to compare gross and net impact.</li><li>Employees see only enabled cost heads assigned to them.</li></ul></div></div>
+    <div class="col-lg-6"><div class="wiki-card p-3"><h6>Backup + Recovery</h6><ul class="wiki-list small"><li>Run manual backup from System Admin and verify the run logs table.</li><li>Backup logs panel keeps latest 10 runs with 10 run-log lines each.</li><li>If timer or rclone permissions warning appears, run privileged setup command.</li><li>Use master recovery + OTP reset flow for locked accounts.</li></ul></div></div>
+    <div class="col-lg-12"><div class="wiki-card p-3"><h6>Google Chat Commands (Special Codes)</h6><ul class="wiki-list small"><li>Endpoint: <code>/chat/command</code> with header <code>X-Chat-Token</code>.</li><li>Use: <code>leaves today</code>, <code>leaves week</code>, <code>leaves next_week</code>, <code>leaves month</code>, <code>leaves range 2026-02-01 2026-02-28</code>.</li><li>PL examples: <code>matrix week</code>, <code>matrix month</code>.</li><li>Cost examples: <code>cost week</code>, <code>cost random</code>.</li><li>Net examples: <code>net today</code>, <code>net month</code>.</li><li>Group scope: append <code>groupid:2</code> (example <code>matrix month groupid:2</code>).</li><li>Scheduled endpoint: <code>/chat/scheduled</code> JSON like <code>{"kind":"net","period":"today","group_id":2,"token":"..."}</code>.</li></ul></div></div>
+</div>
+{% elif role == 'editor' %}
+<div class="row g-3">
+    <div class="col-lg-6"><div class="wiki-card p-3"><h6>Speed Entry + Matrix</h6><ul class="wiki-list small"><li>Use Speed Entry for quick row posting and matrix CSV upload.</li><li>Date is mandatory before batch post; validate rows before submit.</li><li>Use Sheet Matrix to review and edit master database values.</li><li>Duplicate upload prompts will show differences for keep/replace decision.</li></ul></div></div>
+    <div class="col-lg-6"><div class="wiki-card p-3"><h6>Approvals + To-Do + Leaves</h6><ul class="wiki-list small"><li>Approve leaves and monitor pending items from notification bell.</li><li>Create/assign tasks using assigned-by and assigned-to user dropdowns.</li><li>Track progress/deadlines and close tasks when complete.</li><li>Employees can only see their own tasks/leaves; editors can see broader scope.</li></ul></div></div>
+    <div class="col-lg-6"><div class="wiki-card p-3"><h6>Costing + Performance</h6><ul class="wiki-list small"><li>Manage cost definitions and allocation matrix for selected month.</li><li>Use employee daily matrix to adjust per-day cost overrides.</li><li>Open Performance tab for employee/group data in selected date range.</li><li>Group mode shows combined table for all members in that group.</li></ul></div></div>
+    <div class="col-lg-6"><div class="wiki-card p-3"><h6>Troubleshooting</h6><ul class="wiki-list small"><li>If a page opens wrong scope, verify group/employee filter selection.</li><li>If bell count is stale, open each bell item once to mark as read.</li><li>If backup shows failure alert, ask master to check Backup Logs in System Admin.</li><li>Use Help tab before raising issue to quickly resolve common errors.</li></ul></div></div>
+    <div class="col-lg-6"><div class="wiki-card p-3"><h6>Chat Examples</h6><ul class="wiki-list small"><li>Leave summary: <code>leaves today</code> / <code>leaves week</code></li><li>PL summary: <code>matrix month</code></li><li>Cost summary: <code>cost week</code></li><li>Ask master for chat token + endpoint access.</li></ul></div></div>
+</div>
+{% elif role == 'employee' %}
+<div class="row g-3">
+    <div class="col-lg-6"><div class="wiki-card p-3"><h6>My Dashboard + Performance</h6><ul class="wiki-list small"><li>View your own P&L entries, target comparison, and trends.</li><li>Performance tab supports month/range filtering for your data.</li><li>You will not see other employees unless role allows it.</li></ul></div></div>
+    <div class="col-lg-6"><div class="wiki-card p-3"><h6>My Costing</h6><ul class="wiki-list small"><li>Only cost heads enabled for your profile are visible.</li><li>Hidden/disabled heads are removed from your screens.</li><li>Use date/month filters to understand daily and total recoveries.</li></ul></div></div>
+    <div class="col-lg-6"><div class="wiki-card p-3"><h6>My To-Do + Leaves</h6><ul class="wiki-list small"><li>See tasks assigned to you and update progress/status.</li><li>Submit leave request with from-date, to-date, and reason.</li><li>Check pending/approved/rejected leave history by date range.</li><li>Notification bell clears item after you open it.</li></ul></div></div>
+    <div class="col-lg-6"><div class="wiki-card p-3"><h6>My Notes + Access Help</h6><ul class="wiki-list small"><li>Keep personal notes private to your account.</li><li>For password reset without email, contact master to set your email first.</li><li>If quick login code fails, ask master to refresh/reissue your code.</li></ul></div></div>
+</div>
+{% else %}
+<div class="alert alert-info">Please login to open role-specific help.</div>
+{% endif %}
+{% endblock %}

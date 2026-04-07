@@ -1,0 +1,97 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="card shadow-sm border-0 mb-3 zpl-page">
+    <div class="card-body bg-white rounded">
+        <form method="GET" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small text-muted">Start Date</label>
+                <input type="date" name="start_date" class="form-control form-control-sm" value="{{ start_date }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted">End Date</label>
+                <input type="date" name="end_date" class="form-control form-control-sm" value="{{ end_date }}">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small text-muted">View</label>
+                <select name="metric" class="form-select form-select-sm">
+                    <option value="gross" {% if metric != 'net' %}selected{% endif %}>Gross P&L Matrix</option>
+                    <option value="net" {% if metric == 'net' %}selected{% endif %}>Net P&L Matrix (After Cost)</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted">Scope</label>
+                <select name="view_scope" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="company" {% if view_scope != 'group' %}selected{% endif %}>Company</option>
+                    <option value="group" {% if view_scope == 'group' %}selected{% endif %}>Group</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small text-muted">Group</label>
+                <select name="group_id" class="form-select form-select-sm" {% if view_scope != 'group' %}disabled{% endif %}>
+                    <option value="">Select Group</option>
+                    {% for g in groups %}
+                    <option value="{{ g.id }}" {% if group_id|string == g.id|string %}selected{% endif %}>{{ g.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button class="btn btn-oracle-primary btn-sm w-100">Load Matrix</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center py-2">
+        <h6 class="mb-0 text-primary">SHEET MATRIX ({{ 'NET' if metric == 'net' else 'GROSS' }})</h6>
+        <div class="d-flex align-items-center gap-2">
+            <span class="small text-muted">{{ start_date }} to {{ end_date }}</span>
+            <a class="btn btn-oracle btn-sm" href="{{ url_for('export_sheet_matrix_csv', scope='range', granularity='day', start_date=start_date, end_date=end_date) }}">CSV Day</a>
+            <a class="btn btn-oracle btn-sm" href="{{ url_for('export_sheet_matrix_csv', scope='range', granularity='month', start_date=start_date, end_date=end_date) }}">CSV Month</a>
+            <a class="btn btn-oracle btn-sm" href="{{ url_for('export_sheet_matrix_csv', scope='all', granularity='day') }}">CSV All (Day)</a>
+            <a class="btn btn-oracle btn-sm" href="{{ url_for('export_sheet_matrix_csv', scope='all', granularity='month') }}">CSV All (Month)</a>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-striped table-sm mb-0 align-middle">
+                <thead>
+                    <tr>
+                        <th class="ps-3">Date</th>
+                        <th>Particulars</th>
+                        {% for h in headers %}
+                        <th class="text-end">{{ h }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                    <tr>
+                        <td class="ps-3">{{ row.date }}</td>
+                        <td>{{ row.particulars }}</td>
+                        {% for h in headers %}
+                        {% set v = row[h] %}
+                        <td class="text-end {% if v >= 0 %}text-success{% else %}text-danger{% endif %}">{{ "{:,.2f}".format(v) }}</td>
+                        {% endfor %}
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="{{ 2 + (headers|length) }}" class="text-center text-muted py-4">No approved data in selected range.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot class="table-light">
+                    <tr>
+                        <th class="ps-3">Grand Total</th>
+                        <th>{{ 'Net' if metric == 'net' else 'Gross' }}</th>
+                        {% for h in headers %}
+                        {% set v = grand[h] %}
+                        <th class="text-end {% if v >= 0 %}text-success{% else %}text-danger{% endif %}">{{ "{:,.2f}".format(v) }}</th>
+                        {% endfor %}
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

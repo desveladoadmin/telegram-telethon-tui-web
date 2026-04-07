@@ -1,0 +1,1511 @@
+﻿<!DOCTYPE html>
+<html lang="en" data-bs-theme="light" data-zpl-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Desvelado ZPL">
+    <meta name="theme-color" content="#111111">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='zpl-favicon.svg') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='zpl-favicon.svg') }}">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>Desvelado ZPL App</title>
+    {# Restore saved theme BEFORE first paint to avoid FOUC. #}
+    <script>(function(){try{var t=localStorage.getItem('zplTheme')||'light';var h=document.documentElement;h.setAttribute('data-zpl-theme',t);h.setAttribute('data-bs-theme',t);}catch(e){}})();</script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{{ url_for('static', filename='css/zpl_design.css') }}" rel="stylesheet">
+    {# App-wide Intercom theme — must load AFTER zpl_design.css so its tokens win. #}
+    <link href="{{ url_for('static', filename='css/zpl_intercom.css') }}" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --oracle-blue: #003a70;
+            --oracle-light-blue: #0073e1;
+            --sidebar-bg: #f8f9fa;
+            --table-header-bg: #f1f3f5;
+            --border-color: #dee2e6;
+        }
+        html, body { height: 100%; overflow: hidden; font-family: var(--zpl-font); font-size: 0.82rem; }
+        .header-bar {
+            height: 48px;
+            background: linear-gradient(90deg, var(--zpl-hdr) 0%, var(--zpl-hdr2) 100%);
+            color: #e8f0fe;
+            padding: 0 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+            z-index: 1001;
+            box-shadow: 0 1px 4px rgba(0,0,0,.15);
+        }
+        .header-brand {
+            font-weight: 800; color: #e8f0fe; text-decoration: none; font-size: 0.88rem;
+            letter-spacing: 0.06em; text-transform: uppercase;
+        }
+        .header-bar a.text-white { opacity: .8; transition: opacity .15s; }
+        .header-bar a.text-white:hover { opacity: 1; }
+        .header-bar .small.opacity-75 { font-size: 0.7rem; letter-spacing: 0.02em; }
+        .app-container { display: flex; height: calc(100% - 48px); width: 100%; }
+        .sidebar { width: 200px; background: var(--zpl-surface); border-right: 1px solid var(--zpl-line); flex-shrink: 0; overflow-y: auto; transition: width .2s ease; }
+        body.sidebar-collapsed .sidebar { width: 64px; }
+        .main-content { flex-grow: 1; overflow-y: auto; padding: 0.5rem; background: var(--zpl-bg); }
+        .main-content::-webkit-scrollbar { width: 6px; }
+        .main-content::-webkit-scrollbar-track { background: transparent; }
+        .main-content::-webkit-scrollbar-thumb { background: var(--zpl-line); border-radius: 6px; }
+        .main-content::-webkit-scrollbar-thumb:hover { background: var(--zpl-muted); }
+        ::selection { background: rgba(29,114,232,.2); color: var(--zpl-ink); }
+        * { scrollbar-width: thin; scrollbar-color: var(--zpl-line) transparent; }
+        .nav-link {
+            color: var(--zpl-mid); padding: 0.55rem 1rem; border-bottom: none;
+            white-space: nowrap; display: flex; align-items: center; gap: 0.55rem;
+            font-size: 0.74rem; font-weight: 500; border-left: 3px solid transparent;
+            transition: all .15s ease; text-decoration: none; border-radius: 0 6px 6px 0;
+            margin: 1px 6px 1px 0;
+        }
+        .nav-link .nav-icon {
+            width: 22px; height: 22px; border-radius: 5px; background: var(--zpl-bg2); color: var(--zpl-mid);
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 0.6rem; font-weight: 800; letter-spacing: .04em; flex-shrink: 0;
+            transition: all .15s ease;
+        }
+        .nav-link .nav-text { overflow: hidden; text-overflow: ellipsis; }
+        .nav-link:hover {
+            background: var(--zpl-acc-bg); color: var(--zpl-acc); font-weight: 600;
+            border-left-color: rgba(29,114,232,.3);
+        }
+        .nav-link:hover .nav-icon { background: var(--zpl-acc-bg); color: var(--zpl-acc); }
+        .nav-link.active {
+            background: var(--zpl-acc-bg); color: var(--zpl-acc); font-weight: 700;
+            border-left-color: var(--zpl-acc);
+        }
+        .nav-link.active .nav-icon {
+            background: var(--zpl-acc); color: #fff;
+        }
+        body.sidebar-collapsed .nav-link { justify-content: center; padding-left: .3rem; padding-right: .3rem; }
+        body.sidebar-collapsed .nav-link .nav-text { display: none; }
+        .sidebar-nav { padding: 0.35rem 0 0.8rem; }
+        .sidebar::-webkit-scrollbar { width: 4px; }
+        .sidebar::-webkit-scrollbar-track { background: transparent; }
+        .sidebar::-webkit-scrollbar-thumb { background: var(--zpl-line); border-radius: 4px; }
+        .sidebar::-webkit-scrollbar-thumb:hover { background: var(--zpl-muted); }
+        .sidebar-group { border-bottom: 1px solid rgba(0,0,0,0.05); }
+        .sidebar-group:last-child { border-bottom: 0; }
+        .sidebar-group-toggle {
+            width: 100%;
+            border: 0;
+            background: transparent;
+            color: #516173;
+            padding: 0.6rem 0.9rem 0.45rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.5rem;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+        .sidebar-group-toggle:hover { background: rgba(29,114,232,.04); color: var(--zpl-ink); }
+        .sidebar-group-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .sidebar-group-caret {
+            font-size: 0.78rem;
+            color: #73859a;
+            transition: transform .18s ease;
+            flex-shrink: 0;
+        }
+        .sidebar-group-body { padding-bottom: 0.35rem; }
+        .sidebar-group.is-collapsed .sidebar-group-body { display: none; }
+        .sidebar-group.is-collapsed .sidebar-group-caret { transform: rotate(-90deg); }
+        .sidebar-group.is-active > .sidebar-group-toggle {
+            color: var(--zpl-acc);
+            background: linear-gradient(90deg, rgba(29,114,232,.12) 0%, rgba(29,114,232,.04) 100%);
+            border-left: 3px solid var(--zpl-acc);
+        }
+        .sidebar-group.is-active > .sidebar-group-toggle .sidebar-group-caret { color: var(--zpl-acc); }
+        body.sidebar-collapsed .sidebar-group-toggle {
+            justify-content: center;
+            padding-left: .3rem;
+            padding-right: .3rem;
+        }
+        body.sidebar-collapsed .sidebar-group-body { display: block !important; }
+        body.sidebar-collapsed .sidebar-group-title,
+        body.sidebar-collapsed .sidebar-group-caret { display: none; }
+        .card { border-radius: var(--zpl-r); border: 1px solid var(--zpl-line); box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+        .card-header { background: var(--zpl-surface2); padding: 0.5rem 0.85rem; font-weight: 700; font-size: 0.64rem; text-transform: uppercase; letter-spacing: 0.07em; color: var(--zpl-mid); border-bottom: 1px solid var(--zpl-line); }
+        .table { font-size: 0.73rem; margin-bottom: 0; border-color: var(--zpl-line); }
+        .table thead th { background: var(--zpl-surface2); color: var(--zpl-mid); font-size: 0.64rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; border-bottom: 1px solid var(--zpl-line); padding: 0.45rem 0.6rem; white-space: nowrap; }
+        .table td { padding: 0.38rem 0.6rem; vertical-align: middle; border-color: var(--zpl-line); }
+        .table tbody tr:hover td { background: #f0f6ff; }
+        .btn-oracle-primary { background: var(--zpl-acc); color: #fff; border: none; border-radius: var(--zpl-r); padding: 0 0.75rem; font-weight: 600; font-size: 0.72rem; height: var(--zpl-h); display: inline-flex; align-items: center; }
+        .btn-oracle { background: #f1f5f9; border: 1px solid var(--zpl-line); padding: 0 0.6rem; font-size: 0.72rem; border-radius: var(--zpl-r); height: var(--zpl-h); display: inline-flex; align-items: center; color: var(--zpl-ink); }
+        .mini-cal { font-size: 0.65rem; border-collapse: collapse; width: 100%; }
+        .mini-cal td { border: 1px solid #f1f3f5; width: 14.28%; height: 24px; position: relative; }
+        .cal-day-num { position: absolute; top: 1px; left: 2px; color: #adb5bd; }
+        .cal-amt { display: block; text-align: center; font-weight: 700; margin-top: 6px; }
+        .pos { color: var(--zpl-good); }
+        .neg { color: var(--zpl-bad); }
+        .scrollable-table-container { max-height: calc(100vh - 250px); overflow-y: auto; }
+        .form-control, .form-select { border-color: var(--zpl-line); border-radius: var(--zpl-r); font-size: 0.75rem; }
+        .form-control:focus, .form-select:focus { border-color: var(--zpl-acc); box-shadow: 0 0 0 2px rgba(29,114,232,.15); }
+        .form-label { font-size: 0.65rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--zpl-muted); margin-bottom: 0.25rem; }
+        .notif-btn { color: #fff; position: relative; text-decoration: none; }
+        .notif-badge { position: absolute; top: -6px; right: -8px; font-size: 0.6rem; padding: 0.15rem 0.4rem; font-weight: 700; }
+        .mobile-menu-btn {
+            display: none;
+            border: 1px solid rgba(255,255,255,0.25);
+            color: #e8f0fe;
+            background: rgba(255,255,255,.06);
+            border-radius: var(--zpl-r);
+            width: 34px;
+            height: 30px;
+            padding: 0;
+            font-size: 1rem;
+            line-height: 1;
+            transition: background .15s;
+        }
+        .mobile-menu-btn:hover { background: rgba(255,255,255,.12); }
+        .sidebar-pin-btn {
+            border: 1px solid rgba(255,255,255,0.25);
+            color: #e8f0fe;
+            background: rgba(255,255,255,.06);
+            border-radius: var(--zpl-r);
+            width: 34px;
+            height: 30px;
+            padding: 0;
+            font-size: 0.9rem;
+            line-height: 1;
+            transition: background .15s;
+        }
+        .sidebar-pin-btn:hover { background: rgba(255,255,255,.12); }
+        .sidebar-backdrop {
+            display: none;
+            position: fixed;
+            inset: 48px 0 0 0;
+            background: rgba(0,0,0,0.35);
+            z-index: 1000;
+        }
+        /* Persistent terminal-style bottom status BAR (replaces the old
+           floating-card stack). Always visible at the bottom of the page,
+           shows the LATEST status message inline; older messages are kept
+           in the backend log via _logToastToBackend. */
+        .status-bar {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 1080;
+            display: flex;
+            align-items: center;
+            height: 26px;
+            padding: 0 10px;
+            background: var(--zpl-bg2, #f3f1ec);
+            border-top: 1px solid var(--zpl-line, #dedbd6);
+            font-size: 11px;
+            color: var(--zpl-ink, #111);
+            font-family: 'Inter', -apple-system, system-ui, sans-serif;
+            box-shadow: 0 -1px 4px rgba(0,0,0,.04);
+        }
+        body.sidebar-collapsed .status-bar { left: 0; }
+        .status-bar-stack {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            width: 100%;
+            min-width: 0;
+            overflow: hidden;
+        }
+        .status-toast {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0;
+            border: none;
+            border-radius: 0;
+            background: transparent;
+            box-shadow: none;
+            color: var(--zpl-ink, #111);
+            min-width: 0;
+            width: 100%;
+            animation: none;
+        }
+        .status-toast::before {
+            content: '';
+            display: inline-block;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            background: #9c9c98;
+        }
+        .status-toast.status-idle::before    { background: #9c9c98; }
+        .status-toast.status-success::before { background: #0bdf50; box-shadow: 0 0 0 2px rgba(11,223,80,.18); }
+        .status-toast.status-info::before    { background: #65b5ff; }
+        .status-toast.status-message::before { background: #65b5ff; }
+        .status-toast.status-warning::before { background: #ff9c00; }
+        .status-toast.status-danger::before,
+        .status-toast.status-error::before   { background: #c41c1c; box-shadow: 0 0 0 2px rgba(196,28,28,.20); }
+        .status-toast-body {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex: 1;
+            min-width: 0;
+            overflow: hidden;
+        }
+        .status-toast-title {
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: var(--zpl-muted, #7b7b78);
+            flex-shrink: 0;
+        }
+        .status-toast-message {
+            font-size: 11px;
+            line-height: 1.4;
+            color: var(--zpl-ink, #111);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            min-width: 0;
+            flex: 1;
+        }
+        .status-toast-close {
+            border: 0;
+            background: transparent;
+            color: var(--zpl-muted, #7b7b78);
+            font-size: 14px;
+            line-height: 1;
+            padding: 0 4px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .status-toast-close:hover { color: var(--zpl-ink, #111); }
+        .status-toast-copy {
+            border: 1px solid var(--zpl-line, #dedbd6);
+            background: var(--zpl-surface, #fff);
+            color: var(--zpl-mid, #626260);
+            font-size: 9px;
+            font-weight: 600;
+            padding: 1px 6px;
+            border-radius: 3px;
+            cursor: pointer;
+            flex-shrink: 0;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .status-toast-copy:hover { background: var(--zpl-acc, #ff5600); color: #fff; border-color: var(--zpl-acc, #ff5600); }
+        /* Push the main content up so the persistent 26px status bar
+           doesn't overlap the bottom of any page. */
+        .main-content { padding-bottom: 30px !important; }
+        @keyframes status-slide-up {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulse { 0% { transform: scale(0.95); opacity: 0.7; } 70% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(0.95); opacity: 0.7; } }
+        @media (max-width: 991.98px) {
+            html, body { overflow: auto; font-size: 0.9rem; }
+            .mobile-menu-btn { display: inline-block; }
+            .sidebar-pin-btn { display: none; }
+            .header-bar {
+                height: auto;
+                min-height: 48px;
+                padding: 0.55rem 0.7rem;
+                flex-wrap: wrap;
+                gap: 0.4rem;
+            }
+            .header-brand { font-size: 0.95rem; }
+            .app-container {
+                height: auto;
+                min-height: calc(100vh - 48px);
+                flex-direction: column;
+            }
+            .sidebar {
+                display: none;
+                position: fixed;
+                top: 48px;
+                left: 0;
+                width: min(82vw, 320px);
+                height: calc(100vh - 48px);
+                max-height: none;
+                transform: translateX(-100%);
+                transition: transform .2s ease;
+                z-index: 1001;
+                border-right: 1px solid var(--border-color);
+                border-bottom: 0;
+                box-shadow: 0 8px 18px rgba(0,0,0,.22);
+            }
+            body.sidebar-collapsed .sidebar { width: min(82vw, 320px); }
+            body.sidebar-open .sidebar { display: block; transform: translateX(0); }
+            body.sidebar-open .sidebar-backdrop { display: block; }
+            .main-content { padding: 0.4rem; }
+            .scrollable-table-container {
+                max-height: none;
+                overflow-x: auto;
+                overflow-y: auto;
+            }
+            .sidebar-group-toggle { padding-left: 1rem; padding-right: 1rem; }
+            .table { min-width: 640px; }
+            .status-bar {
+                left: 10px;
+                right: 10px;
+                bottom: 10px;
+            }
+            body.sidebar-collapsed .status-bar { left: 10px; }
+            .status-toast {
+                max-width: none;
+            }
+        }
+        .global-backup-progress .modal-content{border:0;border-radius:10px;overflow:hidden;box-shadow:0 20px 60px rgba(15,23,42,.25);}
+        .global-backup-progress .modal-header{background:#1a2332;border-bottom:1px solid rgba(255,255,255,.1);padding:.7rem 1rem;color:#fff;}
+        .global-backup-progress .modal-header .btn-close{filter:invert(1) brightness(2);opacity:.65;}
+        .global-backup-progress .modal-header .btn-close:hover{opacity:1;}
+        .global-backup-progress .modal-body{padding:0;background:#fff;}
+        .gbp-grid{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:0;height:calc(82vh - 60px);max-height:680px;}
+        .gbp-side{background:#f0f3f9;padding:1rem;overflow-y:auto;display:flex;flex-direction:column;gap:.65rem;border-right:1px solid #dde3ee;}
+        .gbp-main{background:#fff;padding:1rem;overflow-y:auto;display:flex;flex-direction:column;gap:.65rem;}
+        .gbp-panel{background:#fff;border:1px solid #dde3ee;border-radius:6px;padding:.85rem;}
+        .gbp-panel-head{font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#637085;margin-bottom:.6rem;}
+        .gbp-title{font-size:1rem;font-weight:800;color:#0d1626;letter-spacing:-.02em;line-height:1.2;}
+        .gbp-sub{font-size:.7rem;color:rgba(255,255,255,.55);line-height:1.4;margin-top:.2rem;}
+        .gbp-meta {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.55rem;
+            margin-bottom: 0;
+        }
+        .gbp-stat {
+            border: 1px solid #dbe4ef;
+            border-radius: 6px;
+            padding: 0.7rem;
+            background: #f8fbff;
+        }
+        .gbp-stat-k { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: #6a7f97; font-weight: 700; }
+        .gbp-stat-v { font-size: 0.95rem; font-weight: 700; color: #16324f; margin-top: 0.2rem; }
+        .gbp-progress {
+            height: 12px;
+            background: #e7eef7;
+            border-radius: 999px;
+            overflow: hidden;
+            margin-bottom: 0;
+        }
+        .gbp-progress > span {
+            display: block;
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #0d6efd, #2fbf71);
+            transition: width 0.35s ease;
+        }
+        .gbp-message {
+            font-size: 0.86rem;
+            color: #35516d;
+            margin-bottom: 0;
+        }
+        .gbp-log {
+            background: #0d1724;
+            color: #d7e5f5;
+            border-radius: 10px;
+            padding: 0.85rem;
+            min-height: 320px;
+            max-height: 420px;
+            overflow: auto;
+            font-size: 0.76rem;
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
+        .gbp-result-list {
+            display: grid;
+            gap: 0.55rem;
+            margin-top: 0.9rem;
+        }
+        .gbp-result {
+            border: 1px solid #dbe4ef;
+            border-radius: 12px;
+            padding: 0.7rem 0.8rem;
+            background: #fff;
+        }
+        .gbp-result strong { color: #133c66; }
+        @media (max-width: 991.98px) {
+            .gbp-grid { grid-template-columns: 1fr; height: auto; max-height: none; }
+            .gbp-side { border-right: 0; border-bottom: 1px solid #dde3ee; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header-bar">
+        <div class="d-flex align-items-center gap-4">
+            {% if session.get('user_id') %}
+            <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Open Menu">&#9776;</button>
+            <button type="button" class="sidebar-pin-btn" id="sidebarCollapseBtn" aria-label="Collapse Sidebar" title="Collapse Sidebar">&#9776;</button>
+            {% endif %}
+            <a href="{{ url_for('index') }}" class="header-brand">Desvelado ZPL App</a>
+        </div>
+        <div class="d-flex align-items-center gap-3">
+            {% if session.get('user_id') %}
+            <div class="dropdown">
+                <a class="notif-btn" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Notifications">
+                    <span style="font-size:1rem;">&#128276;</span>
+                    {% if notif.count > 0 %}
+                    <span class="badge bg-danger rounded-pill notif-badge">{{ notif.count }}</span>
+                    {% endif %}
+                </a>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    {% if notif['items'] %}
+                        {% for n in notif['items'] %}
+                        <li><a class="dropdown-item d-flex justify-content-between" href="{{ n.url }}"><span>{{ n.label }}</span><span class="badge bg-secondary">{{ n.count }}</span></a></li>
+                        {% endfor %}
+                    {% else %}
+                        <li><span class="dropdown-item-text text-muted">No notifications</span></li>
+                    {% endif %}
+                </ul>
+            </div>
+            <span class="small opacity-75">{{ session.get('username') }} ({{ session.get('role')|upper }})</span>
+            <button type="button" id="zplThemeToggle" title="Toggle light/dark theme" aria-label="Toggle theme">&#9788;</button>
+            <a href="{{ url_for('logout') }}" class="text-white small text-decoration-none border px-2 py-0">Logout</a>
+            {% else %}
+            <button type="button" id="zplThemeToggle" title="Toggle light/dark theme" aria-label="Toggle theme">&#9788;</button>
+            <a href="{{ url_for('login') }}" class="text-white small text-decoration-none border px-2 py-0">Login</a>
+            {% endif %}
+        </div>
+    </div>
+    <script>
+    // Theme toggle: light <-> dark, persisted in localStorage.
+    (function(){
+      var btn = document.getElementById('zplThemeToggle');
+      if (!btn) return;
+      function paint(){
+        var t = document.documentElement.getAttribute('data-zpl-theme') || 'light';
+        btn.innerHTML = (t === 'dark') ? '\u263D' : '\u2600';
+        btn.title = 'Switch to ' + (t === 'dark' ? 'light' : 'dark') + ' theme';
+      }
+      paint();
+      btn.addEventListener('click', function(){
+        var cur = document.documentElement.getAttribute('data-zpl-theme') || 'light';
+        var next = (cur === 'dark') ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-zpl-theme', next);
+        document.documentElement.setAttribute('data-bs-theme', next);
+        try { localStorage.setItem('zplTheme', next); } catch(e){}
+        paint();
+      });
+    })();
+    </script>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+    {% if session.get('user_id') and session.get('role') == 'master' %}
+    <div class="modal fade global-backup-progress" id="globalBackupModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h6 class="modal-title">Server ZIP Backup Runner</h6>
+                        <div class="gbp-sub">Shortcut: Ctrl+Shift+B from anywhere in the app</div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="gbp-grid">
+                        <aside class="gbp-side">
+                            <div>
+                                <div class="gbp-title">Run and Track Backups</div>
+                                <div class="small text-muted mt-2">Build ZIP on server, keep local server copy, upload to Drive, and verify path step by step.</div>
+                            </div>
+                            <div class="gbp-panel">
+                                <div class="gbp-panel-head">Controls</div>
+                                <label class="form-label small fw-bold text-muted">Backup Type</label>
+                                <select id="globalBackupType" class="form-select form-select-sm mb-2">
+                                    <option value="all">All 3 ZIP Backups</option>
+                                    <option value="full_backup">Full Backup</option>
+                                    <option value="codeonly">Code Only</option>
+                                    <option value="recreate_server">Recreate Server</option>
+                                </select>
+                                <button type="button" class="btn btn-primary btn-sm w-100" id="globalBackupStartBtn">Run Backup</button>
+                            </div>
+                            <div class="gbp-panel">
+                                <div class="gbp-panel-head">Live Status</div>
+                                <div class="gbp-meta">
+                                    <div class="gbp-stat"><div class="gbp-stat-k">Status</div><div class="gbp-stat-v" id="gbpStatus">Idle</div></div>
+                                    <div class="gbp-stat"><div class="gbp-stat-k">Current</div><div class="gbp-stat-v" id="gbpStep">-</div></div>
+                                    <div class="gbp-stat"><div class="gbp-stat-k">Done</div><div class="gbp-stat-v" id="gbpCount">0 / 0</div></div>
+                                    <div class="gbp-stat"><div class="gbp-stat-k">Progress</div><div class="gbp-stat-v" id="gbpPercent">0%</div></div>
+                                </div>
+                                <div class="gbp-progress mt-2"><span id="gbpBar"></span></div>
+                            </div>
+                        </aside>
+                        <section class="gbp-main">
+                            <div class="gbp-panel">
+                                <div class="gbp-panel-head">Current Message</div>
+                                <div class="gbp-message" id="gbpMessage">No backup running.</div>
+                            </div>
+                            <div class="gbp-panel">
+                                <div class="gbp-panel-head">Run Log</div>
+                                <div class="gbp-log" id="gbpLog">Press Ctrl+Shift+B to open this popup.</div>
+                            </div>
+                            <div class="gbp-panel">
+                                <div class="gbp-panel-head">Results</div>
+                                <div class="gbp-result-list" id="gbpResults"></div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="app-container">
+        {% if session.get('user_id') %}
+        <div class="sidebar" id="appSidebar">
+            {% set current_ep = request.endpoint or '' %}
+            <nav class="nav flex-column sidebar-nav">
+                {% if session.get('role') in ['master', 'editor'] %}
+                {% set workspace_active = current_ep in ['summary', 'calendar_view', 'todo', 'notes', 'leaves'] %}
+                <div class="sidebar-group {% if workspace_active %}is-active{% endif %}" data-group-key="workspace">
+                    <button type="button" class="sidebar-group-toggle" data-group-toggle="workspace" aria-expanded="{{ 'true' if workspace_active else 'false' }}">
+                        <span class="sidebar-group-title">Workspace</span>
+                        <span class="sidebar-group-caret">&#9662;</span>
+                    </button>
+                    <div class="sidebar-group-body">
+                        <a class="nav-link {% if current_ep == 'summary' %}active{% endif %}" href="{{ url_for('summary') }}">Summary</a>
+                        <a class="nav-link {% if current_ep == 'calendar_view' %}active{% endif %}" href="{{ url_for('calendar_view') }}">Yearly Calendar</a>
+                        <a class="nav-link {% if current_ep == 'todo' %}active{% endif %}" href="{{ url_for('todo') }}">To-Do</a>
+                        <a class="nav-link {% if current_ep == 'notes' %}active{% endif %}" href="{{ url_for('notes') }}">Notes</a>
+                        <a class="nav-link {% if current_ep == 'leaves' %}active{% endif %}" href="{{ url_for('leaves') }}">Leaves</a>
+                    </div>
+                </div>
+
+                {% set personal_active = current_ep in ['telegram_personal_page'] %}
+                <div class="sidebar-group {% if personal_active %}is-active{% endif %}" data-group-key="personal">
+                    <button type="button" class="sidebar-group-toggle" data-group-toggle="personal" aria-expanded="{{ 'true' if personal_active else 'false' }}">
+                        <span class="sidebar-group-title">Personal</span>
+                        <span class="sidebar-group-caret">&#9662;</span>
+                    </button>
+                    <div class="sidebar-group-body">
+                        <a class="nav-link {% if current_ep == 'telegram_personal_page' %}active{% endif %}" href="{{ url_for('telegram_personal_page') }}">Telegram</a>
+                    </div>
+                </div>
+
+                {% set trading_core_active = current_ep in ['zerodha_connect', 'charts_page', 'scan_page', 'scanner_page', 'strategy_builder', 'strategy_opportunities_page', 'backtest_page', 'ai_chat_page', 'watchlist_page', 'zb_page'] %}
+                <div class="sidebar-group {% if trading_core_active %}is-active{% endif %}" data-group-key="trading-core">
+                    <button type="button" class="sidebar-group-toggle" data-group-toggle="trading-core" aria-expanded="{{ 'true' if trading_core_active else 'false' }}">
+                        <span class="sidebar-group-title">Trading Core</span>
+                        <span class="sidebar-group-caret">&#9662;</span>
+                    </button>
+                    <div class="sidebar-group-body">
+                        {% set _zc_mt = (request.args.get('mt') or request.form.get('active_main_tab') or '') %}
+                        <a class="nav-link {% if current_ep == 'zerodha_connect' and _zc_mt != 'combo' %}active{% endif %}" href="{{ url_for('zerodha_connect') }}">Zerodha Connect</a>
+                        <a class="nav-link {% if current_ep == 'zerodha_connect' and _zc_mt == 'combo' %}active{% endif %}" href="{{ url_for('zerodha_connect', mt='combo') }}">Combo Builder</a>
+                        <a class="nav-link {% if current_ep == 'charts_page' %}active{% endif %}" href="{{ url_for('charts_page') }}">Charts</a>
+                        {% set _scan_ui = (request.args.get('ui') or '')|lower %}
+                        <a class="nav-link {% if current_ep == 'scan_page' and _scan_ui != 'codex' %}active{% endif %}" href="{{ url_for('scan_page') }}">Scan</a>
+                        <a class="nav-link {% if current_ep == 'scan_page' and _scan_ui == 'codex' %}active{% endif %}" href="{{ url_for('scan_page', ui='codex') }}">Scan by Codex</a>
+                        <a class="nav-link {% if current_ep == 'scanner_page' %}active{% endif %}" href="{{ url_for('scanner_page') }}">Scanner</a>
+                        <a class="nav-link {% if current_ep == 'zb_page' %}active{% endif %}" href="{{ url_for('zb_page') }}">ZB</a>
+                        <a class="nav-link {% if current_ep == 'strategy_builder' %}active{% endif %}" href="{{ url_for('strategy_builder') }}">Strategy Builder</a>
+                        <a class="nav-link {% if current_ep == 'strategy_opportunities_page' %}active{% endif %}" href="{{ url_for('strategy_opportunities_page') }}">Strategy Opportunities</a>
+                        {% set _bt_ui = (request.args.get('ui') or '')|lower %}
+                        <a class="nav-link {% if current_ep == 'backtest_page' and _bt_ui != 'codex' %}active{% endif %}" href="{{ url_for('backtest_page') }}">Backtest Engine</a>
+                        <a class="nav-link {% if current_ep == 'backtest_page' and _bt_ui == 'codex' %}active{% endif %}" href="{{ url_for('backtest_page', ui='codex') }}">Backtest Engine by Codex</a>
+                        <a class="nav-link {% if current_ep == 'ai_chat_page' %}active{% endif %}" href="{{ url_for('ai_chat_page') }}">AI Chat</a>
+                        <a class="nav-link {% if current_ep == 'watchlist_page' %}active{% endif %}" href="{{ url_for('watchlist_page') }}">Portfolio Watchlist</a>
+                    </div>
+                </div>
+
+                {% set backoffice_converters_active = current_ep in ['converter_1a_page', 'tradebook_matcher_page', 'html_table_exporter_page'] %}
+                <div class="sidebar-group {% if backoffice_converters_active %}is-active{% endif %}" data-group-key="backoffice-converters">
+                    <button type="button" class="sidebar-group-toggle" data-group-toggle="backoffice-converters" aria-expanded="{{ 'true' if backoffice_converters_active else 'false' }}">
+                        <span class="sidebar-group-title">Backoffice Converters</span>
+                        <span class="sidebar-group-caret">&#9662;</span>
+                    </button>
+                    <div class="sidebar-group-body">
+                        <a class="nav-link {% if current_ep == 'converter_1a_page' %}active{% endif %}" href="{{ url_for('converter_1a_page') }}">Converter 1A</a>
+                        <a class="nav-link {% if current_ep == 'tradebook_matcher_page' %}active{% endif %}" href="{{ url_for('tradebook_matcher_page') }}">Tradebook Matcher</a>
+                        <a class="nav-link {% if current_ep == 'html_table_exporter_page' %}active{% endif %}" href="{{ url_for('html_table_exporter_page') }}">HTML Table Exporter</a>
+                    </div>
+                </div>
+
+                {% set algo_active = current_ep in ['algo_execution_page', 'thincred_connect'] %}
+                <div class="sidebar-group {% if algo_active %}is-active{% endif %}" data-group-key="algo-exec">
+                    <button type="button" class="sidebar-group-toggle" data-group-toggle="algo-exec" aria-expanded="{{ 'true' if algo_active else 'false' }}">
+                        <span class="sidebar-group-title">Algo Execution</span>
+                        <span class="sidebar-group-caret">&#9662;</span>
+                    </button>
+                    <div class="sidebar-group-body">
+                        {% set _at = request.args.get('tab', 'sheet_signals') %}
+                        <a class="nav-link {% if current_ep == 'algo_execution_page' and _at == 'sheet_signals' %}active{% endif %}" href="{{ url_for('algo_execution_page', tab='sheet_signals') }}">Sheet Signals</a>
+                        <a class="nav-link {% if current_ep == 'algo_execution_page' and _at == 'algo_hub' %}active{% endif %}" href="{{ url_for('algo_execution_page', tab='algo_hub') }}">Algo Hub</a>
+                        <a class="nav-link {% if current_ep == 'algo_execution_page' and _at == 'rms' %}active{% endif %}" href="{{ url_for('algo_execution_page', tab='rms') }}">RMS</a>
+                        <a class="nav-link {% if current_ep == 'algo_execution_page' and _at == 'algo_logs' %}active{% endif %}" href="{{ url_for('algo_execution_page', tab='algo_logs') }}">Algo Logs</a>
+                        <a class="nav-link {% if current_ep == 'algo_execution_page' and _at == 'zerodha_symbols_map' %}active{% endif %}" href="{{ url_for('algo_execution_page', tab='zerodha_symbols_map') }}">Zerodha Map</a>
+                        <a class="nav-link {% if current_ep == 'algo_execution_page' and _at == 'zcalogoz' %}active{% endif %}" href="{{ url_for('algo_execution_page', tab='zcalogoz') }}">ZClaudeAlgoZ</a>
+                        <a class="nav-link {% if current_ep == 'algo_execution_page' and _at == 'thincred_login' %}active{% endif %}" href="{{ url_for('algo_execution_page', tab='thincred_login') }}">TC Login</a>
+                        <a class="nav-link {% if current_ep == 'algo_execution_page' and _at == 'thincred_order' %}active{% endif %}" href="{{ url_for('algo_execution_page', tab='thincred_order') }}">TC Place Order</a>
+                        <a class="nav-link {% if current_ep == 'algo_execution_page' and _at == 'thincred_orders' %}active{% endif %}" href="{{ url_for('algo_execution_page', tab='thincred_orders') }}">TC Orders</a>
+                        <a class="nav-link {% if current_ep == 'algo_execution_page' and _at == 'thincred_trades' %}active{% endif %}" href="{{ url_for('algo_execution_page', tab='thincred_trades') }}">TC Trades</a>
+                        <a class="nav-link {% if current_ep == 'algo_execution_page' and _at == 'thincred_positions' %}active{% endif %}" href="{{ url_for('algo_execution_page', tab='thincred_positions') }}">TC Positions</a>
+                        <a class="nav-link {% if current_ep == 'algo_execution_page' and _at == 'thincred_holdings' %}active{% endif %}" href="{{ url_for('algo_execution_page', tab='thincred_holdings') }}">TC Holdings</a>
+                        <a class="nav-link {% if current_ep == 'algo_execution_page' and _at == 'thincred_logs' %}active{% endif %}" href="{{ url_for('algo_execution_page', tab='thincred_logs') }}">TC Logs</a>
+                    </div>
+                </div>
+
+                {% set trading_data_active = current_ep in ['margin_master_page', 'sheet_matrix', 'analytics', 'performance'] %}
+                <div class="sidebar-group {% if trading_data_active %}is-active{% endif %}" data-group-key="trading-data">
+                    <button type="button" class="sidebar-group-toggle" data-group-toggle="trading-data" aria-expanded="{{ 'true' if trading_data_active else 'false' }}">
+                        <span class="sidebar-group-title">Trading Data</span>
+                        <span class="sidebar-group-caret">&#9662;</span>
+                    </button>
+                    <div class="sidebar-group-body">
+                        <a class="nav-link {% if current_ep == 'margin_master_page' %}active{% endif %}" href="{{ url_for('margin_master_page') }}">Margin Master</a>
+                        <a class="nav-link {% if current_ep == 'sheet_matrix' %}active{% endif %}" href="{{ url_for('sheet_matrix') }}">Sheet Matrix</a>
+                        <a class="nav-link {% if current_ep == 'analytics' %}active{% endif %}" href="{{ url_for('analytics') }}">Analytics</a>
+                        <a class="nav-link {% if current_ep == 'performance' %}active{% endif %}" href="{{ url_for('performance') }}">Performance</a>
+                    </div>
+                </div>
+
+                {% set finance_active = current_ep in ['editor_dashboard', 'focused_editor', 'cost_allocation', 'employee_ledger'] %}
+                <div class="sidebar-group {% if finance_active %}is-active{% endif %}" data-group-key="finance-records">
+                    <button type="button" class="sidebar-group-toggle" data-group-toggle="finance-records" aria-expanded="{{ 'true' if finance_active else 'false' }}">
+                        <span class="sidebar-group-title">Finance &amp; Records</span>
+                        <span class="sidebar-group-caret">&#9662;</span>
+                    </button>
+                    <div class="sidebar-group-body">
+                        <a class="nav-link {% if current_ep == 'editor_dashboard' %}active{% endif %}" href="{{ url_for('editor_dashboard') }}">Standard Entry</a>
+                        <a class="nav-link {% if current_ep == 'focused_editor' %}active{% endif %}" href="{{ url_for('focused_editor') }}">Speed Entry</a>
+                        <a class="nav-link {% if current_ep == 'cost_allocation' %}active{% endif %}" href="{{ url_for('cost_allocation') }}">Cost Allocation</a>
+                        <a class="nav-link {% if current_ep == 'employee_ledger' %}active{% endif %}" href="{{ url_for('employee_ledger') }}">Employee Ledger</a>
+                    </div>
+                </div>
+
+                {% set ops_active = current_ep in ['app_logs_page', 'server_monitor_page', 'server_file_manager', 'rustdesk_console'] %}
+                <div class="sidebar-group {% if ops_active %}is-active{% endif %}" data-group-key="operations">
+                    <button type="button" class="sidebar-group-toggle" data-group-toggle="operations" aria-expanded="{{ 'true' if ops_active else 'false' }}">
+                        <span class="sidebar-group-title">Operations</span>
+                        <span class="sidebar-group-caret">&#9662;</span>
+                    </button>
+                    <div class="sidebar-group-body">
+                        <a class="nav-link {% if current_ep == 'app_logs_page' %}active{% endif %}" href="{{ url_for('app_logs_page') }}">Logs</a>
+                        <a class="nav-link {% if current_ep == 'server_monitor_page' %}active{% endif %}" href="{{ url_for('server_monitor_page') }}">Server Monitor</a>
+                        <a class="nav-link {% if current_ep == 'server_file_manager' %}active{% endif %}" href="{{ url_for('server_file_manager') }}">File Manager</a>
+                        <a class="nav-link {% if current_ep == 'rustdesk_console' %}active{% endif %}" href="{{ url_for('rustdesk_console') }}">RustDesk</a>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if session.get('role') == 'master' %}
+                {% set admin_active = current_ep in ['master_dashboard', 'approvals', 'changelog'] %}
+                <div class="sidebar-group {% if admin_active %}is-active{% endif %}" data-group-key="admin">
+                    <button type="button" class="sidebar-group-toggle" data-group-toggle="admin" aria-expanded="{{ 'true' if admin_active else 'false' }}">
+                        <span class="sidebar-group-title">Admin</span>
+                        <span class="sidebar-group-caret">&#9662;</span>
+                    </button>
+                    <div class="sidebar-group-body">
+                        <a class="nav-link {% if current_ep == 'master_dashboard' %}active{% endif %}" href="{{ url_for('master_dashboard') }}">System Admin</a>
+                        <a class="nav-link {% if current_ep == 'approvals' %}active{% endif %}" href="{{ url_for('approvals') }}">Approvals</a>
+                        <a class="nav-link {% if current_ep == 'changelog' %}active{% endif %}" href="{{ url_for('changelog') }}">Audit Log</a>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if session.get('role') == 'employee' %}
+                {% set employee_active = current_ep in ['employee_dashboard', 'cost_allocation', 'employee_ledger', 'performance', 'todo', 'notes', 'leaves'] %}
+                <div class="sidebar-group {% if employee_active %}is-active{% endif %}" data-group-key="my-workspace">
+                    <button type="button" class="sidebar-group-toggle" data-group-toggle="my-workspace" aria-expanded="{{ 'true' if employee_active else 'false' }}">
+                        <span class="sidebar-group-title">My Workspace</span>
+                        <span class="sidebar-group-caret">&#9662;</span>
+                    </button>
+                    <div class="sidebar-group-body">
+                        <a class="nav-link {% if current_ep == 'employee_dashboard' %}active{% endif %}" href="{{ url_for('employee_dashboard') }}">My Dashboard</a>
+                        <a class="nav-link {% if current_ep == 'cost_allocation' %}active{% endif %}" href="{{ url_for('cost_allocation') }}">My Costing</a>
+                        <a class="nav-link {% if current_ep == 'employee_ledger' %}active{% endif %}" href="{{ url_for('employee_ledger') }}">My Ledger</a>
+                        <a class="nav-link {% if current_ep == 'performance' %}active{% endif %}" href="{{ url_for('performance') }}">My Performance</a>
+                        <a class="nav-link {% if current_ep == 'todo' %}active{% endif %}" href="{{ url_for('todo') }}">My To-Do</a>
+                        <a class="nav-link {% if current_ep == 'notes' %}active{% endif %}" href="{{ url_for('notes') }}">My Notes</a>
+                        <a class="nav-link {% if current_ep == 'leaves' %}active{% endif %}" href="{{ url_for('leaves') }}">My Leaves</a>
+                    </div>
+                </div>
+                {% endif %}
+
+                {% if session.get('role') == 'hr' %}
+                {% set hr_active = current_ep in ['leaves', 'todo', 'notes'] %}
+                <div class="sidebar-group {% if hr_active %}is-active{% endif %}" data-group-key="hr-workspace">
+                    <button type="button" class="sidebar-group-toggle" data-group-toggle="hr-workspace" aria-expanded="{{ 'true' if hr_active else 'false' }}">
+                        <span class="sidebar-group-title">HR Workspace</span>
+                        <span class="sidebar-group-caret">&#9662;</span>
+                    </button>
+                    <div class="sidebar-group-body">
+                        <a class="nav-link {% if current_ep == 'leaves' %}active{% endif %}" href="{{ url_for('leaves') }}">Leaves</a>
+                        <a class="nav-link {% if current_ep == 'todo' %}active{% endif %}" href="{{ url_for('todo') }}">To-Do</a>
+                        <a class="nav-link {% if current_ep == 'notes' %}active{% endif %}" href="{{ url_for('notes') }}">Notes</a>
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="sidebar-group" data-group-key="help">
+                    <button type="button" class="sidebar-group-toggle" data-group-toggle="help" aria-expanded="false">
+                        <span class="sidebar-group-title">Help</span>
+                        <span class="sidebar-group-caret">&#9662;</span>
+                    </button>
+                    <div class="sidebar-group-body">
+                        <a class="nav-link" href="{{ url_for('wiki') }}">Help Center</a>
+                    </div>
+                </div>
+            </nav>
+        </div>
+        {% endif %}
+        <div class="main-content">
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+    {% if request.endpoint != 'charts_page' %}
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    <div class="status-bar" id="globalStatusBar">
+        <div class="status-toast status-idle" id="globalStatusIdle">
+            <div class="status-toast-body">
+                <div class="status-toast-title">Status</div>
+                <div class="status-toast-message">All good</div>
+            </div>
+        </div>
+        <div class="status-bar-stack" id="globalStatusStack">
+            {% if messages %}
+                {% for category, message in messages %}
+                <div class="status-toast status-{{ category|lower }}" data-timeout="{% if category in ['danger', 'error', 'warning'] %}12000{% elif category == 'success' %}5000{% else %}7000{% endif %}">
+                    <div class="status-toast-body">
+                        <div class="status-toast-title">{{ category }}</div>
+                        <div class="status-toast-message">{{ message }}</div>
+                    </div>
+                    <button type="button" class="status-toast-copy" data-copy="1">Copy</button>
+                    <button type="button" class="status-toast-close" aria-label="Close">&times;</button>
+                </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+    {% endwith %}
+    {% endif %}
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            const bar = document.getElementById('globalStatusBar');
+            const stack = document.getElementById('globalStatusStack');
+            const idle = document.getElementById('globalStatusIdle');
+            if (!bar || !stack || !idle) return;
+            const monitoredEndpoints = new Set([
+                'master_dashboard',
+                'approvals',
+                'changelog',
+                'app_logs_page',
+                'rustdesk_console',
+                'editor_dashboard',
+                'focused_editor',
+                'cost_allocation',
+                'margin_master_page',
+                'sheet_matrix',
+                'calendar_view',
+                'analytics',
+                'performance',
+                'todo',
+                'notes',
+                'leaves',
+                'summary',
+                'ai_chat_page',
+                'scan_page',
+                'telegram_personal_page',
+                'server_file_manager',
+                'server_monitor_page',
+                'zerodha_connect',
+                'charts_page'
+            ]);
+            const currentEndpoint = {{ (request.endpoint or '')|tojson }};
+            const clientIssueUrl = {{ url_for('app_logs_client_issue')|tojson }};
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const buildCopyText = function (toast) {
+                const title = toast.querySelector('.status-toast-title')?.textContent?.trim() || 'Issue';
+                const message = toast.querySelector('.status-toast-message')?.textContent?.trim() || '';
+                return `${title}: ${message}`.trim();
+            };
+            // Map category → server log level so every visible toast is also
+            // recorded to the app-wide log repository (App Logs page).
+            const _toastLevelFor = function (category) {
+                const c = String(category || 'info').toLowerCase();
+                if (c === 'success' || c === 'done') return 'INFO';
+                if (c === 'warning' || c === 'warn') return 'WARNING';
+                if (c === 'danger' || c === 'error' || c === 'fail') return 'ERROR';
+                return 'INFO';
+            };
+            const _logToastToBackend = function (category, message) {
+                // Only log from monitored pages (matches the existing
+                // reportClientIssue gate so we don't spam the log from
+                // pages we don't track).
+                if (!monitoredEndpoints.has(currentEndpoint)) return;
+                if (!message) return;
+                // Fire-and-forget POST to the app log endpoint. We log every
+                // toast (success / info / warning / error) so the user can
+                // verify the full status history later from the Logs page.
+                try {
+                    fetch(clientIssueUrl, {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken },
+                        body: JSON.stringify({
+                            level: _toastLevelFor(category),
+                            source: `client:${currentEndpoint}:status`,
+                            message: message || '',
+                            details: ''
+                        })
+                    }).catch(function () {});
+                } catch (_e) {}
+            };
+            const createToast = function (category, message, timeoutMs) {
+                // Single-toast mode: dismiss any currently-visible toast(s) so
+                // the bottom status bar only ever shows the LATEST message
+                // instead of stacking up many "popup" cards. Older messages
+                // are still preserved in the backend log via _logToastToBackend.
+                stack.querySelectorAll('.status-toast').forEach(function (existing) {
+                    existing.remove();
+                });
+                _logToastToBackend(category, message);
+                const toast = document.createElement('div');
+                toast.className = `status-toast status-${(category || 'info').toLowerCase()}`;
+                if (timeoutMs) toast.setAttribute('data-timeout', String(timeoutMs));
+                toast.innerHTML = `
+                    <div class="status-toast-body">
+                        <div class="status-toast-title">${category || 'Info'}</div>
+                        <div class="status-toast-message"></div>
+                    </div>
+                    <button type="button" class="status-toast-copy" data-copy="1">Copy</button>
+                    <button type="button" class="status-toast-close" aria-label="Close">&times;</button>
+                `;
+                toast.querySelector('.status-toast-message').textContent = message || '';
+                stack.prepend(toast);
+                wireToast(toast);
+                syncIdle();
+                return toast;
+            };
+            const syncIdle = function () {
+                idle.style.display = stack.querySelector('.status-toast') ? 'none' : 'flex';
+            };
+            const dismiss = function (toast) {
+                if (!toast) return;
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(function () {
+                    toast.remove();
+                    syncIdle();
+                }, 180);
+            };
+            const wireToast = function (toast) {
+                const timeout = Number(toast.getAttribute('data-timeout') || 0);
+                const closeBtn = toast.querySelector('.status-toast-close');
+                const copyBtn = toast.querySelector('.status-toast-copy');
+                if (closeBtn) closeBtn.addEventListener('click', function () { dismiss(toast); });
+                if (copyBtn) {
+                    copyBtn.addEventListener('click', function () {
+                        navigator.clipboard.writeText(buildCopyText(toast));
+                    });
+                }
+                if (timeout > 0) {
+                    window.setTimeout(function () { dismiss(toast); }, timeout);
+                }
+            };
+            stack.querySelectorAll('.status-toast').forEach(wireToast);
+            syncIdle();
+
+            const reportClientIssue = function (level, source, message, details) {
+                if (!monitoredEndpoints.has(currentEndpoint)) return;
+                createToast(level || 'ERROR', `${message}${details ? `\n${details}` : ''}`, 15000);
+                fetch(clientIssueUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-Token': csrfToken
+                    },
+                    body: JSON.stringify({
+                        level: level || 'ERROR',
+                        source: source || `client:${currentEndpoint}`,
+                        message: message || 'Client issue',
+                        details: details || ''
+                    })
+                }).then(function (response) {
+                    return response.json().catch(function () { return {}; });
+                }).then(function (payload) {
+                    if (payload && payload.issue_id) {
+                        createToast('INFO', `Logged as issue #${payload.issue_id}`, 6000);
+                    }
+                }).catch(function () {});
+            };
+            window.zplCreateStatusToast = createToast;
+            window.zplPushStatusIssue = reportClientIssue;
+            window.zplSetStatusMessage = function (category, message, timeoutMs) {
+                return createToast(category || 'Info', message || '', timeoutMs || 8000);
+            };
+
+            if (monitoredEndpoints.has(currentEndpoint)) {
+                window.addEventListener('error', function (event) {
+                    reportClientIssue('ERROR', `client:${currentEndpoint}`, event.message || 'Client error', `${event.filename || ''}:${event.lineno || 0}:${event.colno || 0}`);
+                });
+                window.addEventListener('unhandledrejection', function (event) {
+                    const reason = event.reason;
+                    let details = '';
+                    if (reason && typeof reason === 'object') {
+                        details = reason.stack || reason.message || JSON.stringify(reason);
+                    } else {
+                        details = String(reason || '');
+                    }
+                    reportClientIssue('ERROR', `client:${currentEndpoint}`, 'Unhandled promise rejection', details);
+                });
+            }
+        })();
+        {% if session.get('role') == 'master' %}
+        (function () {
+            const auditUrl = {{ url_for('master_ui_audit_log')|tojson }};
+            const clientIssueUrl = {{ url_for('app_logs_client_issue')|tojson }};
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            let lastSig = '';
+            let lastTs = 0;
+            let netSeq = 0;
+
+            const clip = function (v, maxLen) {
+                const txt = String(v == null ? '' : v);
+                return txt.length > maxLen ? txt.slice(0, maxLen) + '...' : txt;
+            };
+            const redact = function (k, v) {
+                const lk = String(k || '').toLowerCase();
+                if (lk.includes('password') || lk.includes('secret') || lk.includes('token') || lk.includes('otp') || lk.includes('key')) {
+                    return '[redacted]';
+                }
+                return clip(v, 240);
+            };
+            const formSnapshot = function (form) {
+                const out = {};
+                if (!form || !form.elements) return out;
+                let count = 0;
+                for (let i = 0; i < form.elements.length; i++) {
+                    const el = form.elements[i];
+                    const name = (el && el.name) ? String(el.name) : '';
+                    if (!name) continue;
+                    if (count >= 50) break;
+                    if (el.type === 'checkbox' || el.type === 'radio') {
+                        out[name] = !!el.checked;
+                    } else {
+                        out[name] = redact(name, el.value || '');
+                    }
+                    count += 1;
+                }
+                return out;
+            };
+            const elementLabel = function (el) {
+                if (!el) return '';
+                const bits = [];
+                bits.push((el.tagName || '').toLowerCase());
+                if (el.id) bits.push('#' + el.id);
+                if (el.name) bits.push(`[name="${el.name}"]`);
+                if (el.className && typeof el.className === 'string') {
+                    bits.push('.' + el.className.trim().split(/\s+/).slice(0, 3).join('.'));
+                }
+                const txt = clip((el.innerText || el.textContent || '').trim().replace(/\s+/g, ' '), 80);
+                if (txt) bits.push(`"${txt}"`);
+                return bits.join(' ');
+            };
+            const _auditSampleRates = {click: 3, change: 5, fetch_start: 0, xhr_start: 0, fetch_end: 2, xhr_end: 2};
+            let _auditCounters = {};
+            const sendAudit = function (payload) {
+                try {
+                    const evType = payload.event_type || '';
+                    /* Type-based sampling: skip N-1 out of N events */
+                    const rate = _auditSampleRates[evType];
+                    if (rate !== undefined) {
+                        if (rate === 0) return; /* disabled */
+                        _auditCounters[evType] = (_auditCounters[evType] || 0) + 1;
+                        if (_auditCounters[evType] % rate !== 0) return;
+                    }
+                    const sig = [
+                        evType,
+                        payload.page || '',
+                        payload.target || '',
+                        payload.action || '',
+                        payload.form_action || ''
+                    ].join('|');
+                    const now = Date.now();
+                    if (sig === lastSig && (now - lastTs) < 500) return;
+                    lastSig = sig;
+                    lastTs = now;
+                } catch (e) {}
+                const body = JSON.stringify(payload || {});
+                try {
+                    if (navigator.sendBeacon) {
+                        const blob = new Blob([body], { type: 'application/json' });
+                        navigator.sendBeacon(auditUrl, blob);
+                        return;
+                    }
+                } catch (e) {}
+                fetch(auditUrl, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-Token': csrfToken
+                    },
+                    body: body
+                }).catch(function () {});
+            };
+            const toUrl = function (u) {
+                try { return new URL(String(u || ''), location.origin).toString(); } catch (e) { return String(u || ''); }
+            };
+            const isAuditEndpoint = function (u) {
+                const url = toUrl(u || '');
+                return url.indexOf(auditUrl) === 0 || url.indexOf(clientIssueUrl) === 0;
+            };
+            const activeTabState = function () {
+                const getActive = function (navId) {
+                    const nav = document.getElementById(navId);
+                    if (!nav) return '';
+                    const el = nav.querySelector('.nav-link.active,[data-bs-toggle].active');
+                    return el ? (el.id || (el.getAttribute('data-bs-target') || '')) : '';
+                };
+                return {
+                    zerodha_main: getActive('zerodhaTabs'),
+                    req_tab: getActive('reqSubTabs'),
+                    req_ind_tab: getActive('reqIndSubTabs'),
+                    sql_tab: getActive('sqlSubTabs'),
+                    live_tab: getActive('liveSubTabs')
+                };
+            };
+
+            document.addEventListener('click', function (event) {
+                const el = event.target && event.target.closest
+                    ? event.target.closest('button, a, [role="button"], .nav-link, .dropdown-item, input[type="submit"], input[type="button"], select')
+                    : null;
+                if (!el) return;
+                const form = el.form || el.closest('form');
+                sendAudit({
+                    event_type: 'click',
+                    page: location.pathname + location.search,
+                    endpoint: {{ (request.endpoint or '')|tojson }},
+                    target: elementLabel(el),
+                    action: clip((el.value || el.getAttribute('data-action') || (form && form.querySelector('input[name="action"]')?.value) || ''), 160),
+                    href: clip(el.getAttribute('href') || '', 240),
+                    form_method: form ? clip((form.method || 'GET').toUpperCase(), 16) : '',
+                    form_action: form ? clip((form.getAttribute('action') || location.pathname), 240) : '',
+                    form_data: form ? formSnapshot(form) : {},
+                    tab_state: activeTabState()
+                });
+            }, true);
+
+            let _changeDebounceTimer = null;
+            document.addEventListener('change', function (event) {
+                const el = event.target;
+                if (!el) return;
+                if (!(el.matches('select, input, textarea'))) return;
+                /* Debounce: wait 500ms before sending to coalesce rapid changes */
+                clearTimeout(_changeDebounceTimer);
+                _changeDebounceTimer = setTimeout(function() {
+                const form = el.form || el.closest('form');
+                sendAudit({
+                    event_type: 'change',
+                    page: location.pathname + location.search,
+                    endpoint: {{ (request.endpoint or '')|tojson }},
+                    target: elementLabel(el),
+                    name: clip(el.name || '', 120),
+                    value: redact(el.name || '', el.value || ''),
+                    form_method: form ? clip((form.method || 'GET').toUpperCase(), 16) : '',
+                    form_action: form ? clip((form.getAttribute('action') || location.pathname), 240) : '',
+                    tab_state: activeTabState()
+                });
+                }, 500);
+            }, true);
+
+            document.addEventListener('submit', function (event) {
+                const form = event.target;
+                if (!form || !form.matches) return;
+                if (!form.matches('form')) return;
+                const submitter = event.submitter || document.activeElement;
+                sendAudit({
+                    event_type: 'submit',
+                    page: location.pathname + location.search,
+                    endpoint: {{ (request.endpoint or '')|tojson }},
+                    target: elementLabel(form),
+                    action: clip((form.querySelector('input[name="action"]')?.value || ''), 160),
+                    submitter: elementLabel(submitter),
+                    submitter_name: clip((submitter && submitter.name) || '', 80),
+                    submitter_value: redact((submitter && submitter.name) || '', (submitter && (submitter.value || submitter.textContent || '')) || ''),
+                    form_method: clip((form.method || 'GET').toUpperCase(), 16),
+                    form_action: clip((form.getAttribute('action') || location.pathname), 240),
+                    form_data: formSnapshot(form),
+                    tab_state: activeTabState()
+                });
+            }, true);
+
+            document.addEventListener('shown.bs.tab', function (event) {
+                const tab = event.target;
+                if (!tab) return;
+                sendAudit({
+                    event_type: 'tab_shown',
+                    page: location.pathname + location.search,
+                    endpoint: {{ (request.endpoint or '')|tojson }},
+                    target: elementLabel(tab),
+                    tab_id: clip(tab.id || '', 120),
+                    tab_target: clip(tab.getAttribute('data-bs-target') || tab.getAttribute('href') || '', 180),
+                    tab_state: activeTabState()
+                });
+            }, true);
+
+            // Track all same-origin fetch requests with status + latency.
+            if (window.fetch && !window.__zplAuditFetchWrapped) {
+                window.__zplAuditFetchWrapped = true;
+                const rawFetch = window.fetch.bind(window);
+                window.fetch = function (input, init) {
+                    const url = (typeof input === 'string') ? input : (input && input.url) || '';
+                    const absUrl = toUrl(url);
+                    const method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+                    const sameOrigin = absUrl.indexOf(location.origin) === 0 || absUrl.indexOf('/') === 0;
+                    const shouldTrack = sameOrigin && !isAuditEndpoint(absUrl);
+                    const reqKey = 'f' + (++netSeq) + '-' + Date.now();
+                    const started = Date.now();
+                    if (shouldTrack) {
+                        sendAudit({
+                            event_type: 'fetch_start',
+                            request_key: reqKey,
+                            page: location.pathname + location.search,
+                            endpoint: {{ (request.endpoint or '')|tojson }},
+                            method: method,
+                            url: clip(absUrl, 260),
+                            tab_state: activeTabState()
+                        });
+                    }
+                    return rawFetch(input, init).then(function (resp) {
+                        if (shouldTrack) {
+                            sendAudit({
+                                event_type: 'fetch_end',
+                                request_key: reqKey,
+                                page: location.pathname + location.search,
+                                endpoint: {{ (request.endpoint or '')|tojson }},
+                                method: method,
+                                url: clip(absUrl, 260),
+                                status: Number(resp && resp.status || 0),
+                                ok: !!(resp && resp.ok),
+                                elapsed_ms: Date.now() - started
+                            });
+                        }
+                        return resp;
+                    }).catch(function (err) {
+                        if (shouldTrack) {
+                            sendAudit({
+                                event_type: 'fetch_error',
+                                request_key: reqKey,
+                                page: location.pathname + location.search,
+                                endpoint: {{ (request.endpoint or '')|tojson }},
+                                method: method,
+                                url: clip(absUrl, 260),
+                                elapsed_ms: Date.now() - started,
+                                error: clip((err && (err.stack || err.message)) || String(err || ''), 700)
+                            });
+                        }
+                        throw err;
+                    });
+                };
+            }
+
+            // Track XHR requests too.
+            if (window.XMLHttpRequest && !window.__zplAuditXHRWrapped) {
+                window.__zplAuditXHRWrapped = true;
+                const rawOpen = XMLHttpRequest.prototype.open;
+                const rawSend = XMLHttpRequest.prototype.send;
+                XMLHttpRequest.prototype.open = function (method, url) {
+                    this.__zplAuditMethod = String(method || 'GET').toUpperCase();
+                    this.__zplAuditUrl = toUrl(url || '');
+                    this.__zplAuditKey = 'x' + (++netSeq) + '-' + Date.now();
+                    return rawOpen.apply(this, arguments);
+                };
+                XMLHttpRequest.prototype.send = function () {
+                    const xhr = this;
+                    const absUrl = xhr.__zplAuditUrl || '';
+                    const shouldTrack = (absUrl.indexOf(location.origin) === 0 || absUrl.indexOf('/') === 0) && !isAuditEndpoint(absUrl);
+                    const started = Date.now();
+                    if (shouldTrack) {
+                        sendAudit({
+                            event_type: 'xhr_start',
+                            request_key: xhr.__zplAuditKey || '',
+                            page: location.pathname + location.search,
+                            endpoint: {{ (request.endpoint or '')|tojson }},
+                            method: xhr.__zplAuditMethod || 'GET',
+                            url: clip(absUrl, 260),
+                            tab_state: activeTabState()
+                        });
+                        xhr.addEventListener('loadend', function () {
+                            sendAudit({
+                                event_type: 'xhr_end',
+                                request_key: xhr.__zplAuditKey || '',
+                                page: location.pathname + location.search,
+                                endpoint: {{ (request.endpoint or '')|tojson }},
+                                method: xhr.__zplAuditMethod || 'GET',
+                                url: clip(absUrl, 260),
+                                status: Number(xhr.status || 0),
+                                elapsed_ms: Date.now() - started
+                            });
+                        });
+                    }
+                    return rawSend.apply(this, arguments);
+                };
+            }
+        })();
+        {% endif %}
+        (function () {
+            const token = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+            if (!token) return;
+            document.querySelectorAll('form[method="POST"], form[method="post"]').forEach(function (f) {
+                if (!f.querySelector('input[name="_csrf_token"]')) {
+                    const i = document.createElement('input');
+                    i.type = 'hidden';
+                    i.name = '_csrf_token';
+                    i.value = token;
+                    f.appendChild(i);
+                }
+            });
+        })();
+        (function () {
+            const sidebar = document.getElementById('appSidebar');
+            if (!sidebar) return;
+            const links = sidebar.querySelectorAll('.nav-link');
+            links.forEach(function (a) {
+                if (a.querySelector('.nav-icon')) return;
+                const text = (a.textContent || '').trim();
+                if (!text) return;
+                const parts = text.split(/\s+/).filter(Boolean);
+                const iconText = ((parts[0] || '').slice(0, 1) + (parts[1] || '').slice(0, 1)).toUpperCase();
+                a.textContent = '';
+                const ico = document.createElement('span');
+                ico.className = 'nav-icon';
+                ico.textContent = iconText || '•';
+                const tx = document.createElement('span');
+                tx.className = 'nav-text';
+                tx.textContent = text;
+                a.appendChild(ico);
+                a.appendChild(tx);
+            });
+        })();
+        (function () {
+            const sidebar = document.getElementById('appSidebar');
+            if (!sidebar) return;
+            const groups = Array.from(sidebar.querySelectorAll('.sidebar-group[data-group-key]'));
+            if (!groups.length) return;
+            const key = 'zpl_sidebar_groups_v1';
+            let state = {};
+            try {
+                state = JSON.parse(localStorage.getItem(key) || '{}') || {};
+            } catch (e) {
+                state = {};
+            }
+            const setGroupState = function (group, open, remember) {
+                const groupKey = group.getAttribute('data-group-key') || '';
+                const toggle = group.querySelector('.sidebar-group-toggle');
+                group.classList.toggle('is-collapsed', !open);
+                if (toggle) toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+                if (remember && groupKey) {
+                    state[groupKey] = !!open;
+                    try { localStorage.setItem(key, JSON.stringify(state)); } catch (e) {}
+                }
+            };
+            groups.forEach(function (group) {
+                const groupKey = group.getAttribute('data-group-key') || '';
+                const hasActive = !!group.querySelector('.nav-link.active');
+                const saved = Object.prototype.hasOwnProperty.call(state, groupKey) ? !!state[groupKey] : null;
+                const shouldOpen = saved === null ? hasActive : (hasActive ? true : saved);
+                setGroupState(group, shouldOpen, false);
+                const toggle = group.querySelector('.sidebar-group-toggle');
+                if (!toggle) return;
+                toggle.addEventListener('click', function () {
+                    if (document.body.classList.contains('sidebar-collapsed') && window.innerWidth > 991) return;
+                    setGroupState(group, group.classList.contains('is-collapsed'), true);
+                });
+            });
+        })();
+        (function () {
+            const collapseBtn = document.getElementById('sidebarCollapseBtn');
+            const sidebar = document.getElementById('appSidebar');
+            if (!collapseBtn || !sidebar) return;
+            const key = 'zpl_sidebar_collapsed';
+            const applyState = function (collapsed) {
+                document.body.classList.toggle('sidebar-collapsed', !!collapsed);
+                collapseBtn.setAttribute('title', collapsed ? 'Expand Sidebar' : 'Collapse Sidebar');
+            };
+            const stored = localStorage.getItem(key);
+            if (window.innerWidth > 991 && stored === '1') applyState(true);
+            collapseBtn.addEventListener('click', function () {
+                if (window.innerWidth <= 991) return;
+                const next = !document.body.classList.contains('sidebar-collapsed');
+                applyState(next);
+                localStorage.setItem(key, next ? '1' : '0');
+            });
+            window.addEventListener('resize', function () {
+                if (window.innerWidth <= 991) {
+                    document.body.classList.remove('sidebar-collapsed');
+                } else if (localStorage.getItem(key) === '1') {
+                    document.body.classList.add('sidebar-collapsed');
+                }
+            });
+        })();
+        (function () {
+            const btn = document.getElementById('mobileMenuBtn');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            const sidebar = document.getElementById('appSidebar');
+            if (!btn || !backdrop || !sidebar) return;
+            const closeMenu = function () { document.body.classList.remove('sidebar-open'); };
+            btn.addEventListener('click', function () { document.body.classList.toggle('sidebar-open'); });
+            backdrop.addEventListener('click', closeMenu);
+            sidebar.querySelectorAll('a').forEach(function (a) { a.addEventListener('click', closeMenu); });
+            window.addEventListener('resize', function () {
+                if (window.innerWidth > 991) closeMenu();
+            });
+        })();
+        (function () {
+            const syncState = document.getElementById('syncState');
+            const syncPulse = document.getElementById('syncPulse');
+            const syncBar = document.getElementById('syncProgressBar');
+            const syncMsg = document.getElementById('syncMessage');
+            const syncLastRun = document.getElementById('syncLastRun');
+            const syncRecords = document.getElementById('syncRecords');
+            const adminSyncState = document.getElementById('adminSyncState');
+            const adminSyncLastRun = document.getElementById('adminSyncLastRun');
+            const adminSyncRecords = document.getElementById('adminSyncRecords');
+            const adminSyncMsg = document.getElementById('adminSyncMessage');
+            const adminSyncBar = document.getElementById('adminSyncProgressBar');
+            if (!syncState && !adminSyncState) return;
+
+            const updateUi = function (data) {
+                const active = !!data.active;
+                const stateLabel = active ? 'Processing...' : 'Idle';
+                const pct = Number(data.progress_percent || 0);
+                const boundedPct = (pct < 0 ? 0 : (pct > 100 ? 100 : pct)) + '%';
+                if (syncState) syncState.textContent = stateLabel;
+                if (syncPulse) syncPulse.classList.toggle('status-active', active);
+                if (syncBar) syncBar.style.width = boundedPct;
+                if (syncMsg) syncMsg.textContent = (data.message || '').slice(0, 120);
+                if (syncLastRun && data.last_run) syncLastRun.textContent = data.last_run;
+                if (syncRecords && (data.records !== undefined)) syncRecords.textContent = String(data.records);
+                if (adminSyncState) adminSyncState.textContent = stateLabel;
+                if (adminSyncLastRun && data.last_run) adminSyncLastRun.textContent = data.last_run;
+                if (adminSyncRecords && (data.records !== undefined)) adminSyncRecords.textContent = String(data.records);
+                if (adminSyncMsg) adminSyncMsg.textContent = (data.message || '').slice(0, 180) || 'No sync activity yet.';
+                if (adminSyncBar) adminSyncBar.style.width = boundedPct;
+            };
+
+            const poll = function () {
+                fetch('{{ url_for("sync_status_api") }}', { credentials: 'same-origin' })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (json) { if (json && json.ok) updateUi(json); })
+                    .catch(function () { });
+            };
+
+            poll();
+            setInterval(poll, 3000);
+        })();
+        {% if session.get('user_id') and session.get('role') == 'master' %}
+        (function () {
+            const modalEl = document.getElementById('globalBackupModal');
+            if (!modalEl || !window.bootstrap) return;
+            const modal = new bootstrap.Modal(modalEl);
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const startBtn = document.getElementById('globalBackupStartBtn');
+            const typeSel = document.getElementById('globalBackupType');
+            const statusEl = document.getElementById('gbpStatus');
+            const stepEl = document.getElementById('gbpStep');
+            const countEl = document.getElementById('gbpCount');
+            const percentEl = document.getElementById('gbpPercent');
+            const barEl = document.getElementById('gbpBar');
+            const msgEl = document.getElementById('gbpMessage');
+            const logEl = document.getElementById('gbpLog');
+            const resultsEl = document.getElementById('gbpResults');
+            let pollTimer = null;
+
+            const renderStatus = function (payload) {
+                const data = payload && payload.status ? payload.status : payload || {};
+                const pct = Math.max(0, Math.min(100, Number(data.progress_percent || 0)));
+                statusEl.textContent = String(data.status || (data.active ? 'running' : 'idle')).toUpperCase();
+                stepEl.textContent = data.current_step || '-';
+                countEl.textContent = String((data.completed_steps || 0)) + ' / ' + String((data.total_steps || 0));
+                percentEl.textContent = pct + '%';
+                barEl.style.width = pct + '%';
+                msgEl.textContent = data.message || 'No backup running.';
+                logEl.textContent = (data.log_lines || []).join('\n') || 'No logs yet.';
+                logEl.scrollTop = logEl.scrollHeight;
+                const results = Array.isArray(data.results) ? data.results : [];
+                resultsEl.innerHTML = results.map(function (row) {
+                    return '<div class="gbp-result"><div><strong>' + String(row.type || '-') + '</strong></div><div class="small text-muted mt-1">ZIP: ' + String(row.local_path || '-') + '</div><div class="small text-muted">Drive: ' + String(row.gdrive_path || '-') + '</div></div>';
+                }).join('');
+                if (startBtn) startBtn.disabled = !!data.active;
+            };
+
+            const fetchStatus = function () {
+                return fetch('{{ url_for("server_zip_backup_status_api") }}', { credentials: 'same-origin' })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (json) {
+                        if (json && json.ok) {
+                            renderStatus(json);
+                            if (!(json.status && json.status.active) && pollTimer) {
+                                clearInterval(pollTimer);
+                                pollTimer = null;
+                            }
+                        }
+                    })
+                    .catch(function () {});
+            };
+
+            const ensurePolling = function () {
+                if (pollTimer) return;
+                pollTimer = setInterval(fetchStatus, 2000);
+            };
+
+            document.addEventListener('keydown', function (ev) {
+                if (!(ev.ctrlKey && ev.shiftKey && (ev.key === 'B' || ev.key === 'b'))) return;
+                const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+                if (tag === 'input' || tag === 'textarea' || tag === 'select' || (document.activeElement && document.activeElement.isContentEditable)) return;
+                ev.preventDefault();
+                modal.show();
+                fetchStatus();
+            });
+
+            modalEl.addEventListener('shown.bs.modal', function () {
+                fetchStatus();
+            });
+
+            if (startBtn) {
+                startBtn.addEventListener('click', function () {
+                    startBtn.disabled = true;
+                    fetch('{{ url_for("server_zip_backup_start_api") }}', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-Token': csrfToken
+                        },
+                        body: JSON.stringify({ backup_type: typeSel ? typeSel.value : 'all' })
+                    })
+                    .then(function (r) { return r.json(); })
+                    .then(function (json) {
+                        if (!json || !json.ok) {
+                            throw new Error((json && json.message) || 'Backup start failed.');
+                        }
+                        renderStatus(json);
+                        ensurePolling();
+                    })
+                    .catch(function (err) {
+                        startBtn.disabled = false;
+                        msgEl.textContent = (err && err.message) || 'Backup start failed.';
+                    });
+                });
+            }
+
+            fetchStatus();
+        })();
+        {% endif %}
+    </script>
+<script src="{{ url_for('static', filename='js/zpl_tabs.js') }}"></script>
+{# Re-load the Intercom stylesheet at the END of <body> so it wins the
+   cascade against inline <style> blocks parsed inside {% block content %}.
+   Without this re-load, hardcoded #fff/#f8f8f8 etc. inside individual
+   templates would override our token-based rules and dark mode would
+   leak white backgrounds in tables, modals, sub-cards, etc. #}
+<link href="{{ url_for('static', filename='css/zpl_intercom.css') }}" rel="stylesheet">
+</body>
+</html>

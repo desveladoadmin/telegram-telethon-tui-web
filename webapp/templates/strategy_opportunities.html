@@ -1,0 +1,306 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+.so-wrap{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;font-size:12px;color:#303030;background:#f8f8f8;border:1px solid #e2e2e2;border-radius:6px;overflow:hidden}
+.so-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:#fff;border-bottom:1px solid #e2e2e2}
+.so-title{font-size:13px;font-weight:700}
+.so-sub{font-size:11px;color:#888}
+.so-tabs{display:flex;gap:2px;padding:0 8px;background:#fff;border-bottom:1px solid #ececec}
+.so-tab{height:32px;line-height:32px;padding:0 12px;border:none;background:none;cursor:pointer;font-size:11px;color:#666;border-bottom:2px solid transparent}
+.so-tab.act{color:#387ed1;border-bottom-color:#387ed1;font-weight:600}
+.so-pane{display:none;padding:8px}
+.so-pane.act{display:block}
+.so-form{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;background:#fff;border:1px solid #e2e2e2;border-radius:4px;padding:8px}
+.so-f{display:flex;flex-direction:column;gap:2px;min-width:120px}
+.so-f label{font-size:9.5px;color:#999;letter-spacing:.04em;text-transform:uppercase;font-weight:600}
+.so-f input,.so-f select{height:26px;padding:0 7px;border:1px solid #ddd;border-radius:3px;background:#fafafa;font-size:11.5px}
+.so-btn{height:26px;padding:0 10px;border:1px solid #387ed1;border-radius:3px;background:#387ed1;color:#fff;font-size:11px;cursor:pointer}
+.so-btn.alt{background:#fff;color:#555;border-color:#d0d0d0}
+.so-note{font-size:10.5px;color:#666;background:#fafafa;border:1px dashed #ddd;border-radius:3px;padding:6px 8px;line-height:1.55;flex:1;min-width:260px}
+.so-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.so-card{background:#fff;border:1px solid #e2e2e2;border-radius:4px;padding:8px}
+.so-card h4{margin:0 0 6px;font-size:11px;color:#666;text-transform:uppercase;letter-spacing:.04em}
+.so-kv{display:flex;justify-content:space-between;font-size:11px;padding:2px 0}
+.so-kv b{font-weight:600}
+.so-ok{color:#178a44;font-weight:700}
+.so-bad{color:#d43725;font-weight:700}
+.so-tbl{margin-top:8px;background:#fff;border:1px solid #e2e2e2;border-radius:4px;overflow:auto;max-height:55vh}
+.so-tbl table{width:100%;border-collapse:collapse;font-size:11px}
+.so-tbl th{position:sticky;top:0;background:#fafafa;border-bottom:1px solid #e2e2e2;padding:4px 6px;font-size:9px;color:#999;text-transform:uppercase;letter-spacing:.05em;text-align:left;white-space:nowrap}
+.so-tbl td{padding:3px 6px;border-bottom:1px solid #f3f3f3;white-space:nowrap}
+.so-tbl tr:hover td{background:#f5f8ff}
+.so-empty{padding:14px;text-align:center;color:#aaa}
+.so-frame{background:#fff;border:1px solid #e2e2e2;border-radius:4px;overflow:hidden;height:78vh}
+.so-frame iframe{width:100%;height:100%;border:none}
+@media (max-width:1100px){.so-grid{grid-template-columns:1fr}.so-frame{height:70vh}}
+</style>
+
+<div class="so-wrap">
+  <div class="so-head">
+    <div>
+      <div class="so-title">Strategy Opportunities</div>
+      <div class="so-sub">Live opportunities using websocket-backed LTP + Greeks + strategy math framework.</div>
+    </div>
+    <div id="soMeta" class="so-sub">Idle</div>
+  </div>
+
+  <div class="so-tabs">
+    <button class="so-tab act" data-pane="scan">Scanner</button>
+    <button class="so-tab" data-pane="guide">Strategy Guide</button>
+    <button class="so-tab" data-pane="spreads">Spreads Guide</button>
+  </div>
+
+  <div class="so-pane act" id="so-scan">
+    <div class="so-form">
+      <div class="so-f">
+        <label>Underlying</label>
+        <select id="soUnderlying">
+          <option value="">All</option>
+          {% for u in strategy_underlyings %}
+          <option value="{{ u }}" {% if u == default_underlying %}selected{% endif %}>{{ u }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="so-f">
+        <label>Expected Move</label>
+        <input id="soExpMove" type="number" value="100" step="0.5">
+      </div>
+      <div class="so-f">
+        <label>Cost (pts)</label>
+        <input id="soCost" type="number" value="3" step="0.1">
+      </div>
+      <div class="so-f">
+        <label>Min Edge</label>
+        <input id="soMinEdge" type="number" value="0" step="0.1">
+      </div>
+      <div class="so-f">
+        <label>Rows</label>
+        <input id="soLimit" type="number" value="700" min="100" max="2000" step="50">
+      </div>
+      <button class="so-btn" id="soRefresh">Refresh</button>
+      <button class="so-btn alt" id="soAutoBtn">Auto: ON</button>
+      <div class="so-note">
+        Core formula in use: <strong>Edge ≈ θ(short/day) - (|Δ| × expected move) - cost</strong>.<br>
+        Strategy opportunities below extend this with buffer ratio, cushion ratio, and credit/max-loss checks.
+      </div>
+    </div>
+
+    <div class="so-grid" id="soCards"></div>
+    <div class="so-tbl" id="soTableWrap"><div class="so-empty">Loading...</div></div>
+  </div>
+
+  <div class="so-pane" id="so-guide">
+    <div class="so-frame">
+      <iframe src="{{ url_for('strategy_builder') }}?guide_standalone=1&guide_view=guide"></iframe>
+    </div>
+  </div>
+
+  <div class="so-pane" id="so-spreads">
+    <div class="so-frame">
+      <iframe src="{{ url_for('strategy_builder') }}?guide_standalone=1&guide_view=spreadguide"></iframe>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $ = (id) => document.getElementById(id);
+  let autoOn = true;
+  let timer = null;
+  let lastRows = [];
+
+  function qParams(){
+    const p = new URLSearchParams();
+    p.set('scope', 'all_saved');
+    p.set('include_unscored', '0');
+    p.set('fresh_only', '0');
+    p.set('expected_move', $('soExpMove').value || '100');
+    p.set('cost', $('soCost').value || '3');
+    p.set('min_edge', $('soMinEdge').value || '0');
+    p.set('limit', $('soLimit').value || '700');
+    const u = ($('soUnderlying').value || '').trim();
+    if(u) p.set('underlying', u);
+    return p.toString();
+  }
+
+  function idxMap(cols){
+    const m = {};
+    (cols || []).forEach((c, i) => m[c] = i);
+    return m;
+  }
+
+  function num(v){ const n = Number(v); return Number.isFinite(n) ? n : 0; }
+  function fmt(v, d=2){ const n = num(v); return n.toLocaleString('en-IN', {maximumFractionDigits:d, minimumFractionDigits:d}); }
+
+  function renderTable(cols, rows){
+    const keep = ['tradingsymbol','underlying','expiry','opt_type','strike','spot','option_ltp','iv_pct','delta','theta_per_day_short','delta_risk','edge_points','edge_lot','opportunity','ltp_source','ltp_updated_at'];
+    const m = idxMap(cols);
+    const picked = keep.filter(k => m[k] != null);
+    if(!rows.length){ $('soTableWrap').innerHTML = '<div class="so-empty">No rows.</div>'; return; }
+    const th = picked.map(k => `<th>${k}</th>`).join('');
+    const tb = rows.slice(0, 400).map(r => {
+      const tds = picked.map(k => {
+        const v = r[m[k]];
+        const cls = (k === 'opportunity') ? (String(v) === 'YES' ? 'so-ok' : 'so-bad') : '';
+        return `<td class="${cls}">${v == null ? '' : v}</td>`;
+      }).join('');
+      return `<tr>${tds}</tr>`;
+    }).join('');
+    $('soTableWrap').innerHTML = `<table><thead><tr>${th}</tr></thead><tbody>${tb}</tbody></table>`;
+  }
+
+  function bestBy(arr, fn){
+    if(!arr.length) return null;
+    return arr.reduce((a,b)=> (fn(b) > fn(a) ? b : a));
+  }
+
+  function buildCards(cols, rows){
+    const m = idxMap(cols);
+    const byUe = {};
+    rows.forEach(r => {
+      const k = String(r[m.underlying] || '') + '|' + String(r[m.expiry] || '');
+      if(!byUe[k]) byUe[k] = [];
+      byUe[k].push(r);
+    });
+    const expMove = num($('soExpMove').value || 100);
+    const cost = num($('soCost').value || 3);
+    const cards = [];
+
+    Object.keys(byUe).forEach(k => {
+      const arr = byUe[k];
+      const u = String(arr[0][m.underlying] || '');
+      const ex = String(arr[0][m.expiry] || '');
+      const spot = num(arr[0][m.spot]);
+      const ce = arr.filter(r => String(r[m.opt_type]) === 'CE');
+      const pe = arr.filter(r => String(r[m.opt_type]) === 'PE');
+      const topShort = bestBy(arr.filter(r => String(r[m.opportunity]) === 'YES'), r => num(r[m.edge_points]));
+
+      if(topShort){
+        cards.push({
+          t: 'Short Option',
+          h: `${u} ${ex}`,
+          rows: [
+            ['Instrument', String(topShort[m.tradingsymbol])],
+            ['Edge (pts)', fmt(topShort[m.edge_points])],
+            ['Theta/day', fmt(topShort[m.theta_per_day_short])],
+            ['Delta Risk', fmt(topShort[m.delta_risk])],
+          ],
+          ok: num(topShort[m.edge_points]) > 0
+        });
+      }
+
+      const atmCe = bestBy(ce, r => -Math.abs(num(r[m.strike]) - spot));
+      const atmPe = bestBy(pe, r => -Math.abs(num(r[m.strike]) - spot));
+      if(atmCe && atmPe){
+        const prem = num(atmCe[m.option_ltp]) + num(atmPe[m.option_ltp]);
+        const buffer = expMove > 0 ? prem / expMove : 0;
+        cards.push({
+          t: 'Short Straddle Check',
+          h: `${u} ${ex}`,
+          rows: [
+            ['ATM Premium', fmt(prem)],
+            ['Buffer Ratio', fmt(buffer)],
+            ['Expected Move', fmt(expMove)],
+            ['Signal', buffer >= 1.2 ? 'Favorable' : 'Weak']
+          ],
+          ok: buffer >= 1.2
+        });
+      }
+
+      const ceFar = bestBy(ce.filter(r => num(r[m.strike]) >= spot + expMove), r => -Math.abs(num(r[m.strike]) - (spot + expMove)));
+      const peFar = bestBy(pe.filter(r => num(r[m.strike]) <= spot - expMove), r => -Math.abs(num(r[m.strike]) - (spot - expMove)));
+      if(ceFar && peFar){
+        const p = num(ceFar[m.option_ltp]) + num(peFar[m.option_ltp]);
+        const ratio = expMove > 0 ? p / expMove : 0;
+        cards.push({
+          t: 'Short Strangle Check',
+          h: `${u} ${ex}`,
+          rows: [
+            ['Total Premium', fmt(p)],
+            ['Premium/Move', fmt(ratio)],
+            ['CE Strike Cushion', fmt((num(ceFar[m.strike]) - spot) / (expMove || 1))],
+            ['PE Strike Cushion', fmt((spot - num(peFar[m.strike])) / (expMove || 1))],
+          ],
+          ok: ratio >= 0.8
+        });
+      }
+
+      const ceSpread = (() => {
+        let best = null;
+        ce.forEach(s => {
+          ce.filter(b => num(b[m.strike]) > num(s[m.strike])).forEach(h => {
+            const width = num(h[m.strike]) - num(s[m.strike]);
+            if(width <= 0) return;
+            const credit = num(s[m.option_ltp]) - num(h[m.option_ltp]);
+            const maxLoss = width - credit;
+            if(credit <= 0 || maxLoss <= 0) return;
+            const ror = credit / maxLoss;
+            const score = ror * 100 + num(s[m.edge_points]);
+            if(!best || score > best.score) best = {score, width, credit, maxLoss, ror, shortSym: s[m.tradingsymbol]};
+          });
+        });
+        return best;
+      })();
+      if(ceSpread){
+        cards.push({
+          t: 'Bear Call Credit Spread',
+          h: `${u} ${ex}`,
+          rows: [
+            ['Short Leg', String(ceSpread.shortSym)],
+            ['Credit', fmt(ceSpread.credit)],
+            ['Max Loss', fmt(ceSpread.maxLoss)],
+            ['Credit/MaxLoss', fmt(ceSpread.ror, 3)]
+          ],
+          ok: ceSpread.ror >= 0.22
+        });
+      }
+    });
+
+    const html = cards.slice(0, 12).map(c => {
+      const rows = c.rows.map(kv => `<div class="so-kv"><span>${kv[0]}</span><b>${kv[1]}</b></div>`).join('');
+      return `<div class="so-card"><h4>${c.t}</h4><div class="${c.ok ? 'so-ok' : 'so-bad'}" style="margin-bottom:5px">${c.h}</div>${rows}</div>`;
+    }).join('');
+    $('soCards').innerHTML = html || '<div class="so-empty">No strategy opportunities found for current filters.</div>';
+  }
+
+  function refresh(){
+    fetch('/algo_execution/api/options_edge?' + qParams(), {credentials:'same-origin'})
+      .then(r => r.json())
+      .then(d => {
+        if(!d || !d.ok){ $('soMeta').textContent = 'Load failed'; return; }
+        lastRows = d.rows || [];
+        renderTable(d.columns || [], lastRows);
+        buildCards(d.columns || [], lastRows);
+        const pos = lastRows.filter(r => String(r[(d.columns || []).indexOf('opportunity')]) === 'YES').length;
+        $('soMeta').textContent = `${lastRows.length} rows • ${pos} opportunity • WS ${d.ws_running ? 'ON' : 'OFF'} • ${new Date().toLocaleTimeString()}`;
+      })
+      .catch(() => { $('soMeta').textContent = 'Network error'; });
+  }
+
+  function setAuto(on){
+    autoOn = !!on;
+    $('soAutoBtn').textContent = 'Auto: ' + (autoOn ? 'ON' : 'OFF');
+    if(timer){ clearInterval(timer); timer = null; }
+    if(autoOn) timer = setInterval(refresh, 2200);
+  }
+
+  document.querySelectorAll('.so-tab').forEach(btn => {
+    btn.addEventListener('click', function(){
+      const pane = this.getAttribute('data-pane');
+      document.querySelectorAll('.so-tab').forEach(x => x.classList.remove('act'));
+      this.classList.add('act');
+      document.querySelectorAll('.so-pane').forEach(p => p.classList.remove('act'));
+      $('so-' + pane).classList.add('act');
+    });
+  });
+  $('soRefresh').addEventListener('click', refresh);
+  $('soAutoBtn').addEventListener('click', () => setAuto(!autoOn));
+  ['soUnderlying','soExpMove','soCost','soMinEdge','soLimit'].forEach(id => {
+    $(id).addEventListener(id === 'soUnderlying' ? 'change' : 'input', () => { if(!autoOn) refresh(); });
+  });
+
+  setAuto(true);
+  refresh();
+})();
+</script>
+{% endblock %}

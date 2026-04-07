@@ -1,0 +1,454 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+*{box-sizing:border-box}
+.tk{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;font-size:12px;color:#303030;background:#f8f8f8}
+
+/* Status strip */
+.tk-strip{display:flex;align-items:center;background:#fff;border-bottom:1px solid #e2e2e2;padding:0 12px;height:30px;overflow-x:auto;white-space:nowrap;scrollbar-width:none;gap:0}
+.tk-strip::-webkit-scrollbar{display:none}
+.tk-stat{display:inline-flex;align-items:center;gap:4px;padding:0 11px;border-right:1px solid #ebebeb;height:100%;flex-shrink:0;font-size:11px}
+.tk-stat:first-child{padding-left:0}
+.tk-stat .sk{color:#999;text-transform:uppercase;letter-spacing:.04em;font-size:9.5px;font-weight:500}
+.tk-stat .sv{font-weight:600;color:#303030;margin-left:2px}
+.tk-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0;margin-left:1px}
+.tk-dot.on{background:#28a745}.tk-dot.off{background:#dc3545}
+.tk-msg{margin-left:auto;padding-left:12px;font-size:10.5px;color:#888;flex-shrink:0}
+
+/* Tab bar */
+.tk-tabbar{display:flex;align-items:center;background:#fff;border-bottom:2px solid #ececec;padding:0 12px;height:34px;gap:2px}
+.tk-tabbar .tt{padding:0 13px;height:34px;line-height:34px;font-size:11.5px;font-weight:500;color:#666;border:none;background:none;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;white-space:nowrap;transition:color .12s,border-color .12s;letter-spacing:.01em}
+.tk-tabbar .tt:hover{color:#387ed1}
+.tk-tabbar .tt.act{color:#387ed1;border-bottom-color:#387ed1;font-weight:600}
+
+/* Panes */
+.tk-pane{display:none;padding:8px 12px}
+.tk-pane.act{display:block}
+
+/* Form */
+.tk-form-row{display:flex;flex-wrap:wrap;gap:5px;align-items:flex-end;background:#fff;border:1px solid #e2e2e2;border-radius:4px;padding:9px 11px}
+.tk-field{display:flex;flex-direction:column;gap:2px;min-width:120px;flex:1}
+.tk-field.wide{flex:2;min-width:190px}
+.tk-lbl{font-size:9.5px;color:#999;text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.tk-inp{height:26px;padding:0 7px;border:1px solid #ddd;border-radius:3px;font-size:11.5px;color:#303030;background:#fafafa;outline:none;width:100%}
+.tk-inp:focus{border-color:#387ed1;background:#fff;box-shadow:0 0 0 2px rgba(56,126,209,.1)}
+.tk-acts{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.tk-btn{height:26px;padding:0 11px;border-radius:3px;font-size:11.5px;font-weight:500;cursor:pointer;border:1px solid transparent;white-space:nowrap}
+.tk-btn.p{background:#387ed1;color:#fff;border-color:#387ed1}.tk-btn.p:hover{background:#2d6bbf}
+.tk-btn.s{background:#28a745;color:#fff;border-color:#28a745}.tk-btn.s:hover{background:#1e8a38}
+.tk-btn.g{background:#fff;color:#555;border-color:#d0d0d0}.tk-btn.g:hover{background:#f3f3f3}
+.tk-btn.d{background:#fff;color:#dc3545;border-color:#dc3545}.tk-btn.d:hover{background:#fff0f1}
+
+/* Toolbar */
+.tk-toolbar{display:flex;align-items:center;gap:5px;padding:5px 0 7px;flex-wrap:wrap}
+.tk-toolbar .tk-btn{height:24px;font-size:11px;padding:0 9px}
+.tk-meta{font-size:10px;color:#bbb;margin-left:3px}
+
+/* Section */
+.tk-section{background:#fff;border:1px solid #e2e2e2;border-radius:4px;margin-bottom:8px}
+.tk-section-head{padding:6px 10px;border-bottom:1px solid #ebebeb;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#888;display:flex;align-items:center;gap:8px}
+.tk-section-body{padding:9px 11px;display:flex;flex-wrap:wrap;gap:5px;align-items:flex-end}
+
+/* Tiles */
+.tk-tiles{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.tk-tile{flex:1;min-width:130px;background:#fff;border:1px solid #e2e2e2;border-radius:4px;padding:7px 10px}
+.tk-tile .tk-lbl{display:block;margin-bottom:2px}
+.tk-tile .tk-val{font-size:16px;font-weight:700;color:#303030;line-height:1.2}
+
+/* Note */
+.tk-note{font-size:10.5px;color:#666;background:#fafafa;border:1px dashed #ddd;border-radius:3px;padding:6px 9px;margin-top:6px;line-height:1.6}
+.tk-empty{padding:20px;text-align:center;color:#bbb;font-size:11.5px;background:#fff;border:1px solid #e2e2e2;border-radius:4px}
+
+/* Tab group labels + separator */
+.tk-tab-group{font-size:9px;text-transform:uppercase;letter-spacing:.07em;color:#bbb;font-weight:700;padding:0 5px 0 8px;white-space:nowrap;align-self:center;flex-shrink:0}
+.tk-tab-group:first-child{padding-left:0}
+.tk-tab-sep{width:1px;height:18px;background:#ddd;margin:0 6px;flex-shrink:0;align-self:center}
+
+/* Per-group tab accent — Combined: blue */
+.tt[data-group="comb"]:hover{color:#387ed1;background:rgba(56,126,209,.06);border-radius:3px 3px 0 0}
+.tt[data-group="comb"].act{color:#387ed1;border-bottom-color:#387ed1;background:rgba(56,126,209,.07);font-weight:600}
+/* Per-group tab accent — Exporter: teal */
+.tt[data-group="exp"]:hover{color:#0891b2;background:rgba(8,145,178,.06);border-radius:3px 3px 0 0}
+.tt[data-group="exp"].act{color:#0891b2;border-bottom-color:#0891b2;background:rgba(8,145,178,.07);font-weight:600}
+
+/* File input */
+.tk-file{width:100%;font-size:11px;color:#555}
+/* Column tags */
+.tk-col-tags{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
+.tk-col-tag{font-size:10px;padding:1px 7px;background:#fafafa;border:1px solid #e2e2e2;border-radius:3px;color:#555;font-weight:500}
+/* Status */
+.tk-status{margin-top:6px;padding:5px 9px;border-radius:3px;font-size:11px;font-weight:500}
+.tk-status.ok{background:#dcfce7;color:#15803d;border:1px solid #bbf7d0}
+.tk-status.err{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
+.tk-status.info{background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd}
+/* Source pill */
+.tk-src{display:inline-flex;align-items:center;padding:2px 9px;border-radius:20px;font-size:9.5px;font-weight:700;letter-spacing:.04em;background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;white-space:nowrap}
+/* HTML exporter grid */
+.tk-html-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(240px,.8fr);gap:8px}
+.tk-drop{border:1px dashed #ccc;border-radius:4px;padding:18px;text-align:center;color:#888;font-size:11px;background:#fafafa;cursor:pointer;transition:border-color .15s,background .15s;display:block}
+.tk-drop:hover{border-color:#387ed1;background:#f0f6ff;color:#387ed1}
+@media(max-width:900px){.tk-html-grid{grid-template-columns:1fr}}
+</style>
+
+<div class="tk zpl-page">
+
+<!-- Status strip -->
+<div class="tk-strip">
+  <div class="tk-stat"><span class="sk">Sources</span><span class="sv">2</span></div>
+  <div class="tk-stat"><span class="sk">Engine</span><span class="tk-dot on"></span><span class="sv">Ready</span></div>
+  <div class="tk-stat"><span class="sk">Combined App</span><span class="sv">4 tools</span></div>
+  <div class="tk-stat"><span class="sk">HTML Exporter</span><span class="sv">1 tool</span></div>
+  <div class="tk-stat"><span class="sk">API</span><span class="tk-dot on"></span><span class="sv">Online</span></div>
+  <span class="tk-msg">Matching Engines — existing APIs reused</span>
+</div>
+
+<!-- Tab bar -->
+<div class="tk-tabbar" id="meTabBar" style="height:auto;min-height:34px;padding:0 8px;flex-wrap:wrap;gap:0" data-active-source="{{ active_source|default('combined_app') }}" data-active-tool="{{ active_tab|default('trade_match') }}">
+  <span class="tk-tab-group" style="color:#387ed1;opacity:.8">Combined App</span>
+  <button class="tt {{ 'act' if (active_source|default('combined_app')) == 'combined_app' and (active_tab|default('trade_match')) == 'trade_match' else '' }}" data-tab="trade_match" data-group="comb">Tradebook Matcher</button>
+  <button class="tt {{ 'act' if (active_source|default('combined_app')) == 'combined_app' and active_tab == 'file_merge' else '' }}" data-tab="file_merge" data-group="comb">File Merger</button>
+  <button class="tt {{ 'act' if (active_source|default('combined_app')) == 'combined_app' and active_tab == 'contract_note' else '' }}" data-tab="contract_note" data-group="comb">Contract Note</button>
+  <button class="tt {{ 'act' if (active_source|default('combined_app')) == 'combined_app' and active_tab == 'buy_sell' else '' }}" data-tab="buy_sell" data-group="comb">Buy/Sell</button>
+  <span class="tk-tab-sep"></span>
+  <span class="tk-tab-group" style="color:#0891b2;opacity:.8">Exporter</span>
+  <button class="tt {{ 'act' if (active_source|default('combined_app')) == 'html_table_exporter' else '' }}" data-tab="html_export" data-group="exp">HTML Table Exporter</button>
+</div>
+
+<!-- ===== TRADE MATCH ===== -->
+<div class="tk-pane {{ 'act' if (active_source|default('combined_app')) == 'combined_app' and (active_tab|default('trade_match')) == 'trade_match' else '' }}" id="me-pane-trade_match">
+  <div class="tk-tiles">
+    <div class="tk-tile"><span class="tk-lbl">Step 1</span><span style="font-size:11px;color:#555">Upload the master broker file and pick the trade-number column.</span></div>
+    <div class="tk-tile"><span class="tk-lbl">Step 2</span><span style="font-size:11px;color:#555">Upload one or more tradebooks. First file suggests the tradebook column.</span></div>
+    <div class="tk-tile"><span class="tk-lbl">Output</span><span style="font-size:11px;color:#555">Downloads Excel workbook with match flags and source file names.</span></div>
+  </div>
+  <div class="tk-section">
+    <div class="tk-section-head">Master Broker File <span class="tk-src" style="margin-left:auto">combined_app copy.py</span></div>
+    <div class="tk-section-body" style="display:block">
+      <div class="tk-field" style="margin-bottom:6px">
+        <span class="tk-lbl">Upload Master File (XLSX, CSV)</span>
+        <input type="file" id="me-master-file" class="tk-file" accept=".xlsx,.xls,.xlsm,.csv">
+      </div>
+      <div class="tk-field" id="me-master-col-wrap" style="display:none;margin-bottom:6px">
+        <span class="tk-lbl">Match Column</span>
+        <select id="me-master-col" class="tk-inp" data-no-search></select>
+      </div>
+      <div id="me-master-cols-preview" class="tk-col-tags"></div>
+    </div>
+  </div>
+  <div class="tk-section">
+    <div class="tk-section-head">Tradebook Files</div>
+    <div class="tk-section-body" style="display:block">
+      <div class="tk-field" style="margin-bottom:6px">
+        <span class="tk-lbl">Upload Tradebook File(s)</span>
+        <input type="file" id="me-tb-files" class="tk-file" accept=".xlsx,.xls,.xlsm,.csv" multiple>
+      </div>
+      <div id="me-tb-col-wrap" style="display:none">
+        <div class="tk-field">
+          <span class="tk-lbl">Match Column (applied to all tradebooks)</span>
+          <select id="me-tb-col" class="tk-inp" data-no-search></select>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="tk-acts">
+    <button class="tk-btn p" id="me-match-btn" onclick="meRunMatch()">&#9656; Match &amp; Download Excel</button>
+  </div>
+  <div id="me-match-status"></div>
+</div>
+
+<!-- ===== FILE MERGER ===== -->
+<div class="tk-pane {{ 'act' if (active_source|default('combined_app')) == 'combined_app' and active_tab == 'file_merge' else '' }}" id="me-pane-file_merge">
+  <div class="tk-section">
+    <div class="tk-section-head">Upload Files To Merge <span class="tk-src" style="margin-left:auto">combined_app copy.py</span></div>
+    <div class="tk-section-body" style="display:block">
+      <div class="tk-field" style="margin-bottom:6px">
+        <span class="tk-lbl">Select Multiple Files (XLSX, CSV)</span>
+        <input type="file" id="me-merge-files" class="tk-file" accept=".xlsx,.xls,.xlsm,.csv" multiple>
+      </div>
+      <div class="tk-note">Merges all uploaded spreadsheets into a single Excel workbook and sorts by detected trade date when possible.</div>
+    </div>
+  </div>
+  <div class="tk-acts">
+    <button class="tk-btn p" onclick="meMerge()">&#9656; Merge &amp; Download</button>
+  </div>
+  <div id="me-merge-status"></div>
+</div>
+
+<!-- ===== CONTRACT NOTE ===== -->
+<div class="tk-pane {{ 'act' if (active_source|default('combined_app')) == 'combined_app' and active_tab == 'contract_note' else '' }}" id="me-pane-contract_note">
+  <div class="tk-section">
+    <div class="tk-section-head">Contract Note Processor — Zenith V2.2.4 <span class="tk-src" style="margin-left:auto">combined_app copy.py</span></div>
+    <div class="tk-section-body" style="display:block">
+      <div class="tk-field" style="margin-bottom:6px">
+        <span class="tk-lbl">Processing Mode</span>
+        <select id="me-cn-mode" class="tk-inp" data-no-search>
+          <option value="summary">Auto-Detect (Summary)</option>
+          <option value="convex">Parasram Convex</option>
+          <option value="xts">Parasram XTS</option>
+          <option value="thincred">XTS Thincred</option>
+          <option value="greeksoft">Greeksoft - ParasRam</option>
+        </select>
+      </div>
+      <div class="tk-field" style="margin-bottom:6px">
+        <span class="tk-lbl">Upload Contract Note File(s) (XLSX, CSV)</span>
+        <input type="file" id="me-cn-files" class="tk-file" accept=".xlsx,.xls,.xlsm,.csv" multiple>
+      </div>
+      <div class="tk-note">Builds trade summary with BuyQty, SellQty, NetQty per symbol. Closed positions are green, open positions are red in the exported workbook.</div>
+    </div>
+  </div>
+  <div class="tk-acts">
+    <button class="tk-btn s" onclick="meContractNote()">&#9656; Process &amp; Download Summary</button>
+  </div>
+  <div id="me-cn-status"></div>
+</div>
+
+<!-- ===== BUY/SELL ANALYSIS ===== -->
+<div class="tk-pane {{ 'act' if (active_source|default('combined_app')) == 'combined_app' and active_tab == 'buy_sell' else '' }}" id="me-pane-buy_sell">
+  <div class="tk-section">
+    <div class="tk-section-head">Buy/Sell Payout Analysis <span class="tk-src" style="margin-left:auto">combined_app copy.py</span></div>
+    <div class="tk-section-body" style="display:block">
+      <div class="tk-field" style="margin-bottom:6px">
+        <span class="tk-lbl">Upload Contract Note HTML or CSV/Excel File(s)</span>
+        <input type="file" id="me-bs-files" class="tk-file" accept=".html,.htm,.xlsx,.xls,.csv" multiple>
+      </div>
+      <div class="tk-field" style="margin-bottom:6px">
+        <span class="tk-lbl">Analysis Type</span>
+        <select id="me-bs-type" class="tk-inp" data-no-search>
+          <option value="html">HTML Contract Note (extract tables + trade summary + payout)</option>
+          <option value="csv">CSV/Excel Tradebook (buy/sell grouping + NetQty)</option>
+        </select>
+      </div>
+      <div class="tk-note">HTML mode extracts raw tables and payout analysis. CSV mode groups by symbol with buy/sell aggregation and net positions.</div>
+    </div>
+  </div>
+  <div class="tk-acts">
+    <button class="tk-btn p" onclick="meBuySell()">&#9656; Analyze &amp; Download</button>
+  </div>
+  <div id="me-bs-status"></div>
+</div>
+
+<!-- ===== HTML TABLE EXPORTER ===== -->
+<div class="tk-pane {{ 'act' if (active_source|default('combined_app')) == 'html_table_exporter' else '' }}" id="me-pane-html_export">
+  <div class="tk-html-grid">
+    <div>
+      <div class="tk-section">
+        <div class="tk-section-head">HTML Input <span class="tk-src" style="margin-left:auto;background:#e0f7fa;color:#0891b2;border-color:#b2ebf2">html_table_exporter.py</span></div>
+        <div class="tk-section-body" style="display:block">
+          <label class="tk-drop" for="me-html-file">
+            <div style="font-size:13px;font-weight:700;margin-bottom:4px">Drop or select one HTML file</div>
+            <div style="font-size:10.5px;color:#888">Exports one HTML file per run. Produces raw tables, trade summary, and payout analysis when present.</div>
+          </label>
+          <div class="tk-field" style="margin-top:10px;margin-bottom:6px">
+            <span class="tk-lbl">HTML File With Tables</span>
+            <input type="file" id="me-html-file" class="tk-file" accept=".html,.htm">
+          </div>
+          <div class="tk-acts">
+            <button class="tk-btn p" onclick="meExportHtml()">&#9656; Export Tables to Excel</button>
+          </div>
+          <div id="me-html-status"></div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="tk-section">
+        <div class="tk-section-head">What This Run Produces</div>
+        <div class="tk-section-body" style="display:block">
+          <div style="margin-bottom:8px">
+            <span class="tk-lbl">Workbook Sheets</span>
+            <p style="margin:2px 0 0;font-size:11px;color:#555;line-height:1.5">Raw HTML tables, <code style="font-size:11px">Trade_Summary</code> when buy/sell columns are detected, and <code style="font-size:11px">Payout_Analysis</code> when payin or payout columns exist.</p>
+          </div>
+          <div style="border-top:1px solid #f0f0f0;padding-top:8px">
+            <span class="tk-lbl">Current Web Scope</span>
+            <p style="margin:2px 0 0;font-size:11px;color:#555;line-height:1.5">The desktop source supports broader file-list workflows. In the browser, each run processes one HTML file at a time via safe upload API.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+(function(){
+    var csrf = (document.querySelector('meta[name="csrf-token"]')||{}).getAttribute&&document.querySelector('meta[name="csrf-token"]').getAttribute('content')||'';
+    var tabBar = document.getElementById('meTabBar');
+
+    /* ── Tab switching ── */
+    function setTab(tab){
+        tabBar.querySelectorAll('.tt').forEach(function(b){ b.classList.toggle('act', b.getAttribute('data-tab') === tab) });
+        document.querySelectorAll('.tk-pane').forEach(function(p){ p.classList.toggle('act', p.id === 'me-pane-' + tab) });
+    }
+    tabBar.querySelectorAll('.tt').forEach(function(b){
+        b.addEventListener('click', function(){ setTab(b.getAttribute('data-tab')) });
+    });
+    /* init from server */
+    var initTab = tabBar.querySelector('.tt.act');
+    if(initTab) setTab(initTab.getAttribute('data-tab'));
+
+    function showStatus(elId, msg, type){
+        var el=document.getElementById(elId);
+        if(el) el.innerHTML='<div class="tk-status '+type+'">'+msg+'</div>';
+    }
+
+    /* ── Master file column detection ── */
+    var masterFileInput = document.getElementById('me-master-file');
+    if(masterFileInput){
+        masterFileInput.addEventListener('change', function(){
+            var file=this.files[0]; if(!file) return;
+            var fd=new FormData(); fd.append('file',file);
+            showStatus('me-match-status','Detecting columns...','info');
+            fetch('/api/matching/detect_columns',{method:'POST',body:fd,credentials:'same-origin',headers:{'X-CSRF-Token':csrf}})
+            .then(function(r){return r.json()})
+            .then(function(d){
+                if(!d.ok){showStatus('me-match-status',d.message||'Error','err');return}
+                var sel=document.getElementById('me-master-col');
+                var preview=document.getElementById('me-master-cols-preview');
+                sel.innerHTML='';
+                preview.innerHTML='';
+                d.columns.forEach(function(c){
+                    var o=document.createElement('option');
+                    o.value=c; o.textContent=c; sel.appendChild(o);
+                });
+                d.columns.slice(0,12).forEach(function(c){
+                    var t=document.createElement('span');
+                    t.className='tk-col-tag'; t.textContent=c; preview.appendChild(t);
+                });
+                if(d.master_suggestion) sel.value=d.master_suggestion;
+                document.getElementById('me-master-col-wrap').style.display='';
+                showStatus('me-match-status',d.columns.length+' columns detected','ok');
+            });
+        });
+    }
+
+    /* ── Tradebook column detection ── */
+    var tbFilesInput = document.getElementById('me-tb-files');
+    if(tbFilesInput){
+        tbFilesInput.addEventListener('change', function(){
+            if(!this.files.length) return;
+            var fd=new FormData(); fd.append('file',this.files[0]);
+            fetch('/api/matching/detect_columns',{method:'POST',body:fd,credentials:'same-origin',headers:{'X-CSRF-Token':csrf}})
+            .then(function(r){return r.json()})
+            .then(function(d){
+                if(!d.ok) return;
+                var sel=document.getElementById('me-tb-col');
+                sel.innerHTML='';
+                d.columns.forEach(function(c){
+                    var o=document.createElement('option');
+                    o.value=c; o.textContent=c; sel.appendChild(o);
+                });
+                if(d.tradebook_suggestion) sel.value=d.tradebook_suggestion;
+                document.getElementById('me-tb-col-wrap').style.display='';
+            });
+        });
+    }
+
+    /* ── Match & Download ── */
+    window.meRunMatch=function(){
+        var mf=document.getElementById('me-master-file').files[0];
+        var mc=document.getElementById('me-master-col').value;
+        var tfs=document.getElementById('me-tb-files').files;
+        var tc=document.getElementById('me-tb-col').value;
+        if(!mf){showStatus('me-match-status','Select master file','err');return}
+        if(!mc){showStatus('me-match-status','Select match column','err');return}
+        if(!tfs.length){showStatus('me-match-status','Select tradebook files','err');return}
+        if(!tc){showStatus('me-match-status','Select tradebook column','err');return}
+
+        var fd=new FormData();
+        fd.append('master_file',mf);
+        fd.append('master_col',mc);
+        for(var i=0;i<tfs.length;i++) fd.append('tradebook_files',tfs[i]);
+        fd.append('tradebook_cols',Array(tfs.length).fill(tc).join(','));
+
+        showStatus('me-match-status','Matching trades...','info');
+        document.getElementById('me-match-btn').disabled=true;
+        fetch('/api/matching/match_trades',{method:'POST',body:fd,credentials:'same-origin',headers:{'X-CSRF-Token':csrf}})
+        .then(function(r){
+            if((r.headers.get('content-type')||'').indexOf('spreadsheet')!==-1){
+                r.blob().then(function(b){
+                    var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='match_summary.xlsx';a.click();
+                    showStatus('me-match-status','Download started','ok');
+                });
+            } else {
+                r.json().then(function(d){showStatus('me-match-status',d.message||'Error','err')});
+            }
+            document.getElementById('me-match-btn').disabled=false;
+        }).catch(function(e){showStatus('me-match-status','Error: '+e,'err');document.getElementById('me-match-btn').disabled=false});
+    };
+
+    /* ── HTML Export ── */
+    window.meExportHtml=function(){
+        var f=document.getElementById('me-html-file').files[0];
+        if(!f){showStatus('me-html-status','Select HTML file','err');return}
+        var fd=new FormData();fd.append('html_file',f);
+        showStatus('me-html-status','Processing...','info');
+        fetch('/api/matching/export_html',{method:'POST',body:fd,credentials:'same-origin',headers:{'X-CSRF-Token':csrf}})
+        .then(function(r){
+            if((r.headers.get('content-type')||'').indexOf('spreadsheet')!==-1){
+                r.blob().then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='html_export.xlsx';a.click();showStatus('me-html-status','Download started','ok')});
+            } else {r.json().then(function(d){showStatus('me-html-status',d.message||'Error','err')})}
+        });
+    };
+
+    /* ── Merge ── */
+    window.meMerge=function(){
+        var fs=document.getElementById('me-merge-files').files;
+        if(fs.length<2){showStatus('me-merge-status','Upload at least 2 files','err');return}
+        var fd=new FormData();for(var i=0;i<fs.length;i++) fd.append('files',fs[i]);
+        showStatus('me-merge-status','Merging '+fs.length+' files...','info');
+        fetch('/api/matching/merge_files',{method:'POST',body:fd,credentials:'same-origin',headers:{'X-CSRF-Token':csrf}})
+        .then(function(r){
+            if((r.headers.get('content-type')||'').indexOf('spreadsheet')!==-1){
+                r.blob().then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='merged.xlsx';a.click();showStatus('me-merge-status','Download started','ok')});
+            } else {r.json().then(function(d){showStatus('me-merge-status',d.message||'Error','err')})}
+        });
+    };
+
+    /* ── Contract Note ── */
+    window.meContractNote=function(){
+        var fs=document.getElementById('me-cn-files').files;
+        var mode=document.getElementById('me-cn-mode').value;
+        if(!fs.length){showStatus('me-cn-status','Upload files','err');return}
+        var fd=new FormData();
+        for(var i=0;i<fs.length;i++) fd.append('files',fs[i]);
+        fd.append('mode',mode);
+        showStatus('me-cn-status','Processing '+fs.length+' file(s)...','info');
+        fetch('/api/matching/contract_note',{method:'POST',body:fd,credentials:'same-origin',headers:{'X-CSRF-Token':csrf}})
+        .then(function(r){
+            if((r.headers.get('content-type')||'').indexOf('spreadsheet')!==-1){
+                r.blob().then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='contract_summary.xlsx';a.click();showStatus('me-cn-status','Download started','ok')});
+            } else {r.json().then(function(d){showStatus('me-cn-status',d.message||'Error','err')})}
+        });
+    };
+
+    /* ── Buy/Sell ── */
+    window.meBuySell=function(){
+        var fs=document.getElementById('me-bs-files').files;
+        var type=document.getElementById('me-bs-type').value;
+        if(!fs.length){showStatus('me-bs-status','Upload files','err');return}
+
+        if(type==='html'){
+            var fd=new FormData();fd.append('html_file',fs[0]);
+            showStatus('me-bs-status','Analyzing HTML...','info');
+            fetch('/api/matching/export_html',{method:'POST',body:fd,credentials:'same-origin',headers:{'X-CSRF-Token':csrf}})
+            .then(function(r){
+                if((r.headers.get('content-type')||'').indexOf('spreadsheet')!==-1){
+                    r.blob().then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='buy_sell_analysis.xlsx';a.click();showStatus('me-bs-status','Download started (Trade_Summary + Payout_Analysis sheets)','ok')});
+                } else {r.json().then(function(d){showStatus('me-bs-status',d.message||'Error','err')})}
+            });
+        } else {
+            var fd2=new FormData();
+            for(var i=0;i<fs.length;i++) fd2.append('files',fs[i]);
+            fd2.append('mode','summary');
+            showStatus('me-bs-status','Processing '+fs.length+' file(s)...','info');
+            fetch('/api/matching/contract_note',{method:'POST',body:fd2,credentials:'same-origin',headers:{'X-CSRF-Token':csrf}})
+            .then(function(r){
+                if((r.headers.get('content-type')||'').indexOf('spreadsheet')!==-1){
+                    r.blob().then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='buy_sell_summary.xlsx';a.click();showStatus('me-bs-status','Download started','ok')});
+                } else {r.json().then(function(d){showStatus('me-bs-status',d.message||'Error','err')})}
+            });
+        }
+    };
+})();
+</script>
+{% endblock %}

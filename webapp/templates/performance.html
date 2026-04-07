@@ -1,0 +1,152 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="card mb-3 zpl-page">
+    <div class="card-body p-3">
+        <form method="GET" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label small">Month</label>
+                <input type="month" name="month" class="form-control form-control-sm" value="{{ month }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Start Date</label>
+                <input type="date" name="start_date" class="form-control form-control-sm" value="{{ start_date }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">End Date</label>
+                <input type="date" name="end_date" class="form-control form-control-sm" value="{{ end_date }}">
+            </div>
+            {% if is_manager %}
+            <div class="col-md-2">
+                <label class="form-label small">View Mode</label>
+                <select name="view_mode" id="viewModeSel" class="form-select form-select-sm">
+                    <option value="employee" {% if view_mode != 'group' %}selected{% endif %}>Employee</option>
+                    <option value="group" {% if view_mode == 'group' %}selected{% endif %}>Group</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Employee</label>
+                <select name="employee_id" id="employeeSel" class="form-select form-select-sm" {% if view_mode == 'group' %}disabled{% endif %}>
+                    <option value="">Select Employee</option>
+                    {% for e in employees %}
+                    <option value="{{ e.id }}" {% if selected_emp|string == e.id|string %}selected{% endif %}>{{ e.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Group</label>
+                <select name="group_id" id="groupSel" class="form-select form-select-sm" {% if view_mode != 'group' %}disabled{% endif %}>
+                    <option value="">Select Group</option>
+                    {% for g in groups %}
+                    <option value="{{ g.id }}" {% if selected_group|string == g.id|string %}selected{% endif %}>{{ g.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+            <div class="col-md-2">
+                <button class="btn btn-oracle-primary btn-sm w-100">Load</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header text-primary">SUMMARY</div>
+    <div class="card-body p-3">
+        <div class="row g-2">
+            <div class="col-md-4"><div class="border rounded p-2"><div class="small text-muted">Gross PL</div><div class="fw-bold">{{ currency_symbol }}{{ "%.2f"|format(group_summary.gross_total) }}</div></div></div>
+            <div class="col-md-4"><div class="border rounded p-2"><div class="small text-muted">Total Cost</div><div class="fw-bold">{{ currency_symbol }}{{ "%.2f"|format(group_summary.cost_total) }}</div></div></div>
+            <div class="col-md-4"><div class="border rounded p-2"><div class="small text-muted">Net</div><div class="fw-bold {% if group_summary.net_total >= 0 %}text-success{% else %}text-danger{% endif %}">{{ currency_symbol }}{{ "%.2f"|format(group_summary.net_total) }}</div></div></div>
+        </div>
+    </div>
+</div>
+
+{% if view_mode == 'group' and group_combined_rows %}
+<div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="text-primary">GROUP PERFORMANCE (COMBINED)</span>
+        <span class="small">Gross: {{ currency_symbol }}{{ "%.2f"|format(group_summary.gross_total) }} | Cost: {{ currency_symbol }}{{ "%.2f"|format(group_summary.cost_total) }} | Net: <span class="{% if group_summary.net_total >= 0 %}text-success{% else %}text-danger{% endif %}">{{ currency_symbol }}{{ "%.2f"|format(group_summary.net_total) }}</span></span>
+    </div>
+    <div class="card-body p-0 scrollable-table-container">
+        <table class="table table-sm table-bordered mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-3">Date</th>
+                    <th class="text-end">PL</th>
+                    {% for h in heads %}<th class="text-end">{{ h.name }}</th>{% endfor %}
+                    <th class="text-end">Total Cost</th>
+                    <th class="text-end pe-3">Net</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in group_combined_rows %}
+                <tr>
+                    <td class="ps-3">{{ r.date }}</td>
+                    <td class="text-end">{{ "%.2f"|format(r.gross) }}</td>
+                    {% for h in heads %}<td class="text-end">{{ "%.2f"|format((r.subcosts or {}).get(h.name, 0)) }}</td>{% endfor %}
+                    <td class="text-end">{{ "%.2f"|format(r.cost_total) }}</td>
+                    <td class="text-end pe-3 {% if r.net >= 0 %}text-success{% else %}text-danger{% endif %}">{{ "%.2f"|format(r.net) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+{% for emp in employee_rows %}
+<div class="card mb-3">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="text-primary">PERFORMANCE: {{ emp.employee_name }}</span>
+        <span class="small">Gross: {{ currency_symbol }}{{ "%.2f"|format(emp.gross_total) }} | Cost: {{ currency_symbol }}{{ "%.2f"|format(emp.cost_total) }} | Net: <span class="{% if emp.net_total >= 0 %}text-success{% else %}text-danger{% endif %}">{{ currency_symbol }}{{ "%.2f"|format(emp.net_total) }}</span></span>
+    </div>
+    <div class="card-body p-0 scrollable-table-container">
+        <table class="table table-sm table-bordered mb-0">
+            <thead>
+                <tr>
+                    <th class="ps-3">Date</th>
+                    <th class="text-end">PL</th>
+                    {% for h in heads %}<th class="text-end">{{ h.name }}</th>{% endfor %}
+                    <th class="text-end">Total Cost</th>
+                    <th class="text-end pe-3">Net</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in emp.rows %}
+                <tr>
+                    <td class="ps-3">{{ r.date }}</td>
+                    <td class="text-end">{{ "%.2f"|format(r.gross) }}</td>
+                    {% for h in heads %}<td class="text-end">{{ "%.2f"|format((r.subcosts or {}).get(h.name, 0)) }}</td>{% endfor %}
+                    <td class="text-end">{{ "%.2f"|format(r.cost_total) }}</td>
+                    <td class="text-end pe-3 {% if r.net >= 0 %}text-success{% else %}text-danger{% endif %}">{{ "%.2f"|format(r.net) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="alert alert-info">Select {% if is_manager and view_mode == 'group' %}a group{% elif is_manager %}an employee{% else %}a valid range{% endif %} and click Load.</div>
+{% endfor %}
+{% endif %}
+
+{% if is_manager %}
+<script>
+    (function() {
+        const mode = document.getElementById('viewModeSel');
+        const emp = document.getElementById('employeeSel');
+        const grp = document.getElementById('groupSel');
+        if (!mode || !emp || !grp) return;
+        function sync() {
+            if (mode.value === 'group') {
+                emp.disabled = true;
+                grp.disabled = false;
+            } else {
+                emp.disabled = false;
+                grp.disabled = true;
+            }
+        }
+        mode.addEventListener('change', sync);
+        sync();
+    })();
+</script>
+{% endif %}
+{% endblock %}

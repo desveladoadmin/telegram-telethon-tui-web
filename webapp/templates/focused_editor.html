@@ -1,0 +1,141 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+    @media (max-width: 991.98px) {
+        .oracle-tabs .nav-link { font-size: 0.85rem; padding: 0.45rem 0.55rem; }
+        .scrollable-table-container { max-height: none !important; overflow-x: auto; }
+        #bulk-pane table { min-width: 760px; }
+    }
+</style>
+<div class="row g-3 zpl-page">
+    <div class="col-md-12 mb-2">
+        <h5 class="fw-bold border-bottom pb-2 text-primary">SPEED DATA ENTRY & IMPORT MODULE</h5>
+    </div>
+
+    <div class="col-md-12">
+        <ul class="nav nav-tabs zpl-tabs oracle-tabs" role="tablist">
+            <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#bulk-pane" type="button">Grid Data Entry</button></li>
+            <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#import-pane" type="button">CSV Bulk Upload</button></li>
+        </ul>
+    </div>
+
+    <div class="col-md-12">
+        <div class="tab-content mt-3">
+            <!-- 1. Grid Entry -->
+            <div class="tab-pane show active" id="bulk-pane">
+                <div class="d-flex justify-content-between align-items-center bg-light p-2 border mb-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="small fw-bold text-muted">BATCH DATE:</div>
+                        <input type="date" id="commonDate" class="form-control form-control-sm" style="width: 150px;" value="{{ today }}">
+                        <button type="button" class="btn btn-oracle btn-sm" onclick="applyDateToAll()">Apply to All</button>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="small fw-bold text-muted">QUICK FILTER:</div>
+                        <select class="form-select form-select-sm" style="width: 200px;" onchange="filterRow(this.value)">
+                            <option value="all">-- All Employees --</option>
+                            {% for emp in employees %}
+                            <option value="{{ emp.id }}">{{ emp.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <form method="POST">
+                    <div class="card">
+                        <div class="card-header">GRID INPUT (BLANK AMOUNTS SKIPPED)</div>
+                        <div class="card-body p-0 scrollable-table-container" style="max-height: calc(100vh - 300px);">
+                            <table class="table table-bordered table-striped table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 50px;" class="text-center">#</th>
+                                        <th style="width: 150px;">Date</th>
+                                        <th>Employee Name</th>
+                                        <th style="width: 200px;">Amount ({{ currency_symbol }})</th>
+                                        <th>Transaction Reference / Notes</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for emp in employees %}
+                                    <tr class="emp-row" id="row_{{ emp.id }}">
+                                        <td class="text-center text-muted small">{{ loop.index }}</td>
+                                        <td><input type="date" name="date[]" class="form-control form-control-sm border-0 bg-transparent row-date" value="{{ today }}"></td>
+                                        <td class="fw-bold">{{ emp.name }}<input type="hidden" name="employee_id[]" value="{{ emp.id }}"></td>
+                                        <td><input type="number" step="0.01" name="amount[]" class="form-control form-control-sm border-0" placeholder="0.00"></td>
+                                        <td><input type="text" name="notes[]" class="form-control form-control-sm border-0 bg-transparent" placeholder="Batch entry"></td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="text-end mt-3">
+                        <button type="submit" class="btn btn-oracle-primary px-5">POST BATCH TRANSACTIONS</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- 2. CSV Import -->
+            <div class="tab-pane" id="import-pane">
+                <div class="row justify-content-center py-4">
+                    <div class="col-md-6">
+                        <div class="card shadow-sm">
+                            <div class="card-header text-primary">UPLOAD EXTERNAL DATA (CSV)</div>
+                            <div class="card-body p-4">
+                                <div class="alert alert-secondary py-2 small">
+                                    <ol class="mb-0">
+                                        <li>Download the <a href="{{ url_for('download_template') }}" class="fw-bold">template here</a>.</li>
+                                        <li>Or download <a href="{{ url_for('download_sheet_matrix_upload_template') }}" class="fw-bold">Sheet Matrix format template</a> (Date + Particulars + employee columns).</li>
+                                        <li>Fill in data. New employee names/columns will be auto-added to roster.</li>
+                                        <li>Upload file below to process into P&L system.</li>
+                                    </ol>
+                                </div>
+                                <form method="POST" action="{{ url_for('upload_csv') }}" enctype="multipart/form-data">
+                                    <div class="mb-4">
+                                        <label class="form-label small fw-bold text-muted">SELECT CSV FILE</label>
+                                        <input type="file" name="csv_file" class="form-control" accept=".csv" required>
+                                    </div>
+                                    <button type="submit" class="btn btn-oracle-primary w-100 py-2">IMPORT & SYNC DATA</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 mt-3 mt-md-0">
+                        <div class="card shadow-sm">
+                            <div class="card-header text-primary">UPLOAD COST PROFILES (CSV)</div>
+                            <div class="card-body p-4">
+                                <div class="alert alert-secondary py-2 small">
+                                    <ol class="mb-0">
+                                        <li>Download the <a href="{{ url_for('download_cost_template') }}" class="fw-bold">cost template</a>.</li>
+                                        <li>Fill one row per employee per month.</li>
+                                        <li>Unknown employee names will be auto-created and flagged for master provisioning.</li>
+                                        <li>Upload to create/update salary, capital+interest, ID and other costs.</li>
+                                    </ol>
+                                </div>
+                                <form method="POST" action="{{ url_for('upload_cost_csv') }}" enctype="multipart/form-data">
+                                    <div class="mb-4">
+                                        <label class="form-label small fw-bold text-muted">SELECT COST CSV FILE</label>
+                                        <input type="file" name="cost_csv_file" class="form-control" accept=".csv" required>
+                                    </div>
+                                    <button type="submit" class="btn btn-oracle-primary w-100 py-2">IMPORT COST CSV</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function applyDateToAll() {
+        const val = document.getElementById('commonDate').value;
+        document.querySelectorAll('.row-date').forEach(d => d.value = val);
+    }
+    function filterRow(val) {
+        document.querySelectorAll('.emp-row').forEach(row => {
+            row.style.display = (val === 'all' || row.id === 'row_' + val) ? '' : 'none';
+        });
+    }
+</script>
+{% endblock %}

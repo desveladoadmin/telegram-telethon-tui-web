@@ -1,0 +1,980 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+/* ── Design tokens ─────────────────────────────────────────── */
+:root{
+  --zpl-hdr:#1a2332;--zpl-acc:#1d72e8;--zpl-good:#00a854;--zpl-bad:#e83a1d;
+  --zpl-ink:#1e293b;--zpl-mid:#475569;--zpl-muted:#94a3b8;
+  --zpl-line:#e2e8f0;--zpl-bg:#f0f4f8;--zpl-surface:#ffffff;
+  --zpl-h:30px;--zpl-r:6px;--zpl-fs:.78rem;
+}
+
+[data-zpl-theme="dark"] {
+  --zpl-ink:#e5eef9; --zpl-mid:#b8c8dd; --zpl-muted:#8fa4bf;
+  --zpl-line:#2e3d52; --zpl-bg:#0f141c; --zpl-surface:#1a2431;
+  --zpl-good:#3ddc97; --zpl-bad:#ff6b6b;
+}
+
+/* ── Page base ─────────────────────────────────────────────── */
+.pfw-page{font-size:var(--zpl-fs);color:var(--zpl-ink);line-height:1.5;background:var(--zpl-bg);min-height:calc(100vh - 60px);display:flex;flex-direction:column}
+/* ── Toolbar ───────────────────────────────────────────────── */
+.pfw-toolbar{background:var(--zpl-hdr);color:#c8d4e6;display:flex;align-items:center;gap:.6rem;padding:.5rem .85rem;flex-wrap:wrap}
+.pfw-brand{font-weight:800;font-size:.72rem;color:#e8f0fe;letter-spacing:.12em;white-space:nowrap}
+.pfw-sep{width:1px;height:14px;background:rgba(255,255,255,.12);flex-shrink:0}
+.pfw-status{font-size:.68rem;color:#7fa8e8;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfw-tbtn{height:24px;padding:0 .55rem;border-radius:4px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.07);color:#c8d4e6;font-size:.67rem;font-weight:600;cursor:pointer;white-space:nowrap;text-decoration:none;display:inline-flex;align-items:center;gap:.3rem}
+.pfw-tbtn:hover{background:rgba(255,255,255,.15);color:#fff}
+.pfw-tbtn.acc{background:var(--zpl-acc);border-color:var(--zpl-acc);color:#fff}
+.pfw-tbtn.acc:hover{background:#1560c0}
+/* ── Body layout ───────────────────────────────────────────── */
+.pfw-body{display:flex;flex:1;gap:0;min-height:0}
+/* ── Left panel ────────────────────────────────────────────── */
+.pfw-left{width:220px;flex-shrink:0;background:#fff;border-right:1px solid var(--zpl-line);display:flex;flex-direction:column}
+.pfw-left-head{padding:.5rem .65rem;border-bottom:1px solid var(--zpl-line);display:flex;align-items:center;justify-content:space-between}
+.pfw-left-head span{font-weight:700;font-size:.72rem;color:var(--zpl-mid);text-transform:uppercase;letter-spacing:.06em}
+.pfw-left-body{flex:1;overflow-y:auto;padding:.35rem 0}
+.pfw-wl-item{display:flex;align-items:center;padding:.3rem .65rem;cursor:pointer;gap:.3rem;border-radius:0;transition:background .12s}
+.pfw-wl-item:hover{background:#f0f6ff}
+.pfw-wl-item.active{background:#e8f0fe;border-left:3px solid var(--zpl-acc)}
+.pfw-wl-item.active .pfw-wl-nm{color:var(--zpl-acc);font-weight:700}
+.pfw-wl-nm{flex:1;font-size:.76rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pfw-wl-cnt{font-size:.65rem;color:var(--zpl-muted);white-space:nowrap}
+.pfw-wl-acts{display:none;gap:.15rem}
+.pfw-wl-item:hover .pfw-wl-acts,.pfw-wl-item.active .pfw-wl-acts{display:flex}
+.pfw-wl-act{width:20px;height:20px;border:none;background:none;cursor:pointer;border-radius:3px;color:var(--zpl-mid);font-size:.68rem;display:flex;align-items:center;justify-content:center;padding:0}
+.pfw-wl-act:hover{background:#e2e8f0;color:var(--zpl-ink)}
+.pfw-wl-empty{padding:.75rem .65rem;font-size:.72rem;color:var(--zpl-muted);text-align:center}
+/* ── Right panel ───────────────────────────────────────────── */
+.pfw-right{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.pfw-right-empty{flex:1;display:flex;align-items:center;justify-content:center;color:var(--zpl-muted);font-size:.8rem}
+.pfw-right-content{flex:1;display:flex;flex-direction:column;overflow:hidden}
+/* ── Right header ──────────────────────────────────────────── */
+.pfw-rhead{background:#fff;border-bottom:1px solid var(--zpl-line);padding:.45rem .75rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap}
+.pfw-rhead-name{font-weight:700;font-size:.8rem;color:var(--zpl-ink);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ── Summary bar ───────────────────────────────────────────── */
+.pfw-summary{background:var(--zpl-hdr);color:#c8d4e6;display:flex;gap:1.5rem;padding:.4rem .75rem;flex-wrap:wrap;align-items:center}
+.pfw-kv{line-height:1.2}
+.pfw-kv .k{font-size:.6rem;color:rgba(200,212,230,.5);text-transform:uppercase;letter-spacing:.07em;display:block}
+.pfw-kv .v{font-size:.76rem;font-weight:700;color:#e2ecff}
+.pfw-kv .v.pos{color:#4ade80}
+.pfw-kv .v.neg{color:#f87171}
+/* ── Table ─────────────────────────────────────────────────── */
+.pfw-table-wrap{flex:1;overflow:auto;padding:.5rem .75rem}
+.pfw-table{width:100%;border-collapse:collapse;font-size:.72rem}
+.pfw-table th{background:#f8fafc;border-bottom:2px solid var(--zpl-line);padding:.3rem .45rem;text-align:left;font-weight:700;font-size:.67rem;text-transform:uppercase;letter-spacing:.05em;color:var(--zpl-mid);white-space:nowrap;position:sticky;top:0;z-index:1}
+.pfw-table td{border-bottom:1px solid var(--zpl-line);padding:.3rem .45rem;vertical-align:middle;white-space:nowrap}
+.pfw-table tr:hover td{background:#f8f9ff}
+.pfw-table .num{text-align:right;font-variant-numeric:tabular-nums}
+.pfw-table .pos{color:var(--zpl-good);font-weight:600}
+.pfw-table .neg{color:var(--zpl-bad);font-weight:600}
+.pfw-table .sym-tag{background:#eef2ff;color:#3730a3;border-radius:3px;padding:.05rem .3rem;font-weight:700;font-size:.67rem}
+.pfw-table .exch-tag{background:#f0fdf4;color:#166534;border-radius:3px;padding:.05rem .25rem;font-size:.63rem;font-weight:600}
+.pfw-table .type-tag{background:#fdf4ff;color:#7e22ce;border-radius:3px;padding:.05rem .25rem;font-size:.63rem;font-weight:600}
+.pfw-table-footer{background:#f8fafc;border-top:2px solid var(--zpl-line);padding:.4rem .75rem;display:flex;align-items:center;gap:.75rem}
+/* ── Table action btn ──────────────────────────────────────── */
+.tact{height:22px;padding:0 .4rem;border-radius:3px;border:1px solid var(--zpl-line);background:#f8fafc;color:var(--zpl-mid);font-size:.63rem;font-weight:600;cursor:pointer}
+.tact:hover{background:#fff;color:var(--zpl-ink);border-color:#cbd5e1}
+.tact.del{border-color:#fecaca;color:#dc2626;background:#fff5f5}
+.tact.del:hover{background:#fef2f2}
+/* ── Modal overlay ─────────────────────────────────────────── */
+.pf-modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1050;display:flex;align-items:center;justify-content:center}
+.pf-modal{background:#fff;border-radius:10px;box-shadow:0 8px 40px rgba(0,0,0,.22);width:520px;max-width:96vw;max-height:90vh;overflow-y:auto;display:flex;flex-direction:column}
+.pf-modal-head{background:var(--zpl-hdr);color:#e2ecff;padding:.65rem 1rem;border-radius:10px 10px 0 0;display:flex;align-items:center;justify-content:space-between}
+.pf-modal-head h6{margin:0;font-size:.8rem;font-weight:800;letter-spacing:.06em}
+.pf-modal-close{background:none;border:none;color:#c8d4e6;font-size:1.1rem;cursor:pointer;line-height:1;padding:0}
+.pf-modal-body{padding:.85rem 1rem;display:flex;flex-direction:column;gap:.55rem}
+.pf-modal-footer{padding:.6rem 1rem;border-top:1px solid var(--zpl-line);display:flex;gap:.5rem;justify-content:flex-end}
+/* ── Form controls ─────────────────────────────────────────── */
+.pf-row{display:flex;gap:.5rem;flex-wrap:wrap}
+.pf-fld{display:flex;flex-direction:column;gap:.2rem;min-width:0}
+.pf-fld.full{flex:1 1 100%}
+.pf-fld.half{flex:1 1 calc(50% - .25rem);min-width:100px}
+.pf-fld.third{flex:1 1 calc(33% - .34rem);min-width:80px}
+.pf-label{font-size:.67rem;font-weight:700;color:var(--zpl-mid);text-transform:uppercase;letter-spacing:.05em}
+.pf-ctrl{height:var(--zpl-h);border:1px solid var(--zpl-line);border-radius:var(--zpl-r);padding:0 .5rem;font-size:var(--zpl-fs);color:var(--zpl-ink);background:#fff;width:100%}
+.pf-ctrl:focus{outline:none;border-color:var(--zpl-acc);box-shadow:0 0 0 2px rgba(29,114,232,.15)}
+.pf-ctrl:disabled{background:#f8fafc;color:var(--zpl-muted);cursor:not-allowed}
+select.pf-ctrl{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%2394a3b8'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .45rem center;padding-right:1.2rem}
+/* ── Symbol autocomplete box ───────────────────────────────── */
+.pf-sym-wrap{position:relative;flex:1}
+/* position:fixed so the box escapes any overflow:auto/hidden parent (modal) */
+.pf-sym-box{position:fixed;background:#fff;border:1px solid var(--zpl-line);border-radius:0 0 6px 6px;box-shadow:0 6px 20px rgba(0,0,0,.15);z-index:3000;max-height:200px;overflow-y:auto;display:none}
+.pf-sym-box .list-group-item{padding:.28rem .5rem;font-size:.73rem;border:none;border-bottom:1px solid #f1f5f9;cursor:pointer;background:#fff;color:var(--zpl-ink);width:100%;text-align:left}
+.pf-sym-box .list-group-item:hover,.pf-sym-box .list-group-item.active{background:#eef3ff;color:var(--zpl-acc)}
+/* ── Modal status ──────────────────────────────────────────── */
+.pf-modal-status{font-size:.68rem;color:var(--zpl-muted);min-height:1.2em;margin-top:.15rem}
+/* ── Inline rename input ───────────────────────────────────── */
+.pf-inline-inp{height:24px;border:1px solid var(--zpl-acc);border-radius:4px;padding:0 .4rem;font-size:.73rem;color:var(--zpl-ink);background:#fff;flex:1;min-width:80px}
+/* ── Empty / loading states ────────────────────────────────── */
+.pfw-loading{text-align:center;padding:2rem;color:var(--zpl-muted);font-size:.75rem}
+/* ── Scrollbar ─────────────────────────────────────────────── */
+.pfw-left-body::-webkit-scrollbar,.pfw-table-wrap::-webkit-scrollbar{width:5px;height:5px}
+.pfw-left-body::-webkit-scrollbar-track,.pfw-table-wrap::-webkit-scrollbar-track{background:#f1f5f9}
+.pfw-left-body::-webkit-scrollbar-thumb,.pfw-table-wrap::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:3px}
+/* ── Responsive ────────────────────────────────────────────── */
+@media(max-width:600px){.pfw-left{width:160px}.pfw-summary{gap:.75rem}}
+
+/* ── Dark mode selector overrides ── */
+[data-zpl-theme="dark"] .pfw-page { background: var(--zpl-bg) !important; color: var(--zpl-ink) !important; }
+[data-zpl-theme="dark"] .pfw-left { background: var(--zpl-surface) !important; border-right-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .pfw-left-head { background: var(--zpl-surface2) !important; border-bottom-color: var(--zpl-line) !important; color: var(--zpl-mid) !important; }
+[data-zpl-theme="dark"] .pfw-right { background: var(--zpl-bg) !important; }
+[data-zpl-theme="dark"] .pfw-table-wrap { background: var(--zpl-surface) !important; border-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .pfw-table-head { background: var(--zpl-surface2) !important; border-bottom-color: var(--zpl-line) !important; color: var(--zpl-mid) !important; }
+[data-zpl-theme="dark"] .pfw-summary { background: var(--zpl-surface2) !important; border-bottom-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .pfw-left-body::-webkit-scrollbar-track,
+[data-zpl-theme="dark"] .pfw-table-wrap::-webkit-scrollbar-track { background: var(--zpl-surface2); }
+[data-zpl-theme="dark"] .pfw-left-body::-webkit-scrollbar-thumb,
+[data-zpl-theme="dark"] .pfw-table-wrap::-webkit-scrollbar-thumb { background: var(--zpl-line); }
+[data-zpl-theme="dark"] .zpl-table tbody tr:hover td { background: var(--zpl-acc-bg); }
+[data-zpl-theme="dark"] .table { color: var(--zpl-ink); border-color: var(--zpl-line); }
+[data-zpl-theme="dark"] .table thead th { background: var(--zpl-surface2); color: var(--zpl-mid); border-color: var(--zpl-line); }
+[data-zpl-theme="dark"] .table td,[data-zpl-theme="dark"] .table th { border-color: var(--zpl-line); color: var(--zpl-ink); }
+[data-zpl-theme="dark"] .text-muted { color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .bg-white,[data-zpl-theme="dark"] .bg-light { background: var(--zpl-surface2) !important; }
+[data-zpl-theme="dark"] .border { border-color: var(--zpl-line) !important; }
+</style>
+
+<div class="pfw-page zpl-page">
+  <!-- Toolbar -->
+  <div class="pfw-toolbar">
+    <span class="pfw-brand">&#9673; PORTFOLIO WATCHLIST</span>
+    <div class="pfw-sep"></div>
+    <span class="pfw-status" id="pfStatusText">Loading...</span>
+    <a href="/scan/api/watchlists/portfolio_template.csv" class="pfw-tbtn" title="Download sample CSV format">&#8659; Template</a>
+    <button class="pfw-tbtn acc" id="pfAddItemTopBtn" style="display:none">+ Add Instrument</button>
+  </div>
+
+  <!-- Body -->
+  <div class="pfw-body">
+    <!-- Left: watchlist list -->
+    <div class="pfw-left">
+      <div class="pfw-left-head">
+        <span>Watchlists</span>
+        <button class="pfw-tbtn" id="pfNewWlBtn" title="Create new watchlist">+ New</button>
+      </div>
+      <div class="pfw-left-body" id="pfWlList">
+        <div class="pfw-loading" id="pfWlLoading">Loading...</div>
+      </div>
+    </div>
+
+    <!-- Right: watchlist contents -->
+    <div class="pfw-right">
+      <div class="pfw-right-empty" id="pfRightEmpty">
+        <div style="text-align:center">
+          <div style="font-size:2rem;opacity:.2;margin-bottom:.5rem">&#9783;</div>
+          <div>Select or create a watchlist</div>
+        </div>
+      </div>
+      <div class="pfw-right-content" id="pfRightContent" style="display:none">
+        <!-- Right header -->
+        <div class="pfw-rhead">
+          <span class="pfw-rhead-name" id="pfActiveWlName">—</span>
+          <button class="pfw-tbtn" id="pfRenameWlBtn" title="Rename this watchlist">&#9998; Rename</button>
+          <button class="pfw-tbtn" id="pfDeleteWlBtn" title="Delete this watchlist" style="color:#f87171">&#10005; Delete</button>
+          <div class="pfw-sep"></div>
+          <button class="pfw-tbtn" id="pfRefreshBtn" title="Refresh LTP prices">&#8635; Refresh</button>
+          <button class="pfw-tbtn acc" id="pfAddItemBtn" title="Add instrument to watchlist">+ Add</button>
+          <div class="pfw-sep"></div>
+          <button class="pfw-tbtn" id="pfImportBtn" title="Import from CSV">&#8593; Import</button>
+          <a class="pfw-tbtn" id="pfExportBtn" href="#" title="Export to CSV">&#8595; Export</a>
+          <input type="file" id="pfImportFile" accept=".csv" style="display:none">
+        </div>
+        <!-- Summary -->
+        <div class="pfw-summary">
+          <div class="pfw-kv"><span class="k">Invested</span><span class="v" id="pfSumInvested">—</span></div>
+          <div class="pfw-kv"><span class="k">Current</span><span class="v" id="pfSumCurrent">—</span></div>
+          <div class="pfw-kv"><span class="k">P&amp;L</span><span class="v" id="pfSumPnl">—</span></div>
+          <div class="pfw-kv"><span class="k">P&amp;L %</span><span class="v" id="pfSumPnlPct">—</span></div>
+          <div class="pfw-kv"><span class="k">Items</span><span class="v" id="pfSumItems">0</span></div>
+          <div style="flex:1"></div>
+          <div style="font-size:.63rem;color:rgba(200,212,230,.4)" id="pfLastRefresh"></div>
+        </div>
+        <!-- Table -->
+        <div class="pfw-table-wrap">
+          <table class="pfw-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Symbol</th>
+                <th>Expiry</th>
+                <th>Strike / Type</th>
+                <th class="num">Entry ₹</th>
+                <th class="num">Qty</th>
+                <th class="num">Invested</th>
+                <th class="num">LTP ₹</th>
+                <th class="num">Current</th>
+                <th class="num">P&amp;L ₹</th>
+                <th class="num">P&amp;L %</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="pfTbody">
+              <tr><td colspan="12" class="pfw-loading">No items yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Item Modal -->
+<div class="pf-modal-overlay" id="pfModal" style="display:none">
+  <div class="pf-modal">
+    <div class="pf-modal-head">
+      <h6 id="pfModalTitle">ADD INSTRUMENT</h6>
+      <button class="pf-modal-close" id="pfModalCloseBtn">&times;</button>
+    </div>
+    <div class="pf-modal-body">
+      <!-- Cascade row 1: exchange + segment -->
+      <div class="pf-row">
+        <div class="pf-fld half">
+          <label class="pf-label">Exchange</label>
+          <select class="pf-ctrl" id="pfExEl"><option value="">Loading...</option></select>
+        </div>
+        <div class="pf-fld half">
+          <label class="pf-label">Segment</label>
+          <select class="pf-ctrl" id="pfSegEl" disabled><option value="">Select Exchange First</option></select>
+        </div>
+      </div>
+      <!-- Cascade row 2: type + symbol autocomplete -->
+      <div class="pf-row">
+        <div class="pf-fld third">
+          <label class="pf-label">Type</label>
+          <select class="pf-ctrl" id="pfTypeEl" disabled><option value="">Select Segment First</option></select>
+        </div>
+        <div class="pf-fld" style="flex:2 1 160px;min-width:120px">
+          <label class="pf-label">Symbol</label>
+          <div class="pf-sym-wrap">
+            <input class="pf-ctrl" type="text" id="pfSymEl" placeholder="Type to search..." autocomplete="off" disabled>
+            <div class="pf-sym-box list-group" id="pfSymBox" style="display:none"></div>
+          </div>
+        </div>
+      </div>
+      <!-- Cascade row 3: expiry + strike -->
+      <div class="pf-row">
+        <div class="pf-fld half">
+          <label class="pf-label">Expiry <span style="font-weight:400;text-transform:none">(optional)</span></label>
+          <select class="pf-ctrl" id="pfExpiryEl" disabled><option value="">Select Symbol First</option></select>
+        </div>
+        <div class="pf-fld half">
+          <label class="pf-label">Strike <span style="font-weight:400;text-transform:none">(optional)</span></label>
+          <select class="pf-ctrl" id="pfStrikeEl" disabled><option value="">Select Expiry First</option></select>
+        </div>
+      </div>
+      <div class="pf-modal-status" id="pfCascadeStatus">Choose exchange to begin.</div>
+      <!-- Token hidden -->
+      <input type="hidden" id="pfTokenEl">
+      <input type="hidden" id="pfEditItemId">
+      <hr style="border-color:var(--zpl-line);margin:.1rem 0">
+      <!-- Position details -->
+      <div class="pf-row">
+        <div class="pf-fld third">
+          <label class="pf-label">Entry Price ₹</label>
+          <input class="pf-ctrl" type="number" id="pfEntryPrice" step="0.01" min="0" placeholder="0.00">
+        </div>
+        <div class="pf-fld third">
+          <label class="pf-label">Quantity (lots)</label>
+          <input class="pf-ctrl" type="number" id="pfQty" step="1" min="1" value="1">
+        </div>
+        <div class="pf-fld third">
+          <label class="pf-label">Entry Date &amp; Time</label>
+          <input class="pf-ctrl" type="datetime-local" id="pfEntryAt">
+        </div>
+      </div>
+      <div class="pf-fld full">
+        <label class="pf-label">Notes</label>
+        <input class="pf-ctrl" type="text" id="pfNotes" placeholder="Optional notes...">
+      </div>
+    </div>
+    <div class="pf-modal-footer">
+      <button class="pfw-tbtn" id="pfClearCascadeBtn">Clear</button>
+      <button class="pfw-tbtn" id="pfCancelItemBtn">Cancel</button>
+      <button class="pfw-tbtn acc" id="pfSaveItemBtn">Add to Watchlist</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+'use strict';
+
+/* ── Constants ─────────────────────────────────────────────── */
+var CASCADE_URL = '{{ url_for("zerodha_connect_instrument_cascade") }}';
+var API = '/scan/api/watchlists';
+var WT = 'portfolio';
+var AUTO_REFRESH_MS = 60000;
+var CSRF_TOKEN = '{{ csrf_token|default("") }}';
+
+/* ── State ─────────────────────────────────────────────────── */
+var watchlists = [];
+var activeWlId = null;
+var autoRefreshTimer = null;
+var symbolRows = [], symbolSuggestions = [], symbolActiveIdx = -1;
+var symbolSuggestTimer = null, symbolQuerySeq = 0, symbolSuggestCache = {};
+
+/* ── Element refs ──────────────────────────────────────────── */
+var pfWlList        = ge('pfWlList');
+var pfWlLoading     = ge('pfWlLoading');
+var pfNewWlBtn      = ge('pfNewWlBtn');
+var pfRightEmpty    = ge('pfRightEmpty');
+var pfRightContent  = ge('pfRightContent');
+var pfActiveWlName  = ge('pfActiveWlName');
+var pfRenameWlBtn   = ge('pfRenameWlBtn');
+var pfDeleteWlBtn   = ge('pfDeleteWlBtn');
+var pfRefreshBtn    = ge('pfRefreshBtn');
+var pfAddItemBtn    = ge('pfAddItemBtn');
+var pfAddItemTopBtn = ge('pfAddItemTopBtn');
+var pfImportBtn     = ge('pfImportBtn');
+var pfImportFile    = ge('pfImportFile');
+var pfExportBtn     = ge('pfExportBtn');
+var pfTbody         = ge('pfTbody');
+var pfStatusText    = ge('pfStatusText');
+var pfLastRefresh   = ge('pfLastRefresh');
+var pfSumInvested   = ge('pfSumInvested');
+var pfSumCurrent    = ge('pfSumCurrent');
+var pfSumPnl        = ge('pfSumPnl');
+var pfSumPnlPct     = ge('pfSumPnlPct');
+var pfSumItems      = ge('pfSumItems');
+/* Modal */
+var pfModal         = ge('pfModal');
+var pfModalTitle    = ge('pfModalTitle');
+var pfModalCloseBtn = ge('pfModalCloseBtn');
+var pfCancelItemBtn = ge('pfCancelItemBtn');
+var pfSaveItemBtn   = ge('pfSaveItemBtn');
+var pfClearCascadeBtn = ge('pfClearCascadeBtn');
+var pfEditItemId    = ge('pfEditItemId');
+/* Cascade */
+var exEl    = ge('pfExEl');
+var segEl   = ge('pfSegEl');
+var typeEl  = ge('pfTypeEl');
+var symEl   = ge('pfSymEl');
+var symBoxEl= ge('pfSymBox');
+var expiryEl= ge('pfExpiryEl');
+var strikeEl= ge('pfStrikeEl');
+var tokenEl = ge('pfTokenEl');
+var cascadeStatus = ge('pfCascadeStatus');
+/* Position */
+var pfEntryPrice = ge('pfEntryPrice');
+var pfQty        = ge('pfQty');
+var pfEntryAt    = ge('pfEntryAt');
+var pfNotes      = ge('pfNotes');
+
+function ge(id) { return document.getElementById(id); }
+
+/* ── Utilities ─────────────────────────────────────────────── */
+function setStatus(t) { if (pfStatusText) pfStatusText.textContent = t || ''; }
+function setCascadeStatus(t) { if (cascadeStatus) cascadeStatus.textContent = t || ''; }
+function fmt2(n) { return n == null ? '—' : Number(n).toLocaleString('en-IN', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function fmtPct(n) { return n == null ? '—' : (n >= 0 ? '+' : '') + Number(n).toFixed(2) + '%'; }
+function uniq(vals) {
+    var seen = {}, out = [];
+    (vals || []).forEach(function (v) {
+        var k = String(v || '').trim();
+        if (!k || seen[k]) return;
+        seen[k] = 1; out.push(k);
+    });
+    return out;
+}
+function fillSelect(sel, values, placeholder) {
+    sel.innerHTML = '';
+    var d = document.createElement('option');
+    d.value = ''; d.textContent = placeholder;
+    sel.appendChild(d);
+    (values || []).forEach(function (v) {
+        var o = document.createElement('option');
+        o.value = String(v); o.textContent = String(v);
+        sel.appendChild(o);
+    });
+}
+function nowLocal() {
+    var d = new Date();
+    var pad = function(n){return String(n).padStart(2,'0');};
+    return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+}
+function escHtml(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ── Cascade helpers ───────────────────────────────────────── */
+function fetchVals(field, payload, cb) {
+    var params = new URLSearchParams(payload || {});
+    params.set('field', field);
+    fetch(CASCADE_URL + '?' + params.toString(), {credentials:'same-origin'})
+        .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
+        .then(function(j){ if(!j.ok) throw new Error(j.message||'Cascade failed'); cb(j); })
+        .catch(function(e){ setCascadeStatus('Error: '+(e&&e.message||e)); });
+}
+function payloadBase() {
+    return {
+        exchange: (exEl.value||'').trim(),
+        segment:  (segEl.value||'').trim(),
+        instrument_type: (typeEl.value||'').trim()
+    };
+}
+function setDisabledState() {
+    segEl.disabled    = !((exEl.value  ||'').trim());
+    typeEl.disabled   = !((segEl.value ||'').trim());
+    symEl.disabled    = !((typeEl.value||'').trim());
+    expiryEl.disabled = !((symEl.value ||'').trim()) || !(symbolRows && symbolRows.length);
+    strikeEl.disabled = !((expiryEl.value||'').trim()) || !(symbolRows && symbolRows.length);
+}
+function resetCascadeDownstream(level) {
+    tokenEl.value = '';
+    if (level <= 1) fillSelect(segEl, [], exEl.value ? 'Select Segment' : 'Select Exchange First');
+    if (level <= 2) fillSelect(typeEl, [], segEl.value ? 'Select Type' : 'Select Segment First');
+    if (level <= 3) { symEl.value = ''; hideSymbolSuggestions(); }
+    if (level <= 4) fillSelect(expiryEl, [], symEl.value ? 'Select Expiry' : 'Select Symbol First');
+    if (level <= 5) fillSelect(strikeEl, [], expiryEl.value ? 'Select Strike' : 'Select Expiry First');
+    if (level <= 3) symbolRows = [];
+    setDisabledState();
+}
+function loadSegments() {
+    resetCascadeDownstream(1);
+    if (!((exEl.value||'').trim())) { setCascadeStatus('Choose exchange first.'); return; }
+    setCascadeStatus('Loading segments...');
+    fetchVals('segment', {exchange:exEl.value}, function(j) {
+        fillSelect(segEl, j.values||[], 'Select Segment');
+        setCascadeStatus('Segments loaded: '+(j.count||0));
+        setDisabledState();
+    });
+}
+function loadTypes() {
+    resetCascadeDownstream(2);
+    if (!((segEl.value||'').trim())) return;
+    setCascadeStatus('Loading types...');
+    fetchVals('instrument_type', payloadBase(), function(j) {
+        fillSelect(typeEl, j.values||[], 'Select Type');
+        setCascadeStatus('Types loaded: '+(j.count||0));
+        setDisabledState();
+    });
+}
+function loadSymbolsStep() {
+    resetCascadeDownstream(3);
+    if (!((typeEl.value||'').trim())) return;
+    setCascadeStatus('Type symbol letters to search (autocomplete).');
+    setDisabledState();
+}
+function hideSymbolSuggestions() {
+    symBoxEl.style.display = 'none';
+    symBoxEl.innerHTML = '';
+    symbolSuggestions = [];
+    symbolActiveIdx = -1;
+}
+function renderSymbolSuggestions(values) {
+    symbolSuggestions = values || [];
+    symbolActiveIdx = -1;
+    symBoxEl.innerHTML = '';
+    if (!symbolSuggestions.length) { hideSymbolSuggestions(); return; }
+    symbolSuggestions.forEach(function(v, idx) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'list-group-item list-group-item-action';
+        btn.setAttribute('data-idx', String(idx));
+        btn.textContent = String(v||'');
+        symBoxEl.appendChild(btn);
+    });
+    /* Position the fixed box directly below the input, escaping modal overflow */
+    var r = symEl.getBoundingClientRect();
+    symBoxEl.style.left  = r.left + 'px';
+    symBoxEl.style.top   = r.bottom + 'px';
+    symBoxEl.style.width = r.width + 'px';
+    symBoxEl.style.display = 'block';
+}
+function highlightActiveSuggestion() {
+    var items = symBoxEl.querySelectorAll('.list-group-item');
+    items.forEach(function(el, idx) { el.classList.toggle('active', idx===symbolActiveIdx); });
+}
+function pickSuggestionByIndex(idx) {
+    if (idx < 0 || idx >= symbolSuggestions.length) return;
+    symEl.value = symbolSuggestions[idx];
+    hideSymbolSuggestions();
+    resolveSelectedSymbol();
+}
+function suggestSymbolsNow() {
+    var q = (symEl.value||'').trim();
+    if (!((typeEl.value||'').trim())) return;
+    if (!q) { hideSymbolSuggestions(); setCascadeStatus('Type symbol letters to search.'); return; }
+    var ck = [(exEl.value||'').trim().toUpperCase(), (segEl.value||'').trim().toUpperCase(),
+              (typeEl.value||'').trim().toUpperCase(), q.toUpperCase()].join('|');
+    if (symbolSuggestCache[ck]) { renderSymbolSuggestions(symbolSuggestCache[ck]); return; }
+    var reqSeq = ++symbolQuerySeq;
+    setCascadeStatus('Searching "'+q+'"...');
+    fetchVals('tradingsymbol', {
+        exchange:(exEl.value||'').trim(), segment:(segEl.value||'').trim(),
+        instrument_type:(typeEl.value||'').trim(), q:q
+    }, function(j) {
+        if (reqSeq !== symbolQuerySeq) return;
+        var values = j.symbols || [];
+        symbolSuggestCache[ck] = values;
+        renderSymbolSuggestions(values);
+        setCascadeStatus('Suggestions: '+values.length+' for "'+q+'"');
+        setDisabledState();
+    });
+}
+function resolveSelectedSymbol() {
+    resetCascadeDownstream(4);
+    var s = (symEl.value||'').trim();
+    if (!s) return;
+    setCascadeStatus('Resolving '+s+'...');
+    fetchVals('tradingsymbol', {
+        exchange:(exEl.value||'').trim(), segment:(segEl.value||'').trim(),
+        instrument_type:(typeEl.value||'').trim(), symbol_exact:s
+    }, function(j) {
+        symbolRows = j.rows || [];
+        var rows = symbolRows.filter(function(r) {
+            return String(r.tradingsymbol||'').trim().toUpperCase() === s.toUpperCase();
+        });
+        if (!rows.length) {
+            /* fallback: match by name */
+            rows = symbolRows.filter(function(r) {
+                return String(r.name||'').trim().toUpperCase() === s.toUpperCase();
+            });
+        }
+        if (!rows.length) {
+            tokenEl.value = '';
+            fillSelect(expiryEl, [], 'No Expiry');
+            fillSelect(strikeEl, [], 'No Strike');
+            setCascadeStatus('No rows found for: '+s);
+            setDisabledState();
+            return;
+        }
+        tokenEl.value = rows[0].instrument_token != null ? String(rows[0].instrument_token) : '';
+        var expiries = uniq(rows.map(function(r){ return r.expiry||''; }).filter(Boolean));
+        fillSelect(expiryEl, expiries, expiries.length ? 'Select Expiry' : 'No Expiry');
+        setCascadeStatus('Symbol: '+s+' | token: '+(tokenEl.value||'-')+' | expiries: '+expiries.length);
+        setDisabledState();
+    });
+}
+function loadStrikesFromExpiry() {
+    resetCascadeDownstream(5);
+    var s = (symEl.value||'').trim();
+    var e = (expiryEl.value||'').trim();
+    if (!s || !e) return;
+    /* Update token to expiry-specific row if no strike yet */
+    var expRows = symbolRows.filter(function(r) {
+        return (String(r.tradingsymbol||'').trim().toUpperCase()===s.toUpperCase() ||
+                String(r.name||'').trim().toUpperCase()===s.toUpperCase()) &&
+               String(r.expiry||'').trim()===e;
+    });
+    if (expRows.length && tokenEl.value === '') {
+        tokenEl.value = String(expRows[0].instrument_token||'');
+    }
+    var strikes = uniq(expRows.map(function(r){ return r.strike||''; }).filter(Boolean));
+    fillSelect(strikeEl, strikes, strikes.length ? 'Select Strike' : 'No Strike');
+    setCascadeStatus('Expiry: '+e+' | strikes: '+strikes.length);
+    setDisabledState();
+}
+
+/* Cascade event listeners */
+exEl.addEventListener('change', loadSegments);
+segEl.addEventListener('change', loadTypes);
+typeEl.addEventListener('change', loadSymbolsStep);
+symBoxEl.addEventListener('mousedown', function(ev) {
+    var item = ev.target.closest('[data-idx]');
+    if (!item) return;
+    ev.preventDefault();
+    pickSuggestionByIndex(Number(item.getAttribute('data-idx')||'-1'));
+});
+symEl.addEventListener('input', function() {
+    tokenEl.value = '';
+    fillSelect(expiryEl, [], 'Select Symbol First');
+    fillSelect(strikeEl, [], 'Select Expiry First');
+    if (symbolSuggestTimer) clearTimeout(symbolSuggestTimer);
+    symbolSuggestTimer = setTimeout(suggestSymbolsNow, 130);
+    setDisabledState();
+});
+symEl.addEventListener('focus', function() { if ((symEl.value||'').trim()) suggestSymbolsNow(); });
+symEl.addEventListener('keydown', function(ev) {
+    if (symBoxEl.style.display === 'none') return;
+    if (ev.key === 'ArrowDown') { ev.preventDefault(); symbolActiveIdx = Math.min(symbolSuggestions.length-1, symbolActiveIdx+1); highlightActiveSuggestion(); }
+    else if (ev.key === 'ArrowUp') { ev.preventDefault(); symbolActiveIdx = Math.max(0, symbolActiveIdx-1); highlightActiveSuggestion(); }
+    else if (ev.key === 'Enter') { if (symbolActiveIdx >= 0) { ev.preventDefault(); pickSuggestionByIndex(symbolActiveIdx); } }
+    else if (ev.key === 'Escape') { hideSymbolSuggestions(); }
+});
+symEl.addEventListener('change', resolveSelectedSymbol);
+symEl.addEventListener('blur', function() {
+    setTimeout(function() { hideSymbolSuggestions(); if ((symEl.value||'').trim()) resolveSelectedSymbol(); }, 120);
+});
+document.addEventListener('click', function(ev) {
+    if (ev.target === symEl || symBoxEl.contains(ev.target)) return;
+    hideSymbolSuggestions();
+});
+expiryEl.addEventListener('change', loadStrikesFromExpiry);
+strikeEl.addEventListener('change', function() {
+    var s = (symEl.value||'').trim(), e = (expiryEl.value||'').trim(), st = (strikeEl.value||'').trim();
+    if (!s || !e || !st) return;
+    var row = symbolRows.find(function(r) {
+        return (String(r.tradingsymbol||'').trim().toUpperCase()===s.toUpperCase() ||
+                String(r.name||'').trim().toUpperCase()===s.toUpperCase()) &&
+               String(r.expiry||'').trim()===e && String(r.strike||'').trim()===st;
+    });
+    if (row && row.instrument_token != null) tokenEl.value = String(row.instrument_token);
+    setCascadeStatus('Strike: '+st+' | token: '+(tokenEl.value||'-'));
+});
+pfClearCascadeBtn.addEventListener('click', function() {
+    exEl.value = ''; tokenEl.value = '';
+    resetCascadeDownstream(1);
+    setCascadeStatus('Cleared. Choose exchange to begin.');
+});
+
+/* ── Load exchanges on page init ───────────────────────────── */
+function initCascade() {
+    fetch(CASCADE_URL + '?field=exchange', {credentials:'same-origin'})
+        .then(function(r){ return r.json(); })
+        .then(function(j) {
+            if (j.ok) fillSelect(exEl, j.values||[], 'Select Exchange');
+            else exEl.innerHTML = '<option value="">Error loading</option>';
+            setCascadeStatus('Choose exchange to begin. [build 2026-03-25]');
+        })
+        .catch(function() { exEl.innerHTML = '<option value="">Error</option>'; });
+}
+
+/* ── Watchlist API helpers ─────────────────────────────────── */
+function apiFetch(url, opts, cb) {
+    opts = opts || {};
+    opts.credentials = 'same-origin';
+    if (!opts.headers) opts.headers = {};
+    if (CSRF_TOKEN) opts.headers['X-CSRF-Token'] = CSRF_TOKEN;
+    if (opts.body && typeof opts.body === 'object' && !(opts.body instanceof FormData)) {
+        opts.headers['Content-Type'] = 'application/json';
+        opts.body = JSON.stringify(opts.body);
+    }
+    fetch(url, opts)
+        .then(function(r) {
+            if (r.headers.get('content-type') && r.headers.get('content-type').indexOf('json') !== -1) return r.json().then(function(j){ return {ok:r.ok, status:r.status, data:j}; });
+            return r.text().then(function(t){ return {ok:r.ok, status:r.status, data:{ok:r.ok, message:t}}; });
+        })
+        .then(function(res) { cb(null, res); })
+        .catch(function(e) { cb(e, null); });
+}
+
+/* ── Load all watchlists ───────────────────────────────────── */
+function loadWatchlists(selectId) {
+    setStatus('Loading watchlists...');
+    apiFetch(API+'?watchlist_type='+WT, {}, function(err, res) {
+        if (err || !res.ok) { setStatus('Error loading watchlists.'); renderWlList([]); return; }
+        watchlists = res.data.watchlists || [];
+        renderWlList(watchlists);
+        setStatus('Loaded '+ watchlists.length +' watchlist(s).');
+        if (selectId != null) {
+            var found = watchlists.find(function(w){ return w.id === selectId; });
+            if (found) selectWatchlist(found.id);
+        } else if (activeWlId != null) {
+            var still = watchlists.find(function(w){ return w.id === activeWlId; });
+            if (still) renderItems(still);
+        } else if (watchlists.length) {
+            selectWatchlist(watchlists[0].id);
+        }
+    });
+}
+
+function renderWlList(list) {
+    pfWlLoading.style.display = 'none';
+    /* Remove existing items */
+    var existing = pfWlList.querySelectorAll('.pfw-wl-item');
+    existing.forEach(function(el){ el.remove(); });
+    if (!list.length) {
+        var empty = document.createElement('div');
+        empty.className = 'pfw-wl-empty'; empty.id = 'pfWlEmpty';
+        empty.textContent = 'No watchlists yet.';
+        pfWlList.appendChild(empty);
+        return;
+    }
+    var emptyEl = pfWlList.querySelector('#pfWlEmpty');
+    if (emptyEl) emptyEl.remove();
+    list.forEach(function(wl) {
+        var div = document.createElement('div');
+        div.className = 'pfw-wl-item' + (wl.id === activeWlId ? ' active' : '');
+        div.setAttribute('data-id', wl.id);
+        div.innerHTML =
+            '<span class="pfw-wl-nm" title="'+escHtml(wl.name)+'">'+escHtml(wl.name)+'</span>'+
+            '<span class="pfw-wl-cnt">'+(wl.items ? wl.items.length : 0)+'</span>'+
+            '<div class="pfw-wl-acts">'+
+              '<button class="pfw-wl-act" data-action="rename" data-id="'+wl.id+'" title="Rename">&#9998;</button>'+
+              '<button class="pfw-wl-act" data-action="delete" data-id="'+wl.id+'" title="Delete">&#10005;</button>'+
+            '</div>';
+        div.addEventListener('click', function(ev) {
+            var btn = ev.target.closest('[data-action]');
+            if (btn) {
+                var act = btn.getAttribute('data-action');
+                var id = Number(btn.getAttribute('data-id'));
+                if (act === 'rename') startRename(id); else if (act === 'delete') deleteWl(id);
+                return;
+            }
+            selectWatchlist(wl.id);
+        });
+        pfWlList.appendChild(div);
+    });
+}
+
+function selectWatchlist(id) {
+    activeWlId = id;
+    var wl = watchlists.find(function(w){ return w.id === id; });
+    /* Highlight in sidebar */
+    pfWlList.querySelectorAll('.pfw-wl-item').forEach(function(el) {
+        el.classList.toggle('active', Number(el.getAttribute('data-id')) === id);
+    });
+    if (!wl) { pfRightEmpty.style.display=''; pfRightContent.style.display='none'; pfAddItemTopBtn.style.display='none'; return; }
+    pfRightEmpty.style.display = 'none';
+    pfRightContent.style.display = 'flex';
+    pfAddItemTopBtn.style.display = '';
+    pfActiveWlName.textContent = wl.name;
+    pfExportBtn.href = API+'/'+id+'/export.csv?watchlist_type='+WT;
+    renderItems(wl);
+    startAutoRefresh();
+}
+
+function renderItems(wl) {
+    var items = wl.items || [];
+    pfSumItems.textContent = items.length;
+    if (!items.length) {
+        pfTbody.innerHTML = '<tr><td colspan="12" style="text-align:center;padding:1.5rem;color:var(--zpl-muted);font-size:.75rem">No instruments. Click &ldquo;+ Add&rdquo; to begin.</td></tr>';
+        pfSumInvested.textContent = '—'; pfSumCurrent.textContent = '—';
+        pfSumPnl.textContent = '—'; pfSumPnlPct.textContent = '—';
+        pfSumPnl.className = 'v'; pfSumPnlPct.className = 'v';
+        return;
+    }
+    var totalInv = 0, totalCur = 0, totalPnl = 0;
+    var rows = items.map(function(it, idx) {
+        var inv = it.invested_value != null ? Number(it.invested_value) : 0;
+        var cur = it.current_value  != null ? Number(it.current_value)  : 0;
+        var pnl = it.pnl            != null ? Number(it.pnl)            : (cur - inv);
+        var pct = it.pnl_pct        != null ? Number(it.pnl_pct)        : (inv ? pnl/inv*100 : 0);
+        totalInv += inv; totalCur += cur; totalPnl += pnl;
+        var symDisplay = escHtml(it.tradingsymbol || it.label || '—');
+        var exchTag = it.exchange ? '<span class="exch-tag">'+escHtml(it.exchange)+'</span>' : '';
+        var typeTag = it.instrument_type ? '<span class="type-tag">'+escHtml(it.instrument_type)+'</span>' : '';
+        var pnlCls = pnl >= 0 ? 'pos' : 'neg';
+        var pctCls = pct >= 0 ? 'pos' : 'neg';
+        var pnlSign = pnl >= 0 ? '+' : '';
+        var ltp = (it.ltp > 0) ? fmt2(it.ltp) : '<span style="color:var(--zpl-muted)">—</span>';
+        return '<tr data-item-id="'+it.id+'">'+
+            '<td style="color:var(--zpl-muted)">'+(idx+1)+'</td>'+
+            '<td><span class="sym-tag">'+symDisplay+'</span> '+exchTag+' '+typeTag+'</td>'+
+            '<td style="color:var(--zpl-mid)">'+escHtml(it.expiry||'—')+'</td>'+
+            '<td style="color:var(--zpl-mid)">'+escHtml(it.strike ? String(it.strike) : '—')+'</td>'+
+            '<td class="num">'+fmt2(it.entry_price)+'</td>'+
+            '<td class="num">'+escHtml(String(it.quantity||1))+'</td>'+
+            '<td class="num">'+fmt2(inv||null)+'</td>'+
+            '<td class="num">'+ltp+'</td>'+
+            '<td class="num">'+fmt2(cur||null)+'</td>'+
+            '<td class="num '+pnlCls+'">'+pnlSign+fmt2(pnl)+'</td>'+
+            '<td class="num '+pctCls+'">'+fmtPct(pct)+'</td>'+
+            '<td><button class="tact" data-edit="'+it.id+'">Edit</button> <button class="tact del" data-del="'+it.id+'">Del</button></td>'+
+        '</tr>';
+    }).join('');
+    pfTbody.innerHTML = rows;
+    /* Bind row actions */
+    pfTbody.querySelectorAll('[data-edit]').forEach(function(btn) {
+        btn.addEventListener('click', function() { openEditModal(Number(btn.getAttribute('data-edit'))); });
+    });
+    pfTbody.querySelectorAll('[data-del]').forEach(function(btn) {
+        btn.addEventListener('click', function() { deleteItem(Number(btn.getAttribute('data-del'))); });
+    });
+    /* Summary */
+    var totalPct = totalInv ? totalPnl / totalInv * 100 : 0;
+    pfSumInvested.textContent = '₹' + fmt2(totalInv);
+    pfSumCurrent.textContent  = '₹' + fmt2(totalCur);
+    pfSumPnl.textContent      = (totalPnl >= 0 ? '+' : '') + '₹' + fmt2(totalPnl);
+    pfSumPnlPct.textContent   = fmtPct(totalPct);
+    pfSumPnl.className    = 'v ' + (totalPnl >= 0 ? 'pos' : 'neg');
+    pfSumPnlPct.className = 'v ' + (totalPct >= 0 ? 'pos' : 'neg');
+    var now = new Date();
+    pfLastRefresh.textContent = 'Updated ' + now.toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+}
+
+/* ── Auto refresh ──────────────────────────────────────────── */
+function startAutoRefresh() {
+    stopAutoRefresh();
+    autoRefreshTimer = setInterval(refreshActive, AUTO_REFRESH_MS);
+}
+function stopAutoRefresh() {
+    if (autoRefreshTimer) { clearInterval(autoRefreshTimer); autoRefreshTimer = null; }
+}
+function refreshActive() {
+    if (!activeWlId) return;
+    setStatus('Refreshing LTP...');
+    apiFetch(API+'?watchlist_type='+WT, {}, function(err, res) {
+        if (err || !res.ok) { setStatus('Refresh failed.'); return; }
+        watchlists = res.data.watchlists || [];
+        var wl = watchlists.find(function(w){ return w.id === activeWlId; });
+        if (wl) renderItems(wl);
+        setStatus('Prices refreshed.');
+    });
+}
+
+/* ── Create watchlist ──────────────────────────────────────── */
+pfNewWlBtn.addEventListener('click', function() {
+    var name = prompt('Watchlist name:');
+    if (!name || !name.trim()) return;
+    setStatus('Creating...');
+    apiFetch(API, {method:'POST', body:{name:name.trim(), watchlist_type:WT}}, function(err, res) {
+        if (err || !res.ok || !res.data.ok) { alert('Error: ' + ((res&&res.data&&res.data.message)||'Unknown')); setStatus('Create failed.'); return; }
+        var newId = res.data.id || null;
+        loadWatchlists(newId);
+    });
+});
+
+/* ── Rename watchlist ──────────────────────────────────────── */
+function startRename(id) {
+    var wl = watchlists.find(function(w){ return w.id===id; });
+    if (!wl) return;
+    var name = prompt('New name:', wl.name);
+    if (!name || !name.trim() || name.trim() === wl.name) return;
+    setStatus('Renaming...');
+    apiFetch(API+'/'+id+'?watchlist_type='+WT, {method:'PATCH', body:{name:name.trim(), watchlist_type:WT}}, function(err, res) {
+        if (err || !res.ok || !res.data.ok) { alert('Rename failed.'); setStatus('Rename failed.'); return; }
+        loadWatchlists(id);
+    });
+}
+pfRenameWlBtn.addEventListener('click', function() { if (activeWlId) startRename(activeWlId); });
+
+/* ── Delete watchlist ──────────────────────────────────────── */
+function deleteWl(id) {
+    var wl = watchlists.find(function(w){ return w.id===id; });
+    if (!wl) return;
+    if (!confirm('Delete watchlist "'+wl.name+'" and all its items?')) return;
+    setStatus('Deleting...');
+    apiFetch(API+'/'+id+'?watchlist_type='+WT, {method:'DELETE'}, function(err, res) {
+        if (err || !res.ok) { alert('Delete failed: '+((res&&res.data&&res.data.message)||'Unknown error')); setStatus('Delete failed.'); return; }
+        if (activeWlId === id) { activeWlId = null; pfRightEmpty.style.display=''; pfRightContent.style.display='none'; pfAddItemTopBtn.style.display='none'; stopAutoRefresh(); }
+        loadWatchlists(null);
+    });
+}
+pfDeleteWlBtn.addEventListener('click', function() { if (activeWlId) deleteWl(activeWlId); });
+
+/* ── Refresh button ────────────────────────────────────────── */
+pfRefreshBtn.addEventListener('click', refreshActive);
+
+/* ── Modal open/close ──────────────────────────────────────── */
+function openAddModal() {
+    pfEditItemId.value = '';
+    pfModalTitle.textContent = 'ADD INSTRUMENT';
+    pfSaveItemBtn.textContent = 'Add to Watchlist';
+    pfEntryPrice.value = '';
+    pfQty.value = '1';
+    pfEntryAt.value = nowLocal();
+    pfNotes.value = '';
+    exEl.value = '';
+    resetCascadeDownstream(1);
+    setCascadeStatus('Choose exchange to begin.');
+    pfModal.style.display = 'flex';
+}
+function openEditModal(itemId) {
+    var wl = watchlists.find(function(w){ return w.id === activeWlId; });
+    if (!wl) return;
+    var it = (wl.items||[]).find(function(i){ return i.id === itemId; });
+    if (!it) return;
+    pfEditItemId.value = String(itemId);
+    pfModalTitle.textContent = 'EDIT INSTRUMENT';
+    pfSaveItemBtn.textContent = 'Save Changes';
+    pfEntryPrice.value = it.entry_price != null ? String(it.entry_price) : '';
+    pfQty.value = it.quantity != null ? String(it.quantity) : '1';
+    pfNotes.value = it.notes || '';
+    if (it.entry_at_ist) {
+        /* Convert "2026-03-25 09:15:00" → "2026-03-25T09:15" */
+        pfEntryAt.value = String(it.entry_at_ist).replace(' ', 'T').substring(0, 16);
+    } else { pfEntryAt.value = nowLocal(); }
+    /* Pre-fill cascade to show what was selected */
+    exEl.value = '';
+    resetCascadeDownstream(1);
+    setCascadeStatus('Editing: '+(it.tradingsymbol||it.label||'?')+'. Cascade locked in edit mode.');
+    tokenEl.value = String(it.instrument_token || '');
+    symEl.value = it.tradingsymbol || it.label || '';
+    /* Disable cascade in edit mode */
+    exEl.disabled = true; segEl.disabled = true; typeEl.disabled = true;
+    symEl.disabled = true; expiryEl.disabled = true; strikeEl.disabled = true;
+    pfModal.style.display = 'flex';
+}
+function closeModal() {
+    pfModal.style.display = 'none';
+    /* Re-enable cascade for next open */
+    exEl.disabled = false;
+    setDisabledState();
+}
+pfModalCloseBtn.addEventListener('click', closeModal);
+pfCancelItemBtn.addEventListener('click', closeModal);
+pfModal.addEventListener('click', function(ev){ if(ev.target===pfModal) closeModal(); });
+pfAddItemBtn.addEventListener('click', openAddModal);
+pfAddItemTopBtn.addEventListener('click', openAddModal);
+
+/* ── Save item ─────────────────────────────────────────────── */
+pfSaveItemBtn.addEventListener('click', function() {
+    var editId = (pfEditItemId.value||'').trim();
+    if (editId) {
+        /* PATCH existing */
+        var body = {
+            label:      (symEl.value||'').trim(),
+            quantity:   Number(pfQty.value)||1,
+            entryPrice: parseFloat(pfEntryPrice.value)||0,
+            entryAt:    pfEntryAt.value||'',
+            notes:      pfNotes.value||'',
+            watchlist_type: WT
+        };
+        setStatus('Saving...');
+        apiFetch(API+'/'+activeWlId+'/items/'+editId, {method:'PATCH', body:body}, function(err, res) {
+            if (err || !res.ok || !res.data.ok) { alert('Save failed: '+((res&&res.data&&res.data.message)||'Unknown')); setStatus('Save failed.'); return; }
+            closeModal(); loadWatchlists(activeWlId);
+        });
+        return;
+    }
+    /* POST new */
+    var token = (tokenEl.value||'').trim();
+    var sym   = (symEl.value||'').trim();
+    if (!sym) { alert('Select a symbol first.'); return; }
+    if (!token) { alert('Symbol not fully resolved — please wait for the cascade to finish, or re-select the symbol.'); return; }
+    var body = {
+        label:        sym,
+        securityId:   token,
+        watchlist_type: WT,
+        quantity:     Number(pfQty.value)||1,
+        entryPrice:   parseFloat(pfEntryPrice.value)||0,
+        entryAt:      pfEntryAt.value||'',
+        notes:        pfNotes.value||''
+    };
+    setStatus('Adding...');
+    apiFetch(API+'/'+activeWlId+'/items', {method:'POST', body:body}, function(err, res) {
+        if (err || !res.ok || !res.data.ok) { alert('Add failed: '+((res&&res.data&&res.data.message)||'Unknown')); setStatus('Add failed.'); return; }
+        closeModal(); loadWatchlists(activeWlId);
+    });
+});
+
+/* ── Delete item ───────────────────────────────────────────── */
+function deleteItem(itemId) {
+    if (!confirm('Remove this instrument from the watchlist?')) return;
+    setStatus('Removing...');
+    apiFetch(API+'/'+activeWlId+'/items/'+itemId, {method:'DELETE'}, function(err, res) {
+        if (err || !res.ok) { alert('Delete failed.'); setStatus('Delete failed.'); return; }
+        loadWatchlists(activeWlId);
+    });
+}
+
+/* ── Import CSV ────────────────────────────────────────────── */
+pfImportBtn.addEventListener('click', function() {
+    if (!activeWlId) { alert('Select a watchlist first.'); return; }
+    pfImportFile.value = ''; pfImportFile.click();
+});
+pfImportFile.addEventListener('change', function() {
+    var file = pfImportFile.files[0];
+    if (!file) return;
+    var fd = new FormData();
+    fd.append('csv_file', file);
+    fd.append('watchlist_type', WT);
+    setStatus('Importing CSV...');
+    apiFetch(API+'/'+activeWlId+'/import_csv', {method:'POST', body:fd}, function(err, res) {
+        if (err || !res.ok || !res.data.ok) { alert('Import failed: '+((res&&res.data&&res.data.message)||'Unknown')); setStatus('Import failed.'); return; }
+        var msg = res.data.message || 'Import complete.';
+        setStatus(msg);
+        loadWatchlists(activeWlId);
+    });
+});
+
+/* ── Init ──────────────────────────────────────────────────── */
+initCascade();
+loadWatchlists(null);
+
+})();
+</script>
+{% endblock %}

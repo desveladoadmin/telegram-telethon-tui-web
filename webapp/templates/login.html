@@ -1,0 +1,537 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+/* ═══ Bloomberg Terminal Login ═══ */
+.lg-wrap{min-height:calc(100vh - 60px);display:flex;align-items:center;justify-content:center;padding:1rem;background:#0d1117;position:relative;z-index:1;overflow:hidden}
+/* Animated background canvas */
+.lg-bg-canvas{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.lg-bg-canvas .ticker-line{position:absolute;white-space:nowrap;font-family:'SFMono-Regular',Consolas,'Courier New',monospace;font-size:11px;opacity:.15;color:#ffffff;animation:tickerScroll linear infinite;letter-spacing:.03em;font-weight:800}
+.lg-light .lg-bg-canvas .ticker-line{color:#1a3a6e;opacity:.12;font-weight:700}
+@keyframes tickerScroll{0%{transform:translateX(100vw)}100%{transform:translateX(-200%)}}
+/* Floating chart patterns */
+.lg-bg-canvas .chart-pattern{position:absolute;opacity:.12;color:#ffffff;font-size:10px;font-family:'SFMono-Regular',monospace;line-height:1.1;white-space:pre;animation:floatUp 25s linear infinite;font-weight:700}
+.lg-light .lg-bg-canvas .chart-pattern{color:#1a3a6e;opacity:.10;font-weight:700}
+@keyframes floatUp{0%{transform:translateY(100vh) rotate(0deg);opacity:0}10%{opacity:.04}90%{opacity:.04}100%{transform:translateY(-100vh) rotate(3deg);opacity:0}}
+/* Pulse dots */
+.lg-bg-canvas .pulse-dot{position:absolute;width:4px;height:4px;border-radius:50%;background:#ffffff;opacity:0;animation:pulseDot 4s ease-in-out infinite}
+.lg-light .lg-bg-canvas .pulse-dot{background:#1a3a6e;opacity:.15}
+@keyframes pulseDot{0%,100%{opacity:0;transform:scale(0)}50%{opacity:.2;transform:scale(3)}}
+/* Large ASCII art images */
+.lg-bg-canvas .ascii-art{position:absolute;font-family:'SFMono-Regular',Consolas,monospace;white-space:pre;line-height:1.15;opacity:.07;color:#1a3a6e;pointer-events:none;font-weight:700}
+.lg-light .lg-bg-canvas .ascii-art{color:#1a3a6e;opacity:.08}
+.lg-bg-canvas .ascii-art.anim-wander{animation:artWander 35s ease-in-out infinite alternate}
+.lg-bg-canvas .ascii-art.anim-orbit{animation:artOrbit 45s linear infinite}
+.lg-bg-canvas .ascii-art.anim-zigzag{animation:artZigzag 28s ease-in-out infinite}
+.lg-bg-canvas .ascii-art.anim-rise{animation:artRise 40s linear infinite}
+.lg-bg-canvas .ascii-art.anim-drift{animation:artDriftAcross 50s linear infinite}
+@keyframes artWander{0%{transform:translate(0,0) rotate(-2deg) scale(1)}25%{transform:translate(60px,-40px) rotate(1deg) scale(1.05)}50%{transform:translate(-30px,-80px) rotate(-1deg) scale(0.95)}75%{transform:translate(40px,20px) rotate(2deg) scale(1.02)}100%{transform:translate(-20px,40px) rotate(-1.5deg) scale(1)}}
+@keyframes artOrbit{0%{transform:translate(0,0) rotate(0deg)}25%{transform:translate(80px,-50px) rotate(3deg)}50%{transform:translate(0,-100px) rotate(0deg)}75%{transform:translate(-80px,-50px) rotate(-3deg)}100%{transform:translate(0,0) rotate(0deg)}}
+@keyframes artZigzag{0%{transform:translate(0,0) rotate(0)}14%{transform:translate(50px,-30px) rotate(1deg)}28%{transform:translate(0,-60px) rotate(-1deg)}42%{transform:translate(-50px,-30px) rotate(1deg)}57%{transform:translate(-50px,30px) rotate(-1deg)}71%{transform:translate(0,60px) rotate(1deg)}85%{transform:translate(50px,30px) rotate(-1deg)}100%{transform:translate(0,0) rotate(0)}}
+@keyframes artRise{0%{transform:translateY(100vh) rotate(0);opacity:0}5%{opacity:.08}50%{transform:translateY(-10vh) rotate(2deg);opacity:.08}95%{opacity:.08}100%{transform:translateY(-120vh) rotate(-1deg);opacity:0}}
+@keyframes artDriftAcross{0%{transform:translate(100vw,0) rotate(0)}50%{transform:translate(-20vw,30px) rotate(2deg)}100%{transform:translate(-150vw,0) rotate(-1deg)}}
+/* Typewriter build effect */
+.lg-bg-canvas .ascii-art.anim-build{overflow:hidden;animation:artBuild 12s steps(20) infinite alternate}
+@keyframes artBuild{0%{max-height:0;opacity:0}10%{opacity:.08}100%{max-height:200px;opacity:.08}}
+/* Card glow */
+.lg-card{position:relative;z-index:2}
+.lg-light .lg-wrap{background:linear-gradient(135deg,#e8edf5 0%,#f0f4f9 30%,#e4ecf7 70%,#edf1f7 100%)}
+.lg-card{width:min(440px,100%);background:#161b22;border:1px solid #30363d;border-radius:6px;overflow:hidden;box-shadow:0 16px 48px rgba(0,0,0,.4)}
+/* Header */
+.lg-header{background:#1a2332;padding:1rem 1.25rem;border-bottom:1px solid #30363d;display:flex;align-items:center;gap:.6rem}
+.lg-logo{width:28px;height:28px;border-radius:5px;background:#387ed1;display:flex;align-items:center;justify-content:center;font-weight:900;color:#fff;font-size:11px;letter-spacing:.05em;flex-shrink:0}
+.lg-title{font-size:13px;font-weight:700;color:#e6edf3;letter-spacing:.04em}
+.lg-sub{font-size:9.5px;color:#8b949e;letter-spacing:.06em;text-transform:uppercase;font-weight:600}
+/* Status strip */
+.lg-strip{display:flex;align-items:center;gap:0;padding:0 1.25rem;height:28px;background:#0d1117;border-bottom:1px solid #21262d;overflow-x:auto;scrollbar-width:none}
+.lg-strip::-webkit-scrollbar{display:none}
+.lg-strip-item{display:flex;align-items:center;gap:4px;padding:0 10px;height:100%;border-right:1px solid #21262d;font-size:9.5px;color:#8b949e;white-space:nowrap;flex-shrink:0}
+.lg-strip-item:last-child{border-right:none}
+.lg-strip-item .dot{width:5px;height:5px;border-radius:50%;background:#3fb950;flex-shrink:0}
+.lg-strip-item .v{color:#c9d1d9;font-weight:600;font-family:'SFMono-Regular',Consolas,monospace}
+/* Body */
+.lg-body{padding:1.25rem}
+/* Tab bar */
+.lg-tabs{display:flex;gap:2px;margin-bottom:1rem;background:#0d1117;border:1px solid #21262d;border-radius:4px;padding:2px}
+.lg-tab{flex:1;text-align:center;padding:6px 0;font-size:11px;font-weight:600;color:#8b949e;background:transparent;border:none;border-radius:3px;cursor:pointer;transition:all .12s;letter-spacing:.02em}
+.lg-tab:hover{color:#c9d1d9}
+.lg-tab.act{background:#21262d;color:#e6edf3}
+/* Form */
+.lg-label{display:block;font-size:9.5px;font-weight:700;color:#8b949e;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+.lg-input{width:100%;height:32px;padding:0 10px;background:#0d1117;border:1px solid #30363d;border-radius:4px;color:#e6edf3;font-size:12px;font-family:'SFMono-Regular',Consolas,monospace;outline:none;transition:border-color .15s}
+.lg-input:focus{border-color:#387ed1;box-shadow:0 0 0 2px rgba(56,126,209,.15)}
+.lg-input::placeholder{color:#484f58}
+.lg-field{margin-bottom:12px}
+.lg-btn{width:100%;height:34px;background:#387ed1;color:#fff;border:none;border-radius:4px;font-size:11.5px;font-weight:600;cursor:pointer;transition:background .12s;letter-spacing:.02em;display:flex;align-items:center;justify-content:center;gap:6px}
+.lg-btn:hover{background:#2d6bbf}
+.lg-btn:active{background:#2560b0}
+.lg-btn-outline{background:transparent;border:1px solid #30363d;color:#c9d1d9}
+.lg-btn-outline:hover{background:#21262d;border-color:#484f58}
+.lg-btn-danger{background:transparent;border:1px solid #f85149;color:#f85149}
+.lg-btn-danger:hover{background:rgba(248,81,73,.1)}
+/* Links */
+.lg-links{display:flex;justify-content:space-between;margin-top:12px}
+.lg-links a{font-size:10.5px;color:#58a6ff;text-decoration:none;transition:color .12s}
+.lg-links a:hover{color:#79c0ff}
+/* Footer */
+.lg-footer{padding:10px 1.25rem;border-top:1px solid #21262d;display:flex;align-items:center;justify-content:space-between;background:#0d1117}
+.lg-footer-text{font-size:9px;color:#484f58;letter-spacing:.05em;text-transform:uppercase;font-weight:600}
+/* Session modal */
+/* Modal must sit above the dark login background */
+.lg-modal{z-index:1060 !important}
+.lg-modal .modal-backdrop,.modal-backdrop{z-index:1055 !important}
+.lg-modal .modal-dialog{z-index:1061 !important}
+.lg-modal .modal-content{border:0;border-radius:6px;overflow:hidden;background:#161b22;box-shadow:0 20px 60px rgba(0,0,0,.5);border:1px solid #30363d}
+.lg-modal .modal-header{background:#1a2332;padding:.75rem 1rem;border-bottom:1px solid #30363d}
+.lg-modal .modal-header .modal-title{color:#e6edf3;font-size:12px;font-weight:700}
+.lg-modal .modal-header .btn-close{filter:invert(1) brightness(2);opacity:.5}
+.lg-modal .modal-body{padding:1rem;background:#161b22}
+.lg-session-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.lg-session-card{background:#0d1117;border:1px solid #21262d;border-radius:4px;padding:8px 10px}
+.lg-session-card .k{font-size:9px;color:#8b949e;text-transform:uppercase;letter-spacing:.06em;font-weight:700;margin-bottom:2px;display:block}
+.lg-session-card .v{color:#c9d1d9;font-size:11.5px;font-weight:600;word-break:break-word;font-family:'SFMono-Regular',Consolas,monospace}
+.lg-session-note{background:#0d1117;border:1px solid #21262d;border-radius:4px;padding:8px 10px;font-size:11px;color:#8b949e;line-height:1.5;margin-bottom:10px}
+.lg-session-note strong{color:#f0883e}
+.lg-modal .modal-footer{padding:.75rem 1rem;border-top:1px solid #21262d;background:#0d1117;display:flex;gap:8px}
+.lg-modal .modal-footer .lg-btn{flex:1}
+/* ═══ Light Mode ═══ */
+.lg-light .lg-wrap{background:#f0f2f5}
+.lg-light .lg-card{background:#fff;border-color:#d0d7de;box-shadow:0 12px 36px rgba(0,0,0,.08)}
+.lg-light .lg-header{background:linear-gradient(135deg,#1a2332 0%,#24364e 100%)}
+.lg-light .lg-strip{background:#f6f8fa;border-color:#d0d7de}
+.lg-light .lg-strip-item{color:#656d76;border-color:#d0d7de}
+.lg-light .lg-strip-item .v{color:#1f2328}
+.lg-light .lg-body{background:#fff}
+.lg-light .lg-tabs{background:#f6f8fa;border-color:#d0d7de}
+.lg-light .lg-tab{color:#656d76}
+.lg-light .lg-tab:hover{color:#1f2328}
+.lg-light .lg-tab.act{background:#fff;color:#1f2328;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.lg-light .lg-label{color:#656d76}
+.lg-light .lg-input{background:#f6f8fa;border-color:#d0d7de;color:#1f2328}
+.lg-light .lg-input:focus{border-color:#387ed1;background:#fff}
+.lg-light .lg-input::placeholder{color:#8b949e}
+.lg-light .lg-links a{color:#0969da}
+.lg-light .lg-links a:hover{color:#0550ae}
+.lg-light .lg-footer{background:#f6f8fa;border-color:#d0d7de}
+.lg-light .lg-footer-text{color:#8b949e}
+.lg-light .lg-btn-outline{border-color:#d0d7de;color:#1f2328}
+.lg-light .lg-btn-outline:hover{background:#f6f8fa;border-color:#8b949e}
+/* Light mode toggle button */
+.lg-theme-toggle{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:50%;border:1px solid #30363d;background:rgba(255,255,255,.06);color:#8b949e;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;transition:all .15s;z-index:5}
+.lg-theme-toggle:hover{background:rgba(255,255,255,.12);color:#e6edf3}
+.lg-light .lg-theme-toggle{border-color:#d0d7de;background:rgba(0,0,0,.04);color:#656d76}
+.lg-light .lg-theme-toggle:hover{background:rgba(0,0,0,.08);color:#1f2328}
+/* Light session conflict inline */
+.lg-light [style*="background:#1c1209"]{background:#fff8e1 !important;border-color:#f0883e !important}
+.lg-light [style*="background:#0d1117"][style*="border:1px solid #21262d"]{background:#f6f8fa !important;border-color:#d0d7de !important}
+.lg-light [style*="color:#c9d1d9"]{color:#1f2328 !important}
+/* Responsive */
+@media(max-width:480px){
+    .lg-wrap{padding:.5rem}
+    .lg-card{border-radius:0;border:none}
+    .lg-session-grid{grid-template-columns:1fr}
+    .lg-strip{padding:0 .75rem}
+}
+/* ── Dark mode overrides for the [data-zpl-theme="dark"] app shell ── */
+/* login page is already dark by default; only light-mode (.lg-light) needs reverting */
+[data-zpl-theme="dark"] .lg-light .lg-wrap { background: #0d1117 !important; }
+[data-zpl-theme="dark"] .lg-light .lg-card { background: #161b22 !important; border-color: #30363d !important; }
+[data-zpl-theme="dark"] .lg-light .lg-header { background: #1a2332 !important; }
+[data-zpl-theme="dark"] .lg-light .lg-strip { background: #0d1117 !important; border-color: #21262d !important; }
+[data-zpl-theme="dark"] .lg-light .lg-strip-item { color: #8b949e !important; border-color: #21262d !important; }
+[data-zpl-theme="dark"] .lg-light .lg-body { background: #161b22 !important; }
+[data-zpl-theme="dark"] .lg-light .lg-tabs { background: #0d1117 !important; border-color: #21262d !important; }
+[data-zpl-theme="dark"] .lg-light .lg-tab { color: #8b949e !important; }
+[data-zpl-theme="dark"] .lg-light .lg-tab.act { background: #21262d !important; color: #e6edf3 !important; }
+[data-zpl-theme="dark"] .lg-light .lg-input { background: #0d1117 !important; border-color: #30363d !important; color: #e6edf3 !important; }
+[data-zpl-theme="dark"] .lg-light .lg-footer { background: #0d1117 !important; border-color: #21262d !important; }
+</style>
+
+<div class="lg-wrap">
+    <!-- Animated market background -->
+    <div class="lg-bg-canvas" id="lgBgCanvas"></div>
+    <!-- Theme toggle -->
+    <button class="lg-theme-toggle" id="lgThemeBtn" title="Toggle light/dark mode" onclick="lgToggleTheme()">&#9789;</button>
+    <div class="lg-card">
+        <!-- Header -->
+        <div class="lg-header">
+            <div class="lg-logo">ZPL</div>
+            <div>
+                <div class="lg-title">Desvelado ZPL Terminal</div>
+                <div class="lg-sub">Secure Trading & Operations Platform</div>
+            </div>
+        </div>
+
+        <!-- Status strip -->
+        <div class="lg-strip">
+            <div class="lg-strip-item"><span class="dot"></span> <span class="v">ONLINE</span></div>
+            <div class="lg-strip-item">SYS <span class="v">v2.5.7</span></div>
+            <div class="lg-strip-item">SSL <span class="v">TLS 1.3</span></div>
+            <div class="lg-strip-item" id="lg-clock">--:--:-- IST</div>
+        </div>
+
+        <!-- Body -->
+        <div class="lg-body">
+            {% if existing_login_detected %}
+            <!-- Session conflict alert — inline fallback -->
+            <div style="background:#1c1209;border:1px solid #f0883e;border-radius:4px;padding:10px 12px;margin-bottom:12px">
+                <div style="font-size:9px;color:#f0883e;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px">&#9888; EXISTING SESSION DETECTED</div>
+                <div style="font-size:11px;color:#c9d1d9;margin-bottom:8px">Account <strong style="color:#58a6ff">{{ detected_username }}</strong> is already logged in from another device.</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">
+                    <div style="background:#0d1117;border:1px solid #21262d;border-radius:3px;padding:6px 8px">
+                        <div style="font-size:8px;color:#8b949e;text-transform:uppercase;letter-spacing:.06em;font-weight:700">Device</div>
+                        <div style="font-size:10.5px;color:#c9d1d9;font-weight:600;font-family:monospace;margin-top:2px">{{ existing_login_details.device if existing_login_details else 'Unknown' }}</div>
+                    </div>
+                    <div style="background:#0d1117;border:1px solid #21262d;border-radius:3px;padding:6px 8px">
+                        <div style="font-size:8px;color:#8b949e;text-transform:uppercase;letter-spacing:.06em;font-weight:700">Active Since</div>
+                        <div style="font-size:10.5px;color:#c9d1d9;font-weight:600;font-family:monospace;margin-top:2px">{{ existing_login_details.login_at if existing_login_details else 'Unknown' }}</div>
+                    </div>
+                    <div style="background:#0d1117;border:1px solid #21262d;border-radius:3px;padding:6px 8px">
+                        <div style="font-size:8px;color:#8b949e;text-transform:uppercase;letter-spacing:.06em;font-weight:700">Location</div>
+                        <div style="font-size:10.5px;color:#c9d1d9;font-weight:600;font-family:monospace;margin-top:2px">{{ existing_login_details.location if existing_login_details else 'Unknown' }}</div>
+                    </div>
+                    <div style="background:#0d1117;border:1px solid #21262d;border-radius:3px;padding:6px 8px">
+                        <div style="font-size:8px;color:#8b949e;text-transform:uppercase;letter-spacing:.06em;font-weight:700">IP / Network</div>
+                        <div style="font-size:10.5px;color:#c9d1d9;font-weight:600;font-family:monospace;margin-top:2px">{{ existing_login_details.ip if existing_login_details else 'Unknown' }}</div>
+                    </div>
+                </div>
+                <div style="display:flex;gap:6px">
+                    <form method="POST" action="{{ url_for('confirm_login_session') }}" style="flex:1;margin:0">
+                        <input type="hidden" name="session_mode" value="multi">
+                        <button type="submit" class="lg-btn lg-btn-outline" style="width:100%;height:30px;font-size:10.5px">KEEP BOTH SESSIONS</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('confirm_login_session') }}" style="flex:1;margin:0">
+                        <input type="hidden" name="session_mode" value="single">
+                        <button type="submit" class="lg-btn lg-btn-danger" style="width:100%;height:30px;font-size:10.5px">TERMINATE &amp; LOGIN HERE</button>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+            <!-- Login method tabs -->
+            <div class="lg-tabs">
+                <button class="lg-tab act" id="lgTabPwd" onclick="lgSetMethod('password')">PASSWORD</button>
+                <button class="lg-tab" id="lgTabCode" onclick="lgSetMethod('secret')">SECRET CODE</button>
+            </div>
+
+            <!-- Password pane -->
+            <div id="lgPanePwd">
+                <form method="POST">
+                    <input type="hidden" name="login_method" value="password">
+                    <div class="lg-field">
+                        <label class="lg-label">Username</label>
+                        <input type="text" name="username" class="lg-input" required autofocus placeholder="Enter username" autocomplete="username">
+                    </div>
+                    <div class="lg-field">
+                        <label class="lg-label">Password</label>
+                        <input type="password" name="password" class="lg-input" required placeholder="Enter password" autocomplete="current-password">
+                    </div>
+                    <button type="submit" class="lg-btn">
+                        <span style="font-size:10px">&#9656;</span> AUTHENTICATE
+                    </button>
+                </form>
+                <div class="lg-links">
+                    <a href="{{ url_for('forgot_password') }}">Forgot password?</a>
+                    <a href="{{ url_for('master_recovery') }}">Master recovery</a>
+                </div>
+            </div>
+
+            <!-- Secret code pane -->
+            <div id="lgPaneCode" style="display:none">
+                <form method="POST">
+                    <input type="hidden" name="login_method" value="secret">
+                    <div class="lg-field">
+                        <label class="lg-label">Secret Login Code</label>
+                        <input type="text" name="secret_code" class="lg-input" style="text-transform:uppercase;letter-spacing:.1em" minlength="4" maxlength="32" required placeholder="DAZPL-XXXXXX" autocomplete="off">
+                    </div>
+                    <button type="submit" class="lg-btn">
+                        <span style="font-size:10px">&#9656;</span> AUTHENTICATE WITH CODE
+                    </button>
+                </form>
+                <div style="font-size:10px;color:#484f58;margin-top:10px;text-align:center">
+                    Request your secret code from the System Administrator.
+                </div>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="lg-footer">
+            <span class="lg-footer-text">Desvelado Advisory</span>
+            <span class="lg-footer-text" id="lg-date">--</span>
+        </div>
+    </div>
+</div>
+
+{% if existing_login_detected %}
+<div class="modal fade lg-modal" id="existingLoginModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" style="max-width:480px">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <div style="font-size:9px;color:#f0883e;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:4px">&#9888; ACTIVE SESSION DETECTED</div>
+          <div class="modal-title">Account <span style="color:#58a6ff;font-family:monospace">{{ detected_username }}</span> is already logged in</div>
+        </div>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <div class="lg-session-grid">
+          <div class="lg-session-card">
+            <span class="k">Device</span>
+            <div class="v">{{ existing_login_details.device if existing_login_details else 'Unknown' }}</div>
+          </div>
+          <div class="lg-session-card">
+            <span class="k">Active Since</span>
+            <div class="v">{{ existing_login_details.login_at if existing_login_details else 'Unknown' }}</div>
+          </div>
+          <div class="lg-session-card">
+            <span class="k">Location</span>
+            <div class="v">{{ existing_login_details.location if existing_login_details else 'Unknown' }}</div>
+          </div>
+          <div class="lg-session-card">
+            <span class="k">Network</span>
+            <div class="v">{{ existing_login_details.network if existing_login_details else 'Unknown' }}</div>
+          </div>
+        </div>
+        {% if existing_login_details and existing_login_details.ip %}
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
+          <div class="lg-session-card" style="flex:1">
+            <span class="k">IP Address</span>
+            <div class="v">{{ existing_login_details.ip }}</div>
+          </div>
+          <div class="lg-session-card" style="flex:1">
+            <span class="k">Account</span>
+            <div class="v">{{ detected_username }}</div>
+          </div>
+        </div>
+        {% endif %}
+        <div class="lg-session-note">
+          <strong>Warning:</strong> Another session is active for this account. Choose to keep both sessions running or terminate existing sessions and continue with this device only.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <form method="POST" action="{{ url_for('confirm_login_session') }}" class="m-0" style="flex:1">
+          <input type="hidden" name="session_mode" value="multi">
+          <button type="submit" class="lg-btn lg-btn-outline" style="width:100%">KEEP BOTH</button>
+        </form>
+        <form method="POST" action="{{ url_for('confirm_login_session') }}" class="m-0" style="flex:1">
+          <input type="hidden" name="session_mode" value="single">
+          <button type="submit" class="lg-btn lg-btn-danger" style="width:100%">TERMINATE &amp; LOGIN</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<script>
+(function(){
+    /* Theme toggle */
+    window.lgToggleTheme = function() {
+        var wrap = document.querySelector('.lg-wrap');
+        var btn = document.getElementById('lgThemeBtn');
+        var isLight = wrap.parentElement.classList.toggle('lg-light');
+        btn.innerHTML = isLight ? '&#9790;' : '&#9789;';
+        try { localStorage.setItem('zpl_login_theme', isLight ? 'light' : 'dark'); } catch(e) {}
+    };
+    /* Restore saved theme */
+    /* Default: light mode */
+    try {
+        var saved = localStorage.getItem('zpl_login_theme');
+        if (saved !== 'dark') {
+            document.querySelector('.lg-wrap').parentElement.classList.add('lg-light');
+            document.getElementById('lgThemeBtn').innerHTML = '&#9790;';
+        }
+    } catch(e) {
+        document.querySelector('.lg-wrap').parentElement.classList.add('lg-light');
+        document.getElementById('lgThemeBtn').innerHTML = '&#9790;';
+    }
+
+    /* Tab switching */
+    window.lgSetMethod = function(mode) {
+        var pwd = document.getElementById('lgPanePwd');
+        var code = document.getElementById('lgPaneCode');
+        var tabPwd = document.getElementById('lgTabPwd');
+        var tabCode = document.getElementById('lgTabCode');
+        if (mode === 'secret') {
+            pwd.style.display = 'none'; code.style.display = 'block';
+            tabPwd.classList.remove('act'); tabCode.classList.add('act');
+            var inp = code.querySelector('input[name="secret_code"]');
+            if (inp) inp.focus();
+        } else {
+            code.style.display = 'none'; pwd.style.display = 'block';
+            tabCode.classList.remove('act'); tabPwd.classList.add('act');
+            var inp = pwd.querySelector('input[name="username"]');
+            if (inp) inp.focus();
+        }
+    };
+
+    /* Live clock */
+    function updateClock() {
+        var now = new Date();
+        var h = String(now.getHours()).padStart(2,'0');
+        var m = String(now.getMinutes()).padStart(2,'0');
+        var s = String(now.getSeconds()).padStart(2,'0');
+        var el = document.getElementById('lg-clock');
+        if (el) el.innerHTML = '<span class="v">' + h + ':' + m + ':' + s + '</span> IST';
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    /* Date */
+    var dateEl = document.getElementById('lg-date');
+    if (dateEl) {
+        var d = new Date();
+        dateEl.textContent = d.toLocaleDateString('en-IN', {day:'2-digit', month:'short', year:'numeric'}).toUpperCase();
+    }
+
+    /* Session modal — move to body root so it sits above everything */
+    var modalEl = document.getElementById('existingLoginModal');
+    if (modalEl) {
+        document.body.appendChild(modalEl);
+        if (window.bootstrap) {
+            new bootstrap.Modal(modalEl, {backdrop: 'static', keyboard: false}).show();
+        }
+    }
+
+    /* Keyboard: Enter on code field auto-submits */
+    document.querySelectorAll('.lg-input').forEach(function(inp) {
+        inp.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                var form = inp.closest('form');
+                if (form) form.requestSubmit();
+            }
+        });
+    });
+
+    /* ═══ Animated Market Background ═══ */
+    (function(){
+        var canvas = document.getElementById('lgBgCanvas');
+        if (!canvas) return;
+
+        var symbols = [
+            'NIFTY 23,480.25 \u25B2+1.2%', 'BANKNIFTY 51,230.50 \u25B2+0.8%', 'SENSEX 77,150.00 \u25BC-0.3%',
+            'RELIANCE 2,845.30 \u25B2+2.1%', 'TCS 3,920.15 \u25B2+0.5%', 'INFY 1,680.40 \u25BC-1.1%',
+            'HDFC 1,520.80 \u25B2+0.9%', 'ICICI 1,290.55 \u25B2+1.5%', 'SBIN 780.25 \u25BC-0.4%',
+            'ITC 438.60 \u25B2+0.7%', 'ADANI 2,680.90 \u25B2+3.2%', 'TATAMOTORS 725.45 \u25BC-0.6%',
+            'WIPRO 465.30 \u25B2+1.8%', 'HCLTECH 1,845.70 \u25B2+0.4%', 'BAJFINANCE 7,520.00 \u25BC-0.9%',
+            'MARUTI 12,450.25 \u25B2+1.3%', 'LT 3,680.50 \u25B2+0.6%', 'TITAN 3,290.80 \u25BC-0.2%',
+            'SUNPHARMA 1,780.40 \u25B2+2.0%', 'POWERGRID 315.60 \u25B2+0.8%',
+            'PE:22800 \u20B9145.50', 'CE:23500 \u20B9210.25', 'STRADDLE:23200 \u20B9355.75',
+            'VIX 12.45 \u25BC-5.2%', 'USD/INR 83.42 \u25B2+0.1%', 'GOLD 72,450 \u25B2+0.3%',
+        ];
+
+        var charts = [
+            '    \u2571\n   \u2571 \n  \u2571  \n \u2571   \n\u2571    ',
+            '\u2572    \n \u2572   \n  \u2572  \n   \u2572 \n    \u2572',
+            ' \u2571\u2572  \n\u2571  \u2572 \n    \u2572\n   \u2571 \n  \u2571  ',
+            '\u2502\u2588\u2502 \u2502\n\u2502\u2588\u2502\u2588\u2502\n\u2502\u2588\u2502\u2588\u2502\n\u2588\u2588\u2588\u2588\u2588',
+            '\u250C\u2500\u2500\u2510\n\u2502\u25B2\u25B2\u2502\n\u2502\u25B2 \u2502\n\u2514\u2500\u2500\u2518',
+            '+2.1% \u25B2\n+0.8% \u25B2\n-0.3% \u25BC\n+1.5% \u25B2\n-1.1% \u25BC',
+        ];
+
+        // Large ASCII art images — market themed
+        var asciiArts = [
+            // Bull (uptrend)
+            '        /|    /|\n       / |   / |\n      /  |  /  |\n     /   | /   |\n    /    |/    |\n   /          |\n  /     BULL   \\\n /_______________\\',
+            // Candlestick chart
+            '     \u2502          \u2502\n     \u2502   \u2588\u2588\u2588   \u2502\n     \u2502   \u2588\u2588\u2588   \u2502\n  \u2588\u2588\u2588\u2502   \u2588\u2588\u2588\u2502\u2588\u2588\u2588\n  \u2588\u2588\u2588\u2502      \u2502\u2588\u2588\u2588\n  \u2588\u2588\u2588\u2502      \u2502\u2588\u2588\u2588\n     \u2502      \u2502\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500',
+            // Uptrend line chart
+            '                  \u2571\n                \u2571\n              \u2571\n           \u2571\u2571\n         \u2571\n       \u2571\n    \u2571\u2571\n  \u2571\n\u2571\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500',
+            // Rupee symbol
+            '  \u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588\n  \u2588\u2588   \u2588\u2588\n  \u2588\u2588\u2588\u2588\u2588\u2588\u2588\n  \u2588\u2588  \u2588\u2588\n  \u2588\u2588   \u2588\u2588\n     \u20B9',
+            // Bear (downtrend)
+            '\\\\_____________/\n \\   BEAR   /\n  \\        /\n   \\  |\\  /\n    \\ | \\ /\n     \\|  \\/\n      |   \\\n      |    \\',
+            // Bar chart
+            '         \u2588\n         \u2588\n      \u2588  \u2588\n      \u2588  \u2588\n   \u2588  \u2588  \u2588  \u2588\n   \u2588  \u2588  \u2588  \u2588\n\u2588  \u2588  \u2588  \u2588  \u2588\n\u2588  \u2588  \u2588  \u2588  \u2588\n\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500',
+            // Trading screen
+            '\u250C\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2510\n\u2502 BUY    SELL   \u2502\n\u2502 23480  23485  \u2502\n\u2502 \u25B2+1.2% \u25BC-0.1%\u2502\n\u2502\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502\n\u2502 VOL  1.2M     \u2502\n\u2502 OI   4.5M     \u2502\n\u2514\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2518',
+            // Pie chart
+            '    \u2571\u2500\u2500\u2500\u2500\u2572\n   \u2571 35%   \u2572\n  \u2502  NIFTY  \u2502\n  \u2502\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2502\n   \u2572 65%  \u2571\n    \u2572____\u2571',
+        ];
+
+        // Create ticker lines
+        for (var t = 0; t < 12; t++) {
+            var line = document.createElement('div');
+            line.className = 'ticker-line';
+            var shuffled = symbols.slice().sort(function() { return Math.random() - 0.5; });
+            line.textContent = shuffled.join('  \u2502  ') + '  \u2502  ' + shuffled.join('  \u2502  ');
+            line.style.top = (5 + t * 8) + '%';
+            line.style.animationDuration = (30 + Math.random() * 40) + 's';
+            line.style.animationDelay = (-Math.random() * 30) + 's';
+            line.style.fontSize = (9 + Math.random() * 3) + 'px';
+            canvas.appendChild(line);
+        }
+
+        // Create floating chart patterns
+        for (var c = 0; c < 6; c++) {
+            var pattern = document.createElement('div');
+            pattern.className = 'chart-pattern';
+            pattern.textContent = charts[c % charts.length];
+            pattern.style.left = (5 + Math.random() * 85) + '%';
+            pattern.style.animationDuration = (20 + Math.random() * 20) + 's';
+            pattern.style.animationDelay = (-Math.random() * 20) + 's';
+            pattern.style.fontSize = (10 + Math.random() * 6) + 'px';
+            canvas.appendChild(pattern);
+        }
+
+        // Create large ASCII art images
+        var positions = [
+            {left:'2%',top:'5%'}, {right:'3%',top:'8%'}, {left:'5%',bottom:'10%'},
+            {right:'5%',bottom:'5%'}, {left:'60%',top:'3%'}, {left:'30%',bottom:'3%'},
+            {right:'25%',top:'60%'}, {left:'8%',top:'50%'},
+        ];
+        var animTypes = ['anim-wander','anim-orbit','anim-zigzag','anim-rise','anim-drift','anim-build','anim-wander','anim-orbit'];
+        for (var a = 0; a < asciiArts.length && a < positions.length; a++) {
+            var art = document.createElement('div');
+            art.className = 'ascii-art ' + animTypes[a % animTypes.length];
+            art.textContent = asciiArts[a];
+            var pos = positions[a];
+            if (pos.left) art.style.left = pos.left;
+            if (pos.right) art.style.right = pos.right;
+            if (pos.top) art.style.top = pos.top;
+            if (pos.bottom) art.style.bottom = pos.bottom;
+            art.style.fontSize = (11 + Math.random() * 4) + 'px';
+            art.style.animationDuration = (20 + Math.random() * 25) + 's';
+            art.style.animationDelay = (-Math.random() * 15) + 's';
+            canvas.appendChild(art);
+        }
+
+        // Continuously spawn new rising arts from bottom
+        function spawnRisingArt() {
+            var art = document.createElement('div');
+            art.className = 'ascii-art anim-rise';
+            art.textContent = asciiArts[Math.floor(Math.random() * asciiArts.length)];
+            art.style.left = (5 + Math.random() * 85) + '%';
+            art.style.bottom = '-10%';
+            art.style.fontSize = (9 + Math.random() * 5) + 'px';
+            art.style.animationDuration = (30 + Math.random() * 20) + 's';
+            canvas.appendChild(art);
+            art.addEventListener('animationend', function() { art.remove(); });
+            // Also spawn drifting arts from the right
+            var drift = document.createElement('div');
+            drift.className = 'ascii-art anim-drift';
+            drift.textContent = asciiArts[Math.floor(Math.random() * asciiArts.length)];
+            drift.style.top = (5 + Math.random() * 80) + '%';
+            drift.style.fontSize = (9 + Math.random() * 4) + 'px';
+            drift.style.animationDuration = (35 + Math.random() * 25) + 's';
+            canvas.appendChild(drift);
+            drift.addEventListener('animationend', function() { drift.remove(); });
+        }
+        // Spawn every 8 seconds
+        setInterval(spawnRisingArt, 8000);
+        // Initial spawn
+        setTimeout(spawnRisingArt, 2000);
+        setTimeout(spawnRisingArt, 5000);
+
+        // Create pulse dots
+        for (var p = 0; p < 20; p++) {
+            var dot = document.createElement('div');
+            dot.className = 'pulse-dot';
+            dot.style.left = (Math.random() * 95) + '%';
+            dot.style.top = (Math.random() * 95) + '%';
+            dot.style.animationDuration = (3 + Math.random() * 4) + 's';
+            dot.style.animationDelay = (-Math.random() * 4) + 's';
+            canvas.appendChild(dot);
+        }
+    })();
+})();
+</script>
+{% endblock %}

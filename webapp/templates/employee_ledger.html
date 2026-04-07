@@ -1,0 +1,495 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+    .el-shell{--ink:#112033;--muted:#64748b;--line:#dbe3ee;--line-soft:#e9eef5;--card:#ffffff;--surface:#f8fafc;color:var(--zpl-ink);font-size:.82rem}
+    .el-card{background:var(--card);border:1px solid var(--zpl-line);border-radius:10px;box-shadow:0 2px 10px rgba(12,26,53,.05)}
+    .el-pad{padding:.9rem}
+    .el-kpi{padding:.62rem .8rem}
+    .el-kpi .k{font-size:.6rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--zpl-muted)}
+    .el-kpi .v{display:block;margin-top:.14rem;font-size:1rem;font-weight:800;line-height:1.1}
+    .el-sub{margin-top:.14rem;font-size:.7rem;color:var(--zpl-muted)}
+    .el-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}
+    .el-summary-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--zpl-line);border-radius:10px;overflow:hidden;background:#fff}
+    .el-summary-cell{padding:.68rem .85rem;border-right:1px solid var(--zpl-line)}
+    .el-summary-cell:last-child{border-right:none}
+    .el-summary-top{display:flex;justify-content:space-between;gap:.75rem;align-items:flex-start}
+    .el-summary-meta{font-size:.69rem;color:var(--zpl-muted);margin-top:.14rem}
+    .el-table-wrap{max-height:56vh;overflow:auto}
+    .el-table-wrap .table{margin:0;font-size:.76rem}
+    .el-table-wrap .table thead th{position:sticky;top:0;background:var(--surface);z-index:1;font-size:.62rem;text-transform:uppercase;letter-spacing:.08em;color:#496077;border-bottom:2px solid var(--zpl-line);padding:.42rem .65rem}
+    .el-table-wrap .table td{padding:.4rem .65rem;border-color:var(--line-soft)}
+    .el-title{margin:0;font-size:.88rem;font-weight:800}
+    .el-muted{color:var(--zpl-muted)}
+    .el-badge{display:inline-flex;align-items:center;padding:.08rem .36rem;border-radius:4px;background:var(--surface);border:1px solid var(--zpl-line);color:#486276;font-size:.62rem;font-weight:700}
+    .el-badge.auto{background:#eef4ff;color:#1d4ed8;border-color:#cddcfb}
+    .el-badge.manual{background:#eefaf3;color:#15803d;border-color:#cbead7}
+    .el-balance-pos{color:#15803d;font-weight:700}
+    .el-balance-neg{color:#b91c1c;font-weight:700}
+    .el-section-head{display:flex;justify-content:space-between;align-items:center;gap:.65rem;flex-wrap:wrap;margin-bottom:.7rem}
+    .el-account-head{display:flex;justify-content:space-between;align-items:center;gap:.7rem;flex-wrap:wrap;padding:.78rem .95rem;border-bottom:1px solid var(--zpl-line);background:var(--surface)}
+    .el-mini{font-size:.74rem;color:var(--zpl-muted)}
+    .el-tgrid{display:grid;grid-template-columns:1fr 1fr;gap:0;border-top:1px solid var(--zpl-line);background:
+        linear-gradient(to bottom, transparent 0, transparent 35px, rgba(219,227,238,.55) 36px) 0 0/100% 36px repeat-y}
+    .el-side{min-width:0}
+    .el-side + .el-side{border-left:1px solid var(--zpl-line)}
+    .el-side-head{padding:.6rem .95rem;background:var(--surface);border-bottom:1px solid var(--zpl-line);font-size:.67rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#334155}
+    .el-side-head.debit,.el-side-head.credit{background:var(--surface);color:#334155}
+    .el-group{border-bottom:1px solid var(--line-soft)}
+    .el-group:last-child{border-bottom:none}
+    .el-group summary{list-style:none;cursor:pointer;padding:.58rem .95rem;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.75rem;min-height:36px}
+    .el-group summary::-webkit-details-marker{display:none}
+    .el-group summary:hover{background:#fbfcfe}
+    .el-group-title{display:flex;flex-direction:column;gap:.12rem;min-width:0}
+    .el-group-name{font-weight:700;color:var(--zpl-ink)}
+    .el-group-meta{font-size:.7rem;color:var(--zpl-muted)}
+    .el-group-amt{font-weight:800;font-family:'Consolas','Courier New',monospace;min-width:110px;text-align:right}
+    .el-children{padding:0 .85rem .75rem;background:rgba(248,250,252,.55)}
+    .el-child-table{width:100%;border-collapse:collapse}
+    .el-child-table th,.el-child-table td{padding:.34rem .22rem;border-top:1px solid var(--line-soft);font-size:.73rem;vertical-align:top}
+    .el-child-table th{font-size:.61rem;text-transform:uppercase;letter-spacing:.08em;color:#64748b}
+    .el-subtotal-row td{background:var(--surface);font-weight:800;color:#334155}
+    .el-child-table td:last-child,.el-child-table th:last-child{text-align:right}
+    .el-ledger-colhead{display:grid;grid-template-columns:110px minmax(0,1fr) minmax(0,1fr) 110px;gap:.45rem;padding:.38rem .95rem;border-bottom:1px solid var(--zpl-line);background:#fbfcfe;font-size:.6rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#64748b}
+    .el-ledger-colhead.manager{grid-template-columns:110px minmax(0,1fr) minmax(0,1fr) 110px 70px}
+    .el-balance-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem;padding:.7rem .95rem;border-bottom:1px solid var(--zpl-line);background:#fcfdff}
+    .el-balance-box{border:1px solid var(--zpl-line);border-radius:8px;padding:.48rem .62rem;background:#fff}
+    .el-balance-box .k{display:block;font-size:.61rem;letter-spacing:.08em;text-transform:uppercase;color:var(--zpl-muted);font-weight:800}
+    .el-balance-box .v{display:block;margin-top:.14rem;font-size:.88rem;font-weight:800}
+    .el-balance-figure{padding:.45rem .95rem;border-bottom:1px solid var(--zpl-line);background:#fffdf8;font-size:.73rem;color:#7c5a12}
+    .el-ledger-total{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.75rem;align-items:center;padding:.58rem .95rem;border-top:1px solid var(--zpl-line);min-height:36px}
+    .el-ledger-total.balance-row{background:#fffdf8}
+    .el-ledger-total.grand-row{background:#fbfcfe;font-weight:800}
+    .el-ledger-total .label{font-weight:700}
+    .el-ledger-total .amt{font-weight:800;font-family:'Consolas','Courier New',monospace;min-width:110px;text-align:right}
+    @media (max-width: 991.98px){
+        .el-grid,.el-summary-strip{grid-template-columns:1fr}
+        .el-summary-cell{border-right:none;border-bottom:1px solid var(--zpl-line)}
+        .el-summary-cell:last-child{border-bottom:none}
+        .el-tgrid{grid-template-columns:1fr}
+        .el-side + .el-side{border-left:none;border-top:1px solid var(--zpl-line)}
+        .el-balance-strip{grid-template-columns:1fr}
+    }
+</style>
+
+<div class="el-shell zpl-page">
+    <div class="el-card el-pad mb-3">
+        <form method="GET" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label class="form-label small">Period</label>
+                <select name="period" class="form-select form-select-sm" id="elPeriodSel">
+                    <option value="month" {% if period == 'month' %}selected{% endif %}>Month</option>
+                    <option value="year" {% if period == 'year' %}selected{% endif %}>Year</option>
+                    <option value="6months" {% if period == '6months' %}selected{% endif %}>6 Months</option>
+                    <option value="custom" {% if period == 'custom' %}selected{% endif %}>Custom</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Anchor Month</label>
+                <input type="month" name="anchor_month" class="form-control form-control-sm" value="{{ anchor_month }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Start</label>
+                <input type="date" name="start_date" class="form-control form-control-sm" value="{{ start_date }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">End</label>
+                <input type="date" name="end_date" class="form-control form-control-sm" value="{{ end_date }}">
+            </div>
+            {% if is_manager %}
+            <div class="col-md-2">
+                <label class="form-label small">Scope</label>
+                <select name="view_scope" class="form-select form-select-sm" id="elScopeSel">
+                    <option value="company" {% if view_scope == 'company' %}selected{% endif %}>Company</option>
+                    <option value="employee" {% if view_scope == 'employee' %}selected{% endif %}>Employee</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small">Employee</label>
+                <select name="employee_id" class="form-select form-select-sm" id="elEmployeeSel" {% if view_scope != 'employee' %}disabled{% endif %}>
+                    <option value="">Select Employee</option>
+                    {% for e in employees %}
+                    <option value="{{ e.id }}" {% if selected_emp|string == e.id|string %}selected{% endif %}>{{ e.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+            <div class="col-md-2">
+                <button class="btn btn-primary btn-sm w-100">Load Ledger</button>
+            </div>
+        </form>
+        <div class="small el-muted mt-2">Saved profit goes to credit. Saved cost and loss go to debit. Manual entries are added separately.</div>
+    </div>
+
+    {% if allocation_alerts %}
+    <div class="alert alert-warning small">
+        {{ allocation_alerts[:5]|join(' | ') }}
+        {% if allocation_alerts|length > 5 %} | ... and {{ allocation_alerts|length - 5 }} more{% endif %}
+    </div>
+    {% endif %}
+
+    <div class="el-summary-strip mb-3">
+        <div class="el-summary-cell">
+            <div class="el-summary-top">
+                <span class="k">Total Credit</span>
+                <span class="v">{{ currency_symbol }}{{ "%.2f"|format(company_summary.credit_total or 0) }}</span>
+            </div>
+            <div class="el-summary-meta">Auto {{ "%.2f"|format(company_summary.auto_credit or 0) }} | Manual {{ "%.2f"|format(company_summary.manual_credit or 0) }}</div>
+        </div>
+        <div class="el-summary-cell">
+            <div class="el-summary-top">
+                <span class="k">Total Debit</span>
+                <span class="v">{{ currency_symbol }}{{ "%.2f"|format(company_summary.debit_total or 0) }}</span>
+            </div>
+            <div class="el-summary-meta">Auto {{ "%.2f"|format(company_summary.auto_debit or 0) }} | Manual {{ "%.2f"|format(company_summary.manual_debit or 0) }}</div>
+        </div>
+        <div class="el-summary-cell">
+            <div class="el-summary-top">
+                <span class="k">Net Balance</span>
+                <span class="v {% if (company_summary.balance or 0) >= 0 %}el-balance-pos{% else %}el-balance-neg{% endif %}">{{ currency_symbol }}{{ "%.2f"|format(company_summary.balance or 0) }}</span>
+            </div>
+            <div class="el-summary-meta">Opening {{ "%.2f"|format(company_summary.opening_balance or 0) }} | Closing {{ "%.2f"|format(company_summary.closing_balance or 0) }}</div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="{% if is_manager %}col-xl-8{% else %}col-12{% endif %}">
+            <div class="el-card el-pad mb-3">
+                <div class="el-section-head">
+                    <div>
+                        <h5 class="el-title">Employee Summary</h5>
+                        <div class="small el-muted">Simple summary of debit, credit, and balance for the selected period.</div>
+                    </div>
+                </div>
+                <div class="el-table-wrap">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th class="text-end">Auto Credit</th>
+                                <th class="text-end">Auto Debit</th>
+                                <th class="text-end">Manual Credit</th>
+                                <th class="text-end">Manual Debit</th>
+                                <th class="text-end">Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for emp in employee_rows %}
+                            <tr>
+                                <td class="fw-bold">{{ emp.employee_name }}</td>
+                                <td class="text-end">{{ "%.2f"|format(emp.auto_credit or 0) }}</td>
+                                <td class="text-end">{{ "%.2f"|format(emp.auto_debit or 0) }}</td>
+                                <td class="text-end">{{ "%.2f"|format(emp.manual_credit or 0) }}</td>
+                                <td class="text-end">{{ "%.2f"|format(emp.manual_debit or 0) }}</td>
+                                <td class="text-end {% if (emp.balance or 0) >= 0 %}el-balance-pos{% else %}el-balance-neg{% endif %}">{{ "%.2f"|format(emp.balance or 0) }}</td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="6" class="text-center py-4 el-muted">No employees found for this filter.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {% for emp in employee_rows %}
+            <div class="el-card mb-3">
+                <div class="el-account-head">
+                    <div>
+                        <div class="fw-bold">{{ emp.employee_name }}</div>
+                        <div class="small el-muted">Account-book view. Click any head to open daily entries.</div>
+                    </div>
+                    <div class="el-mini">
+                        Credit {{ currency_symbol }}{{ "%.2f"|format(emp.credit_total or 0) }} |
+                        Debit {{ currency_symbol }}{{ "%.2f"|format(emp.debit_total or 0) }} |
+                        <span class="{% if (emp.closing_balance or 0) >= 0 %}el-balance-pos{% else %}el-balance-neg{% endif %}">Closing {{ currency_symbol }}{{ "%.2f"|format(emp.closing_balance or 0) }}</span>
+                    </div>
+                </div>
+                <div class="el-balance-strip">
+                    <div class="el-balance-box">
+                        <span class="k">Opening Balance</span>
+                        <span class="v {% if (emp.opening_balance or 0) >= 0 %}el-balance-pos{% else %}el-balance-neg{% endif %}">{{ currency_symbol }}{{ "%.2f"|format(emp.opening_balance or 0) }}</span>
+                    </div>
+                    <div class="el-balance-box">
+                        <span class="k">Period Closing Balance</span>
+                        <span class="v {% if (emp.closing_balance or 0) >= 0 %}el-balance-pos{% else %}el-balance-neg{% endif %}">{{ currency_symbol }}{{ "%.2f"|format(emp.closing_balance or 0) }}</span>
+                    </div>
+                </div>
+                <div class="el-balance-figure">
+                    Balancing Figure:
+                    {% if emp.balance_side == 'debit' %}
+                    add {{ currency_symbol }}{{ "%.2f"|format(emp.balancing_figure or 0) }} on debit side to balance both columns.
+                    {% elif emp.balance_side == 'credit' %}
+                    add {{ currency_symbol }}{{ "%.2f"|format(emp.balancing_figure or 0) }} on credit side to balance both columns.
+                    {% else %}
+                    both sides are already equal.
+                    {% endif %}
+                </div>
+                <div class="el-tgrid">
+                    <div class="el-side">
+                        <div class="el-side-head debit">Debit</div>
+                        <div class="el-ledger-colhead {% if is_manager %}manager{% endif %}">
+                            <span>Date</span>
+                            <span>Particular</span>
+                            <span>Notes</span>
+                            <span class="text-end">Amount</span>
+                            {% if is_manager %}<span class="text-end">Act</span>{% endif %}
+                        </div>
+                        {% for group in emp.debit_groups %}
+                        <details class="el-group">
+                            <summary>
+                                <div class="el-group-title">
+                                    <span class="el-group-name">{{ group.title }}</span>
+                                    <span class="el-group-meta">{{ group.entry_count }} line item(s)</span>
+                                </div>
+                                <div class="el-group-amt">{{ currency_symbol }}{{ "%.2f"|format(group.total or 0) }}</div>
+                            </summary>
+                            <div class="el-children">
+                                <table class="el-child-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Particular</th>
+                                            <th>Notes</th>
+                                            <th class="text-end">Amount</th>
+                                            {% if is_manager %}<th class="text-end">Action</th>{% endif %}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for child in group.children %}
+                                        {% if child.is_subtotal %}
+                                        <tr class="el-subtotal-row">
+                                            <td colspan="3">{{ child.month_label }} subtotal</td>
+                                            <td class="text-end">{{ "%.2f"|format(child.amount or 0) }}</td>
+                                            {% if is_manager %}<td></td>{% endif %}
+                                        </tr>
+                                        {% else %}
+                                        <tr>
+                                            <td>{{ child.entry_date }}</td>
+                                            <td>{{ child.label }}</td>
+                                            <td class="el-muted">{{ child.notes or '-' }}</td>
+                                            <td class="text-end">{{ "%.2f"|format(child.amount or 0) }}</td>
+                                            {% if is_manager %}
+                                            <td class="text-end">
+                                                {% if child.editable %}
+                                                <a class="btn btn-sm btn-outline-primary py-0 px-2" href="{{ url_for('employee_ledger', period=period, anchor_month=anchor_month, start_date=start_date, end_date=end_date, view_scope='employee', employee_id=emp.employee_id, edit_id=child.entry_id) }}">Edit</a>
+                                                {% endif %}
+                                            </td>
+                                            {% endif %}
+                                        </tr>
+                                        {% endif %}
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                        {% else %}
+                        <div class="p-4 text-center el-muted">No debit entries.</div>
+                        {% endfor %}
+                        {% if emp.balance_side == 'debit' and (emp.balancing_figure or 0) > 0 %}
+                        <div class="el-ledger-total balance-row">
+                            <span class="label">Balance c/d</span>
+                            <span class="amt">{{ currency_symbol }}{{ "%.2f"|format(emp.balancing_figure or 0) }}</span>
+                        </div>
+                        {% endif %}
+                        <div class="el-ledger-total grand-row">
+                            <span class="label">Total</span>
+                            <span class="amt">{{ currency_symbol }}{{ "%.2f"|format(emp.balanced_total or 0) }}</span>
+                        </div>
+                    </div>
+                    <div class="el-side">
+                        <div class="el-side-head credit">Credit</div>
+                        <div class="el-ledger-colhead {% if is_manager %}manager{% endif %}">
+                            <span>Date</span>
+                            <span>Particular</span>
+                            <span>Notes</span>
+                            <span class="text-end">Amount</span>
+                            {% if is_manager %}<span class="text-end">Act</span>{% endif %}
+                        </div>
+                        {% for group in emp.credit_groups %}
+                        <details class="el-group">
+                            <summary>
+                                <div class="el-group-title">
+                                    <span class="el-group-name">{{ group.title }}</span>
+                                    <span class="el-group-meta">{{ group.entry_count }} line item(s)</span>
+                                </div>
+                                <div class="el-group-amt">{{ currency_symbol }}{{ "%.2f"|format(group.total or 0) }}</div>
+                            </summary>
+                            <div class="el-children">
+                                <table class="el-child-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Date</th>
+                                            <th>Particular</th>
+                                            <th>Notes</th>
+                                            <th class="text-end">Amount</th>
+                                            {% if is_manager %}<th class="text-end">Action</th>{% endif %}
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for child in group.children %}
+                                        {% if child.is_subtotal %}
+                                        <tr class="el-subtotal-row">
+                                            <td colspan="3">{{ child.month_label }} subtotal</td>
+                                            <td class="text-end">{{ "%.2f"|format(child.amount or 0) }}</td>
+                                            {% if is_manager %}<td></td>{% endif %}
+                                        </tr>
+                                        {% else %}
+                                        <tr>
+                                            <td>{{ child.entry_date }}</td>
+                                            <td>{{ child.label }}</td>
+                                            <td class="el-muted">{{ child.notes or '-' }}</td>
+                                            <td class="text-end">{{ "%.2f"|format(child.amount or 0) }}</td>
+                                            {% if is_manager %}
+                                            <td class="text-end">
+                                                {% if child.editable %}
+                                                <a class="btn btn-sm btn-outline-primary py-0 px-2" href="{{ url_for('employee_ledger', period=period, anchor_month=anchor_month, start_date=start_date, end_date=end_date, view_scope='employee', employee_id=emp.employee_id, edit_id=child.entry_id) }}">Edit</a>
+                                                {% endif %}
+                                            </td>
+                                            {% endif %}
+                                        </tr>
+                                        {% endif %}
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </details>
+                        {% else %}
+                        <div class="p-4 text-center el-muted">No credit entries.</div>
+                        {% endfor %}
+                        {% if emp.balance_side == 'credit' and (emp.balancing_figure or 0) > 0 %}
+                        <div class="el-ledger-total balance-row">
+                            <span class="label">Balance c/d</span>
+                            <span class="amt">{{ currency_symbol }}{{ "%.2f"|format(emp.balancing_figure or 0) }}</span>
+                        </div>
+                        {% endif %}
+                        <div class="el-ledger-total grand-row">
+                            <span class="label">Total</span>
+                            <span class="amt">{{ currency_symbol }}{{ "%.2f"|format(emp.balanced_total or 0) }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        {% if is_manager %}
+        <div class="col-xl-4">
+            <div class="el-card el-pad mb-3">
+                <div class="el-section-head">
+                    <div>
+                        <h5 class="el-title">{{ 'Edit Manual Entry' if edit_entry else 'Add Manual Entry' }}</h5>
+                        <div class="small el-muted">These entries sit on top of saved P&amp;L and saved costs.</div>
+                    </div>
+                </div>
+                <form method="POST" class="row g-2">
+                    <input type="hidden" name="action" value="save_manual_ledger_entry">
+                    <input type="hidden" name="entry_id" value="{{ edit_entry.id if edit_entry else '' }}">
+                    <input type="hidden" name="period" value="{{ period }}">
+                    <input type="hidden" name="anchor_month" value="{{ anchor_month }}">
+                    <input type="hidden" name="start_date" value="{{ start_date }}">
+                    <input type="hidden" name="end_date" value="{{ end_date }}">
+                    <div class="col-12">
+                        <label class="form-label small">Employee</label>
+                        <select name="employee_id" class="form-select form-select-sm" required>
+                            <option value="">Select Employee</option>
+                            {% for e in employees %}
+                            <option value="{{ e.id }}" {% if ((edit_entry.employee_id if edit_entry else selected_emp)|string) == e.id|string %}selected{% endif %}>{{ e.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small">Date</label>
+                        <input type="date" name="entry_date" class="form-control form-control-sm" value="{{ edit_entry.entry_date if edit_entry else end_date }}" required>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small">Type</label>
+                        <select name="entry_kind" class="form-select form-select-sm">
+                            <option value="debit" {% if not edit_entry or edit_entry.entry_kind == 'debit' %}selected{% endif %}>Debit</option>
+                            <option value="credit" {% if edit_entry and edit_entry.entry_kind == 'credit' %}selected{% endif %}>Credit</option>
+                        </select>
+                    </div>
+                    <div class="col-7">
+                        <label class="form-label small">Category</label>
+                        <input type="text" name="category" class="form-control form-control-sm" value="{{ edit_entry.category if edit_entry else 'Manual Adjustment' }}" required>
+                    </div>
+                    <div class="col-5">
+                        <label class="form-label small">Amount</label>
+                        <input type="number" step="0.01" min="0" name="amount" class="form-control form-control-sm text-end" value="{{ '%.2f'|format(edit_entry.amount) if edit_entry else '' }}" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small">Notes</label>
+                        <textarea name="notes" class="form-control form-control-sm" rows="3">{{ edit_entry.notes if edit_entry else '' }}</textarea>
+                    </div>
+                    <div class="col-12 d-flex gap-2">
+                        <button class="btn btn-primary btn-sm flex-grow-1">{{ 'Update Entry' if edit_entry else 'Add Entry' }}</button>
+                        {% if edit_entry %}
+                        <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('employee_ledger', period=period, anchor_month=anchor_month, start_date=start_date, end_date=end_date, view_scope=view_scope, employee_id=selected_emp) }}">Cancel</a>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+
+            <div class="el-card el-pad">
+                <div class="el-section-head">
+                    <div>
+                        <h5 class="el-title">Manual Entry Register</h5>
+                        <div class="small el-muted">Only manual rows are editable or deletable here.</div>
+                    </div>
+                </div>
+                <div class="el-table-wrap" style="max-height:70vh">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Employee</th>
+                                <th>Type</th>
+                                <th class="text-end">Amount</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in manual_rows %}
+                            <tr>
+                                <td>{{ row.entry_date }}</td>
+                                <td>{{ row.employee_name }}</td>
+                                <td>{{ row.entry_kind|upper }}</td>
+                                <td class="text-end">{{ "%.2f"|format(row.amount or 0) }}</td>
+                                <td class="text-end">
+                                    <a class="btn btn-sm btn-outline-primary py-0 px-2 me-1" href="{{ url_for('employee_ledger', period=period, anchor_month=anchor_month, start_date=start_date, end_date=end_date, view_scope='employee', employee_id=row.employee_id, edit_id=row.id) }}">Edit</a>
+                                    <form method="POST" class="d-inline" onsubmit="return confirm('Delete this manual ledger entry?');">
+                                        <input type="hidden" name="action" value="delete_manual_ledger_entry">
+                                        <input type="hidden" name="entry_id" value="{{ row.id }}">
+                                        <input type="hidden" name="employee_id" value="{{ row.employee_id }}">
+                                        <input type="hidden" name="period" value="{{ period }}">
+                                        <input type="hidden" name="anchor_month" value="{{ anchor_month }}">
+                                        <input type="hidden" name="start_date" value="{{ start_date }}">
+                                        <input type="hidden" name="end_date" value="{{ end_date }}">
+                                        <button class="btn btn-sm btn-outline-danger py-0 px-2">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="5" class="text-center py-4 el-muted">No manual entries in this period.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+(function () {
+    var scopeSel = document.getElementById('elScopeSel');
+    var employeeSel = document.getElementById('elEmployeeSel');
+    if (scopeSel && employeeSel) {
+        function syncScope() {
+            employeeSel.disabled = scopeSel.value !== 'employee';
+        }
+        scopeSel.addEventListener('change', syncScope);
+        syncScope();
+    }
+})();
+</script>
+{% endblock %}

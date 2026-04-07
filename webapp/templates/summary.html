@@ -1,0 +1,101 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="card shadow-sm border-0 mb-4 zpl-page">
+    <div class="card-body bg-white rounded">
+        <form method="GET" class="row align-items-end g-3">
+            <div class="col-md-4">
+                <label class="form-label text-muted small text-uppercase">Start Date</label>
+                <input type="date" name="start_date" class="form-control" value="{{ start_date }}">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label text-muted small text-uppercase">End Date</label>
+                <input type="date" name="end_date" class="form-control" value="{{ end_date }}">
+            </div>
+            <div class="col-md-4">
+                <button type="submit" class="btn btn-primary w-100 py-2">Filter Report</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center py-3">
+        <h5 class="mb-0 text-primary">P&L Detailed Report</h5>
+        <div class="d-flex align-items-center">
+            <div class="fs-6 fw-bold me-3">
+                Gross: 
+                <span class="badge {% if total_pl >= 0 %}bg-success{% else %}bg-danger{% endif %} py-2 px-3 ms-1 me-2">
+                    {{ currency_symbol }}{{ "%.2f"|format(total_pl or 0) }}
+                </span>
+                Cost:
+                <span class="badge bg-warning text-dark py-2 px-3 ms-1 me-2">
+                    {{ currency_symbol }}{{ "%.2f"|format(total_cost or 0) }}
+                </span>
+                Net:
+                <span class="badge {% if (total_net or 0) >= 0 %}bg-success{% else %}bg-danger{% endif %} py-2 px-3 ms-1">
+                    {{ currency_symbol }}{{ "%.2f"|format(total_net or 0) }}
+                </span>
+            </div>
+            <a href="{{ url_for('export_csv', start_date=start_date, end_date=end_date) }}" class="btn btn-sm btn-outline-success px-3 me-2">Export CSV</a>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0 align-middle">
+                <thead class="table-light text-muted">
+                    <tr>
+                        <th class="ps-4">Date</th>
+                        <th>Employee</th>
+                        <th class="text-end">Amount ({{ currency_symbol }})</th>
+                        <th class="text-end">Cost ({{ currency_symbol }})</th>
+                        <th class="text-end">Net ({{ currency_symbol }})</th>
+                        <th>Notes</th>
+                        {% if session.get('role') in ['master', 'editor'] %}
+                        <th class="text-end pe-4">Action</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in data %}
+                    <tr>
+                        <td class="ps-4 text-secondary">{{ row.date }}</td>
+                        <td class="fw-bold">{{ row.employee_name }}</td>
+                        <td class="text-end fw-bold {% if row.amount >= 0 %}text-success{% else %}text-danger{% endif %}">
+                            {{ currency_symbol }}{{ "%.2f"|format(row.amount) }}
+                        </td>
+                        <td class="text-end text-warning-emphasis">
+                            {{ currency_symbol }}{{ "%.2f"|format(row.cost_amount or 0) }}
+                        </td>
+                        <td class="text-end fw-bold {% if (row.net_amount or 0) >= 0 %}text-success{% else %}text-danger{% endif %}">
+                            {{ currency_symbol }}{{ "%.2f"|format(row.net_amount or 0) }}
+                        </td>
+                        <td class="text-muted">{{ row.notes or '-' }}</td>
+                        {% if session.get('role') in ['master', 'editor'] %}
+                        <td class="text-end pe-4">
+                            {% if session.get('role') == 'master' or row.editor_id == session.get('user_id') %}
+                            <a href="{{ url_for('edit_entry', id=row.id) }}" class="btn btn-sm btn-outline-primary py-0 px-2 me-2">Edit</a>
+                            {% endif %}
+                            {% if session.get('role') == 'master' %}
+                            <form action="{{ url_for('delete_record', record_id=row.id) }}" method="POST" class="d-inline" onsubmit="return confirm('Delete this record?');">
+                                <button type="submit" class="btn btn-sm text-danger p-0 border-0 bg-transparent" title="Delete record">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16">
+                                        <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z"/>
+                                        <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4 4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z"/>
+                                    </svg>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="{% if session.get('role') in ['master', 'editor'] %}7{% else %}6{% endif %}" class="text-center py-5 text-muted">No records found for the selected date range.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

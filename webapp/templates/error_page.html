@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ title }} — ZPL</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f1f5f9;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+  }
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    box-shadow: 0 4px 32px rgba(0,0,0,.10);
+    max-width: 540px;
+    width: 100%;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 2.5rem 2.5rem 2rem;
+    border-bottom: 1px solid #e2e8f0;
+    text-align: center;
+  }
+  .code-badge {
+    display: inline-block;
+    font-size: 4rem;
+    font-weight: 900;
+    letter-spacing: -.05em;
+    line-height: 1;
+    margin-bottom: .75rem;
+  }
+  .code-404 { color: #1d72e8; }
+  .code-403 { color: #b45309; }
+  .code-401 { color: #b45309; }
+  .code-500 { color: #dc2626; }
+  .card-header h1 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: .4rem;
+  }
+  .card-header p {
+    font-size: .9rem;
+    color: #64748b;
+    line-height: 1.6;
+  }
+  .card-header p code {
+    background: #f1f5f9;
+    border-radius: 4px;
+    padding: .1rem .4rem;
+    font-size: .82rem;
+    color: #0f172a;
+    word-break: break-all;
+  }
+  .card-body {
+    padding: 1.5rem 2.5rem 2rem;
+    background: #f8fafc;
+    border-radius: 0 0 14px 14px;
+  }
+  .suggestion {
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 8px;
+    padding: .9rem 1rem;
+    margin-bottom: 1.5rem;
+  }
+  .suggestion-icon { font-size: 1.1rem; flex-shrink: 0; }
+  .suggestion p { font-size: .85rem; color: #1e40af; line-height: 1.5; }
+  .actions {
+    display: flex;
+    gap: .75rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .55rem 1.25rem;
+    border-radius: 8px;
+    font-size: .85rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    border: none;
+    transition: opacity .15s;
+  }
+  .btn:hover { opacity: .85; }
+  .btn-primary { background: #1d72e8; color: #fff; }
+  .btn-outline { background: #fff; color: #475569; border: 1.5px solid #cbd5e1; }
+  .brand {
+    text-align: center;
+    margin-top: 1.5rem;
+    font-size: .72rem;
+    color: #94a3b8;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+  .divider { height: 1px; background: #e2e8f0; margin: 1rem 0; }
+
+  /* ── Dark mode overrides ── */
+  [data-zpl-theme="dark"] body { background: #0f141c !important; }
+  [data-zpl-theme="dark"] .card { background: #1a2431 !important; box-shadow: 0 4px 32px rgba(0,0,0,.4) !important; }
+  [data-zpl-theme="dark"] .card-header { border-bottom-color: #2e3d52 !important; }
+  [data-zpl-theme="dark"] .card-header h1 { color: #e5eef9 !important; }
+  [data-zpl-theme="dark"] .card-header p { color: #b8c8dd !important; }
+  [data-zpl-theme="dark"] .card-header p code { background: #151d28 !important; color: #e5eef9 !important; }
+  [data-zpl-theme="dark"] .card-body { background: #151d28 !important; }
+  [data-zpl-theme="dark"] .suggestion { background: rgba(41,151,255,.12) !important; border-color: rgba(41,151,255,.3) !important; }
+  [data-zpl-theme="dark"] .suggestion p { color: #e5eef9 !important; }
+  [data-zpl-theme="dark"] .btn-outline { background: #1a2431 !important; color: #b8c8dd !important; border-color: #2e3d52 !important; }
+  [data-zpl-theme="dark"] .brand { color: #8fa4bf !important; }
+  [data-zpl-theme="dark"] .divider { background: #2e3d52 !important; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="card-header">
+    <div class="code-badge code-{{ code }}">{{ code }}</div>
+    <h1>{{ headline }}</h1>
+    <p>{{ detail | safe }}</p>
+  </div>
+  <div class="card-body">
+    {% if suggestion %}
+    <div class="suggestion">
+      <span class="suggestion-icon">💡</span>
+      <p>{{ suggestion }}</p>
+    </div>
+    {% endif %}
+    <div class="actions">
+      <a href="/" class="btn btn-primary">&#8962; Home</a>
+      <a href="javascript:history.back()" class="btn btn-outline">&#8592; Go Back</a>
+      {% if code == 401 or code == 403 %}
+      <a href="/login" class="btn btn-outline">&#128274; Log In</a>
+      {% endif %}
+    </div>
+    <div class="divider"></div>
+    <div class="brand">ZPL Platform &nbsp;&mdash;&nbsp; Error {{ code }}</div>
+  </div>
+</div>
+</body>
+</html>

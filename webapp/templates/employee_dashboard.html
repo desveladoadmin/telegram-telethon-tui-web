@@ -1,0 +1,66 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="row g-4 zpl-page">
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0 mb-4 bg-primary text-white p-4">
+            <h5 class="mb-1 text-light opacity-75">Welcome back,</h5>
+            <h3 class="fw-bold">{{ emp.name }}</h3>
+            <div class="mt-4">
+                <p class="mb-1 small text-light opacity-75">Your Target this Month</p>
+                <h4>{{ currency_symbol }}{{ "%.2f"|format(emp.target_amount) }}</h4>
+            </div>
+            <div class="mt-3">
+                <p class="mb-1 small text-light opacity-75">Achieved so far (Current Month)</p>
+                <h4 class="{% if month_total >= 0 %}text-white{% else %}text-danger{% endif %}">
+                    {{ currency_symbol }}{{ "%.2f"|format(month_total) }}
+                </h4>
+            </div>
+            
+            {% if emp.target_amount > 0 %}
+            <div class="progress mt-4 bg-light" style="height: 12px; border-radius: 6px;">
+                {% set progress = (month_total / emp.target_amount * 100) if month_total > 0 else 0 %}
+                <div class="progress-bar {% if progress >= 100 %}bg-success{% else %}bg-warning{% endif %}" role="progressbar" style="width: {{ progress }}%"></div>
+            </div>
+            <p class="text-end small mt-1 text-light opacity-75">{{ progress|round|int }}%</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="col-md-8">
+        <div class="card shadow-sm border-0">
+            <div class="card-header bg-white py-3 d-flex justify-content-between">
+                <h5 class="mb-0 text-primary">Your Recent P&L History</h5>
+                <span class="badge bg-success opacity-75">Approved Only</span>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0 align-middle">
+                        <thead class="table-light text-muted">
+                            <tr>
+                                <th class="ps-4">Date</th>
+                                <th class="text-end">Amount ({{ currency_symbol }})</th>
+                                <th class="pe-4">Notes</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in records %}
+                            <tr>
+                                <td class="ps-4 text-secondary">{{ r.date }}</td>
+                                <td class="text-end fw-bold {% if r.amount >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                    {{ currency_symbol }}{{ "%.2f"|format(r.amount) }}
+                                </td>
+                                <td class="text-muted pe-4">{{ r.notes or '-' }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="text-center py-4 text-muted">No approved data found.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

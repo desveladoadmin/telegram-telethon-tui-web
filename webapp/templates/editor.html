@@ -1,0 +1,109 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="row g-4 zpl-page">
+    <div class="col-md-12 mb-3">
+        <h4 class="fw-bold mb-3 border-bottom pb-2">ERP | Single Entry Module</h4>
+        <div class="d-flex justify-content-between align-items-center bg-light p-2 border mb-3">
+            <div class="breadcrumb mb-0">
+                <span class="breadcrumb-item"><a href="{{ url_for('index') }}">Home</a></span>
+                <span class="breadcrumb-item active">Standard Transaction Entry</span>
+            </div>
+            <a href="{{ url_for('focused_editor') }}" class="btn btn-oracle btn-sm">Switch to Speed Mode</a>
+        </div>
+    </div>
+
+    <div class="col-md-5">
+        <div class="card">
+            <div class="card-header text-primary">Post Individual Transaction</div>
+            <div class="card-body p-4 bg-light">
+                <form method="POST" enctype="multipart/form-data">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">EMPLOYEE NAME</label>
+                        <select name="employee_id" id="empSelect" class="form-select form-select-sm border-0 border-bottom bg-transparent" required>
+                            <option value="" disabled selected>-- Select an employee --</option>
+                            {% for emp in employees %}
+                            <option value="{{ emp.id }}" data-email="{{ emp.email }}">{{ emp.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold text-muted">TRANSACTION DATE</label>
+                            <input type="date" name="date" class="form-control form-control-sm border-0 border-bottom bg-transparent" value="{{ today }}" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold text-muted">AMOUNT ({{ currency_symbol }})</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-transparent border-0 border-bottom">{{ currency_symbol }}</span>
+                                <input type="number" step="0.01" name="amount" class="form-control border-0 border-bottom bg-transparent" placeholder="0.00" required>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-muted">DESCRIPTION / NOTES</label>
+                        <textarea name="notes" class="form-control form-control-sm border-0 border-bottom bg-transparent" placeholder="Enter transaction reference" rows="2"></textarea>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label small fw-bold text-muted">SUPPORTING ATTACHMENT</label>
+                        <input type="file" name="attachment" class="form-control form-control-sm border-0 bg-transparent" accept="image/*">
+                        <div class="small text-muted opacity-75 mt-1">Proof image (PNG, JPG, GIF)</div>
+                    </div>
+
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-oracle-primary py-2 fw-bold">POST FOR APPROVAL</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header text-primary">Most Recent Entries (Current User)</div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-bordered table-striped align-middle mb-0">
+                        <thead class="small text-muted">
+                            <tr>
+                                <th class="ps-3">Date</th>
+                                <th>Employee</th>
+                                <th class="text-end">Amount</th>
+                                <th>Status</th>
+                                <th class="text-center pe-3">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in recent %}
+                            <tr>
+                                <td class="ps-3 small">{{ row.date }}</td>
+                                <td class="fw-bold">{{ row.emp_name }}</td>
+                                <td class="text-end fw-bold {% if row.amount >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                    {{ currency_symbol }}{{ "%.2f"|format(row.amount) }}
+                                </td>
+                                <td>
+                                    <span class="badge border {% if row.status == 'approved' %}border-success text-success{% else %}border-warning text-warning{% endif %} fw-normal rounded-0 px-2 py-1" style="font-size: 0.7rem;">
+                                        {{ row.status|upper }}
+                                    </span>
+                                </td>
+                                <td class="text-center pe-3">
+                                    {% if row.id in can_edit_ids %}
+                                    <a href="{{ url_for('edit_entry', id=row.id) }}" class="btn btn-oracle btn-sm py-0 px-2">Edit</a>
+                                    {% else %}
+                                    <span class="text-muted small">Locked</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="5" class="text-center py-5 text-muted">No records retrieved.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

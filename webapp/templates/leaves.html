@@ -1,0 +1,276 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+.lv-wrap{font-family:inherit;margin:-1rem;padding:1rem;min-height:calc(100vh - 48px);background:var(--bs-body-bg,#f8f9fa)}
+.lv-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem}
+.lv-header h5{margin:0;font-weight:700}
+
+/* Balance Cards */
+.lv-balance{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.6rem;margin-bottom:1rem}
+.lv-bal-card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:.65rem .8rem;text-align:center}
+.lv-bal-card .label{font-size:.62rem;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:#6b7280;margin-bottom:.2rem}
+.lv-bal-card .val{font-size:1.3rem;font-weight:700}
+.lv-bal-card .val.used{color:#d97706}
+.lv-bal-card .val.remaining{color:#059669}
+.lv-bal-card .val.total{color:#2563eb}
+.lv-bal-card .val.pending{color:#f59e0b}
+
+/* Layout */
+.lv-layout{display:grid;grid-template-columns:320px 1fr;gap:1rem}
+@media(max-width:900px){.lv-layout{grid-template-columns:1fr}}
+
+/* Request Form */
+.lv-form-card{background:#fff;border:1px solid #e5e7eb;border-radius:10px;overflow:hidden;height:fit-content}
+.lv-form-head{padding:.6rem .8rem;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--oracle-blue,#1a73e8);background:#f9fafb;border-bottom:1px solid #e5e7eb}
+.lv-form-body{padding:.8rem}
+.lv-form-body label{font-size:.68rem;font-weight:600;text-transform:uppercase;color:#6b7280;display:block;margin-bottom:.2rem;margin-top:.5rem}
+.lv-form-body label:first-child{margin-top:0}
+
+/* History & Approvals */
+.lv-panel{background:#fff;border:1px solid #e5e7eb;border-radius:10px;overflow:hidden}
+.lv-panel-head{padding:.6rem .8rem;font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;background:#f9fafb;border-bottom:1px solid #e5e7eb;display:flex;justify-content:space-between;align-items:center}
+.lv-panel-tabs{display:flex;gap:.2rem;margin:0}
+.lv-panel-tab{border:none;background:none;padding:.3rem .7rem;font-size:.7rem;font-weight:600;color:#6b7280;cursor:pointer;border-bottom:2px solid transparent}
+.lv-panel-tab.active{color:var(--oracle-blue,#1a73e8);border-bottom-color:var(--oracle-blue,#1a73e8)}
+
+/* Table */
+.lv-table{font-size:.75rem}
+.lv-table thead th{background:#f9fafb;font-size:.65rem;text-transform:uppercase;letter-spacing:.04em;color:#6b7280;font-weight:700;padding:.5rem .6rem;white-space:nowrap;position:sticky;top:0;z-index:2}
+.lv-table tbody td{padding:.45rem .6rem;vertical-align:middle;border-bottom:1px solid #f3f4f6}
+.lv-table tbody tr:hover{background:#f9fafb}
+
+/* Status badges */
+.lv-status{padding:2px 8px;border-radius:5px;font-size:.65rem;font-weight:700;text-transform:uppercase;display:inline-block}
+.lv-status.approved{background:#ecfdf5;color:#059669}
+.lv-status.pending{background:#fffbeb;color:#d97706}
+.lv-status.rejected{background:#fef2f2;color:#dc2626}
+
+/* Leave type badges */
+.lv-type{padding:1px 6px;border-radius:4px;font-size:.6rem;font-weight:600}
+.lv-type.annual{background:#eff6ff;color:#2563eb}
+.lv-type.sick{background:#fef2f2;color:#dc2626}
+.lv-type.casual{background:#f0fdf4;color:#16a34a}
+.lv-type.other{background:#f3f4f6;color:#4b5563}
+
+/* Calendar heatmap */
+.lv-cal{margin-top:.5rem}
+.lv-cal-row{display:flex;gap:2px;margin-bottom:2px}
+.lv-cal-day{width:14px;height:14px;border-radius:3px;font-size:.5rem;display:flex;align-items:center;justify-content:center;cursor:default}
+.lv-cal-day.empty{background:#f3f4f6}
+.lv-cal-day.leave{background:#fbbf24}
+.lv-cal-day.approved{background:#34d399}
+.lv-cal-day.pending{background:#fbbf24}
+.lv-cal-day.rejected{background:#f87171}
+.lv-cal-day.today{border:2px solid #2563eb}
+
+/* Half day indicator */
+.lv-half{font-size:.6rem;color:#6b7280;font-style:italic}
+
+@media(max-width:576px){.lv-balance{grid-template-columns:repeat(2,1fr)}}
+
+/* ── Dark mode overrides ── */
+[data-zpl-theme="dark"] .lv-wrap { background: var(--zpl-bg) !important; }
+[data-zpl-theme="dark"] .lv-bal-card { background: var(--zpl-surface) !important; border-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .lv-bal-card .label { color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .lv-form-card,[data-zpl-theme="dark"] .lv-panel { background: var(--zpl-surface) !important; border-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .lv-form-head,[data-zpl-theme="dark"] .lv-panel-head { background: var(--zpl-surface2) !important; border-bottom-color: var(--zpl-line) !important; }
+[data-zpl-theme="dark"] .lv-form-body label { color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .lv-panel-tab { color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .lv-panel-tab.active { color: var(--zpl-acc) !important; border-bottom-color: var(--zpl-acc) !important; }
+[data-zpl-theme="dark"] .lv-table thead th { background: var(--zpl-surface2) !important; color: var(--zpl-muted) !important; }
+[data-zpl-theme="dark"] .lv-table tbody td { border-bottom-color: var(--zpl-line) !important; color: var(--zpl-ink) !important; }
+[data-zpl-theme="dark"] .lv-table tbody tr:hover { background: var(--zpl-acc-bg) !important; }
+[data-zpl-theme="dark"] .lv-status.approved { background: rgba(61,220,151,.1) !important; color: var(--zpl-good) !important; }
+[data-zpl-theme="dark"] .lv-status.pending { background: rgba(255,190,85,.12) !important; color: var(--zpl-warn) !important; }
+[data-zpl-theme="dark"] .lv-status.rejected { background: rgba(255,107,107,.12) !important; color: var(--zpl-bad) !important; }
+[data-zpl-theme="dark"] .lv-type.annual { background: var(--zpl-acc-bg) !important; color: var(--zpl-acc) !important; }
+[data-zpl-theme="dark"] .lv-type.sick { background: rgba(255,107,107,.12) !important; color: var(--zpl-bad) !important; }
+[data-zpl-theme="dark"] .lv-type.casual { background: rgba(61,220,151,.1) !important; color: var(--zpl-good) !important; }
+[data-zpl-theme="dark"] .lv-type.other { background: var(--zpl-surface2) !important; color: var(--zpl-mid) !important; }
+[data-zpl-theme="dark"] .lv-cal-day.empty { background: var(--zpl-surface2) !important; }
+[data-zpl-theme="dark"] .lv-half { color: var(--zpl-muted) !important; }
+</style>
+
+<div class="lv-wrap zpl-page">
+  <div class="lv-header">
+    <h5>Leave Management</h5>
+  </div>
+
+  <!-- Balance Cards -->
+  <div class="lv-balance">
+    <div class="lv-bal-card">
+      <div class="label">Total Allowed</div>
+      <div class="val total">{{ total_allowed|default(24) }}</div>
+    </div>
+    <div class="lv-bal-card">
+      <div class="label">Used</div>
+      <div class="val used">{{ used_leaves|default(0) }}</div>
+    </div>
+    <div class="lv-bal-card">
+      <div class="label">Remaining</div>
+      <div class="val remaining">{{ remaining_leaves|default(24) }}</div>
+    </div>
+    <div class="lv-bal-card">
+      <div class="label">Pending</div>
+      <div class="val pending">{{ pending_count|default(0) }}</div>
+    </div>
+  </div>
+
+  <div class="lv-layout">
+    <!-- Left: Request Form -->
+    <div>
+      <div class="lv-form-card">
+        <div class="lv-form-head">Request Leave</div>
+        <div class="lv-form-body">
+          <form method="POST">
+            <input type="hidden" name="action" value="submit_leave">
+            <label>Leave Type</label>
+            <select name="leave_type" class="form-select form-select-sm">
+              <option value="annual">Annual Leave</option>
+              <option value="sick">Sick Leave</option>
+              <option value="casual">Casual Leave</option>
+              <option value="other">Other</option>
+            </select>
+            <label>From Date</label>
+            <input type="date" name="from_date" class="form-control form-control-sm" required>
+            <label>To Date</label>
+            <input type="date" name="to_date" class="form-control form-control-sm" required>
+            <div class="mt-2">
+              <label class="d-flex align-items-center gap-1" style="text-transform:none;font-size:.75rem">
+                <input type="checkbox" name="half_day" value="1"> Half Day
+              </label>
+            </div>
+            <label>Reason</label>
+            <textarea name="reason" rows="3" class="form-control form-control-sm" placeholder="Reason for leave"></textarea>
+            <button class="btn btn-oracle-primary btn-sm w-100 mt-3">Submit Request</button>
+          </form>
+        </div>
+      </div>
+
+      {% if is_manager %}
+      <!-- Pending Approvals -->
+      <div class="lv-form-card mt-3">
+        <div class="lv-form-head" style="color:#d97706">Pending Approvals ({{ pending_rows|length }})</div>
+        <div style="max-height:280px;overflow-y:auto">
+          {% for row in pending_rows %}
+          <div style="padding:.55rem .8rem;border-bottom:1px solid #f3f4f6">
+            <div class="d-flex justify-content-between align-items-start">
+              <div>
+                <strong style="font-size:.78rem">{{ row.employee_name or row.requester_name }}</strong>
+                <div class="small text-muted">{{ row.from_date }} to {{ row.to_date }}{% if row.half_day %} <span class="lv-half">(half day)</span>{% endif %}</div>
+                {% if row.leave_type %}<span class="lv-type {{ row.leave_type }}">{{ row.leave_type }}</span>{% endif %}
+                {% if row.reason %}<div class="small text-muted mt-1">{{ row.reason }}</div>{% endif %}
+              </div>
+              <div class="d-flex gap-1">
+                <form method="POST" class="d-inline">
+                  <input type="hidden" name="action" value="decide_leave">
+                  <input type="hidden" name="leave_id" value="{{ row.id }}">
+                  <input type="hidden" name="decision" value="approved">
+                  <button class="btn btn-success btn-sm py-0 px-2" style="font-size:.65rem">Approve</button>
+                </form>
+                <form method="POST" class="d-inline">
+                  <input type="hidden" name="action" value="decide_leave">
+                  <input type="hidden" name="leave_id" value="{{ row.id }}">
+                  <input type="hidden" name="decision" value="rejected">
+                  <button class="btn btn-danger btn-sm py-0 px-2" style="font-size:.65rem">Reject</button>
+                </form>
+              </div>
+            </div>
+          </div>
+          {% else %}
+          <div class="text-center text-muted py-3" style="font-size:.75rem">No pending requests</div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Right: History -->
+    <div class="lv-panel">
+      <div class="lv-panel-head">
+        <div class="lv-panel-tabs">
+          <button class="lv-panel-tab active" onclick="showLeaveTab('history',this)">My History</button>
+          {% if is_manager %}<button class="lv-panel-tab" onclick="showLeaveTab('team',this)">Team View</button>{% endif %}
+        </div>
+      </div>
+
+      <!-- My History -->
+      <div id="leaveHistory" style="max-height:450px;overflow-y:auto">
+        <table class="table lv-table mb-0">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>From</th>
+              <th>To</th>
+              <th>Days</th>
+              <th>Reason</th>
+              <th>Status</th>
+              <th>Decided By</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in history_rows %}
+            <tr>
+              <td>
+                <span class="lv-type {{ row.leave_type|default('other') }}">{{ row.leave_type|default('annual') }}</span>
+                {% if row.half_day %}<span class="lv-half">half</span>{% endif %}
+              </td>
+              <td>{{ row.from_date }}</td>
+              <td>{{ row.to_date }}</td>
+              <td>{{ row.days|default(1) }}</td>
+              <td class="small" style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ row.reason }}">{{ row.reason or '-' }}</td>
+              <td><span class="lv-status {{ row.status }}">{{ row.status }}</span></td>
+              <td class="small text-muted">{{ row.decided_by_name or '-' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="text-center text-muted py-3">No leave history.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Team View (manager only) -->
+      {% if is_manager %}
+      <div id="leaveTeam" style="display:none;max-height:450px;overflow-y:auto">
+        <table class="table lv-table mb-0">
+          <thead>
+            <tr>
+              <th>Employee</th>
+              <th>Type</th>
+              <th>From</th>
+              <th>To</th>
+              <th>Status</th>
+              <th>Reason</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in all_rows %}
+            <tr>
+              <td><strong>{{ row.employee_name or row.requester_name }}</strong></td>
+              <td><span class="lv-type {{ row.leave_type|default('other') }}">{{ row.leave_type|default('annual') }}</span></td>
+              <td>{{ row.from_date }}</td>
+              <td>{{ row.to_date }}</td>
+              <td><span class="lv-status {{ row.status }}">{{ row.status }}</span></td>
+              <td class="small" style="max-width:200px;overflow:hidden;text-overflow:ellipsis" title="{{ row.reason }}">{{ row.reason or '-' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center text-muted py-3">No team leaves found.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<script>
+function showLeaveTab(tab,btn){
+  document.querySelectorAll('.lv-panel-tab').forEach(function(t){t.classList.remove('active')});
+  btn.classList.add('active');
+  document.getElementById('leaveHistory').style.display=tab==='history'?'':'none';
+  var team=document.getElementById('leaveTeam');
+  if(team)team.style.display=tab==='team'?'':'none';
+}
+</script>
+{% endblock %}

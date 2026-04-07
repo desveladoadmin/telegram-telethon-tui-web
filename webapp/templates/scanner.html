@@ -1,0 +1,2712 @@
+{% extends "layout.html" %}
+{% block title %}Scanner{% endblock %}
+{% block content %}
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   SCANNER — TradingView Professional Style
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  --sc-blue:    #2962ff;
+  --sc-green:   #26a69a;
+  --sc-red:     #ef5350;
+  --sc-amber:   #ff9800;
+  --sc-ink:     #1a1d2e;
+  --sc-mid:     rgba(0,0,0,.55);
+  --sc-muted:   rgba(0,0,0,.40);
+  --sc-bg:      #f0f3fa;
+  --sc-surface: #ffffff;
+  --sc-surface2:#f6f8fd;
+  --sc-line:    rgba(0,0,0,.09);
+  --sc-line2:   rgba(0,0,0,.05);
+  --sc-r:       6px;
+  --sc-h:       30px;
+  --sc-fs:      0.76rem;
+  --sc-font:    'Inter','SF Pro Text','Helvetica Neue',sans-serif;
+  --sc-mono:    'JetBrains Mono','Fira Mono','Consolas',monospace;
+}
+
+[data-zpl-theme="dark"] {
+  --sc-blue:    #2979ff;
+  --sc-green:   #26a69a;
+  --sc-red:     #ef5350;
+  --sc-amber:   #ff9800;
+  --sc-ink:     #d1d4dc;
+  --sc-mid:     rgba(209,212,220,.65);
+  --sc-muted:   rgba(209,212,220,.45);
+  --sc-bg:      #131722;
+  --sc-surface: #1e222d;
+  --sc-surface2:#2a2e39;
+  --sc-line:    rgba(255,255,255,.08);
+  --sc-line2:   rgba(255,255,255,.04);
+}
+
+/* ── selector-level dark overrides ── */
+[data-zpl-theme="dark"] .sc-subnav { background: var(--sc-surface); border-bottom-color: var(--sc-line); }
+[data-zpl-theme="dark"] .sc-stab { color: var(--sc-mid); border-bottom-color: transparent; }
+[data-zpl-theme="dark"] .sc-stab:hover { color: var(--sc-ink); background: rgba(255,255,255,.05); }
+[data-zpl-theme="dark"] .sc-stab.active { color: var(--sc-blue); border-bottom-color: var(--sc-blue); background: rgba(41,98,255,.14); }
+[data-zpl-theme="dark"] .sc-stab-badge { background: var(--sc-surface); color: var(--sc-mid); }
+[data-zpl-theme="dark"] .sc-stab.active .sc-stab-badge { background: var(--sc-blue); color: #fff; }
+[data-zpl-theme="dark"] .sc-cfg-item:hover { background: rgba(255,255,255,.05); }
+[data-zpl-theme="dark"] .sc-cfg-item.active { background: rgba(41,98,255,.16); }
+[data-zpl-theme="dark"] .sc-cfg-dot.off { background: rgba(255,255,255,.20); }
+[data-zpl-theme="dark"] .sc-table thead th { background: var(--sc-surface); border-bottom-color: var(--sc-line); }
+[data-zpl-theme="dark"] .sc-table td { border-bottom-color: var(--sc-line2); color: var(--sc-ink); }
+[data-zpl-theme="dark"] .sc-table tbody tr:hover td { background: rgba(41,98,255,.12); }
+[data-zpl-theme="dark"] .sc-table tbody tr.active-row td { background: rgba(41,98,255,.18); }
+[data-zpl-theme="dark"] .sc-table-card { background: var(--sc-surface); border-color: var(--sc-line); box-shadow: 0 1px 4px rgba(0,0,0,.4); }
+[data-zpl-theme="dark"] .sc-table-card-hdr { background: var(--sc-surface); border-bottom-color: var(--sc-line); }
+[data-zpl-theme="dark"] .sc-table-card-title { color: var(--sc-ink); }
+[data-zpl-theme="dark"] .sc-runbar { background: var(--sc-surface); border-bottom-color: var(--sc-line); }
+[data-zpl-theme="dark"] .sc-runbar-inp, [data-zpl-theme="dark"] .sc-run-sel { background: var(--sc-surface); border-color: var(--sc-line); color: var(--sc-ink); }
+[data-zpl-theme="dark"] .sc-label { color: var(--sc-muted); }
+[data-zpl-theme="dark"] .sc-runmeta { color: var(--sc-muted); }
+[data-zpl-theme="dark"] .sc-panel-left, [data-zpl-theme="dark"] .sc-panel-right { background: var(--sc-surface); }
+[data-zpl-theme="dark"] .sc-panel-hdr { background: var(--sc-surface); border-bottom-color: var(--sc-line); }
+[data-zpl-theme="dark"] .sc-panel-title { color: var(--sc-ink); }
+[data-zpl-theme="dark"] .sc-inp, [data-zpl-theme="dark"] .sc-sel { background: var(--sc-surface); border-color: var(--sc-line); color: var(--sc-ink); }
+[data-zpl-theme="dark"] .sc-note { background: rgba(41,98,255,.10); border-color: rgba(41,98,255,.20); color: var(--sc-mid); }
+[data-zpl-theme="dark"] .sc-cfg-nm { color: var(--sc-ink); }
+[data-zpl-theme="dark"] .sc-cfg-meta { color: var(--sc-muted); }
+[data-zpl-theme="dark"] .sc-empty { color: var(--sc-muted); }
+[data-zpl-theme="dark"] .sc-pagination { background: var(--sc-surface); border-top-color: var(--sc-line); }
+[data-zpl-theme="dark"] .sc-pg-btn { background: var(--sc-surface); border-color: var(--sc-line); color: var(--sc-mid); }
+[data-zpl-theme="dark"] .sc-pg-size { background: var(--sc-surface); border-color: var(--sc-line); color: var(--sc-ink); }
+[data-zpl-theme="dark"] .sc-pg-info, [data-zpl-theme="dark"] .sc-pg-numbers { color: var(--sc-muted); }
+[data-zpl-theme="dark"] .sc-tag.ok, [data-zpl-theme="dark"] .sc-tag.done { background: rgba(38,166,154,.15); color: #26a69a; }
+[data-zpl-theme="dark"] .sc-tag.err   { background: rgba(239,83,80,.15);  color: #ef5350; }
+[data-zpl-theme="dark"] .sc-tag.warn  { background: rgba(255,152,0,.15);  color: #ff9800; }
+[data-zpl-theme="dark"] .sc-tag.running { background: rgba(41,98,255,.18); color: #2979ff; }
+[data-zpl-theme="dark"] .sc-col-toggle-btn { background: var(--sc-surface); border-color: var(--sc-line); color: var(--sc-mid); }
+[data-zpl-theme="dark"] .sc-col-panel { background: var(--sc-surface); border-color: var(--sc-line); box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+[data-zpl-theme="dark"] .sc-col-panel-title { color: var(--sc-ink); border-bottom-color: var(--sc-line); }
+[data-zpl-theme="dark"] .sc-col-row label { color: var(--sc-ink); }
+[data-zpl-theme="dark"] .sc-csv-btn { background: var(--sc-surface); border-color: var(--sc-line); color: var(--sc-mid); }
+[data-zpl-theme="dark"] .sc-modal { background: var(--sc-surface); box-shadow: 0 20px 60px rgba(0,0,0,.55); }
+[data-zpl-theme="dark"] .sc-modal-hdr { border-bottom-color: var(--sc-line); }
+[data-zpl-theme="dark"] .sc-modal-title { color: var(--sc-ink); }
+[data-zpl-theme="dark"] .sc-modal-sub { color: var(--sc-muted); }
+[data-zpl-theme="dark"] .sc-modal-meta-bar { background: var(--sc-bg); border-bottom-color: var(--sc-line); }
+[data-zpl-theme="dark"] .sc-modal-kv .k { color: var(--sc-muted); }
+[data-zpl-theme="dark"] .sc-modal-kv .v { color: var(--sc-ink); }
+[data-zpl-theme="dark"] .sc-modal-tbl thead th { background: var(--sc-bg); border-bottom-color: var(--sc-line); color: var(--sc-muted); }
+[data-zpl-theme="dark"] .sc-modal-tbl tbody tr { border-bottom-color: var(--sc-line2); }
+[data-zpl-theme="dark"] .sc-modal-tbl tbody tr:hover td { background: rgba(41,98,255,.12); }
+[data-zpl-theme="dark"] .sc-modal-tbl td { color: var(--sc-ink); }
+[data-zpl-theme="dark"] .sc-modal-tbl .no-data { color: var(--sc-muted); }
+[data-zpl-theme="dark"] .sc-modal-search { background: var(--sc-surface); border-color: var(--sc-line); color: var(--sc-ink); }
+[data-zpl-theme="dark"] .sc-modal-ftr { border-top-color: var(--sc-line); background: var(--sc-surface); }
+[data-zpl-theme="dark"] .sc-modal-count { color: var(--sc-muted); }
+[data-zpl-theme="dark"] .sc-modal-close { background: rgba(255,255,255,.10); color: var(--sc-ink); }
+[data-zpl-theme="dark"] .sc-modal-close:hover { background: rgba(255,255,255,.20); }
+[data-zpl-theme="dark"] .sc-btn.ghost { background: var(--sc-surface); border-color: var(--sc-line); color: var(--sc-mid); }
+[data-zpl-theme="dark"] .sc-btn.ghost:hover { background: rgba(255,255,255,.07); color: var(--sc-ink); }
+[data-zpl-theme="dark"] .sc-statsbar { background: var(--sc-surface2); border-bottom-color: var(--sc-line); }
+[data-zpl-theme="dark"] .sc-stat-val { color: var(--sc-ink); }
+[data-zpl-theme="dark"] .sc-stat-lbl { color: var(--sc-muted); }
+[data-zpl-theme="dark"] .sc-cfg-lastrun { color: var(--sc-muted); }
+[data-zpl-theme="dark"] .sc-cfg-delbtn { color: var(--sc-red); }
+
+/* ── base ── */
+.sc-page {
+  font-family: var(--sc-font);
+  font-size: var(--sc-fs);
+  color: var(--sc-ink);
+  background: var(--sc-bg);
+  -webkit-font-smoothing: antialiased;
+  display: flex; flex-direction: column;
+  min-height: calc(100vh - 60px);
+}
+
+/* ── compact toolbar ── */
+.sc-toolbar {
+  background: var(--sc-surface);
+  color: var(--sc-ink);
+  display: flex; align-items: center; gap: 8px;
+  padding: 0 12px;
+  height: 40px;
+  flex-shrink: 0;
+  border-bottom: 1px solid var(--sc-line);
+}
+.sc-brand {
+  font-size: 0.70rem; font-weight: 700;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--sc-blue); white-space: nowrap;
+  display: flex; align-items: center; gap: 5px;
+}
+.sc-brand-dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--sc-blue);
+  box-shadow: 0 0 0 2px rgba(41,98,255,0.25);
+  flex-shrink: 0;
+}
+.sc-sep { width: 1px; height: 14px; background: var(--sc-line); flex-shrink: 0; }
+.sc-status { font-size: 0.67rem; color: var(--sc-muted); flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* toolbar buttons */
+.sc-tbtn {
+  height: 24px; padding: 0 9px;
+  border-radius: 4px;
+  border: 1px solid var(--sc-line);
+  background: var(--sc-bg);
+  color: var(--sc-mid);
+  font-size: 0.67rem; font-weight: 600;
+  cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 3px;
+  transition: background .15s, color .15s, border-color .15s;
+  font-family: var(--sc-font);
+}
+.sc-tbtn:hover  { background: rgba(41,98,255,0.08); color: var(--sc-blue); border-color: rgba(41,98,255,0.4); }
+.sc-tbtn:disabled { opacity: 0.45; cursor: not-allowed; }
+.sc-tbtn.blue   { background: var(--sc-blue); border-color: var(--sc-blue); color: #fff; }
+.sc-tbtn.blue:hover { filter: brightness(1.1); }
+.sc-tbtn.green  { background: var(--sc-green); border-color: var(--sc-green); color: #fff; }
+.sc-tbtn.green:hover { filter: brightness(1.1); }
+
+/* ── summary kv strip ── */
+.sc-summary {
+  background: var(--sc-surface2);
+  border-bottom: 1px solid var(--sc-line);
+  display: flex; align-items: center; gap: 22px;
+  padding: 4px 14px; flex-wrap: wrap; flex-shrink: 0;
+}
+.sc-kv .k { display: block; font-size: 0.57rem; color: var(--sc-muted); text-transform: uppercase; letter-spacing: 0.07em; }
+.sc-kv .v { font-size: 0.70rem; font-weight: 700; color: var(--sc-ink); font-family: var(--sc-mono); }
+.sc-kv .v.ok   { color: var(--sc-green); }
+.sc-kv .v.err  { color: var(--sc-red); }
+.sc-kv .v.warn { color: var(--sc-amber); }
+
+/* ── sub-tab nav (TradingView line-under style) ── */
+.sc-subnav {
+  background: var(--sc-surface);
+  border-bottom: 1px solid var(--sc-line);
+  display: flex; align-items: flex-end;
+  padding: 0 14px;
+  gap: 0;
+  flex-shrink: 0;
+}
+.sc-stab {
+  padding: 8px 12px 7px;
+  font-size: 0.71rem; font-weight: 500;
+  color: var(--sc-mid);
+  border: none; background: none; cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  white-space: nowrap;
+  font-family: var(--sc-font);
+  transition: color .15s, border-color .15s;
+  display: flex; align-items: center; gap: 5px;
+}
+.sc-stab:hover { color: var(--sc-ink); }
+.sc-stab.active {
+  color: var(--sc-blue);
+  border-bottom-color: var(--sc-blue);
+  font-weight: 600;
+}
+.sc-stab-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 16px; height: 16px; padding: 0 4px;
+  border-radius: 980px;
+  background: rgba(41,98,255,0.12);
+  color: var(--sc-blue);
+  font-size: 0.59rem; font-weight: 700;
+}
+.sc-stab.active .sc-stab-badge { background: var(--sc-blue); color: #fff; }
+
+/* ── pane ── */
+.sc-pane { display: none; flex: 1; min-height: 0; }
+.sc-pane.active { display: flex; flex-direction: column; }
+
+/* ── INPUT & PRESETS pane layout — top/bottom ── */
+.sc-split {
+  display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto;
+}
+.sc-panel-left {
+  width: 100%; flex-shrink: 0;
+  background: var(--sc-surface);
+  border-bottom: 1px solid var(--sc-line);
+  display: flex; flex-direction: column;
+}
+.sc-panel-body { padding: 8px 11px 6px; }
+/* form fields in a grid when wide */
+#scrForm { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 4px 10px; }
+#scrForm .sc-field { margin: 0; }
+#scrForm .sc-form-btns,
+#scrForm #scrFormMode,
+#scrForm #scrSymPickerField { grid-column: 1 / -1; }
+.sc-panel-right {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column;
+  background: var(--sc-bg);
+}
+
+/* panel header */
+.sc-panel-hdr {
+  padding: 7px 11px;
+  border-bottom: 1px solid var(--sc-line);
+  display: flex; align-items: center; justify-content: space-between;
+  flex-shrink: 0;
+}
+.sc-panel-title {
+  font-size: 0.63rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.07em;
+  color: var(--sc-mid);
+}
+.sc-panel-meta { font-size: 0.61rem; color: var(--sc-muted); }
+
+/* panel body */
+.sc-panel-body { flex: 1; overflow-y: auto; padding: 9px 11px; }
+
+/* ── Form fields ── */
+.sc-field { margin-bottom: 6px; }
+.sc-label {
+  display: block; font-size: 0.59rem; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.05em;
+  color: var(--sc-muted); margin-bottom: 3px;
+}
+.sc-inp, .sc-sel {
+  display: block; width: 100%;
+  height: var(--sc-h);
+  padding: 0 8px;
+  font-size: var(--sc-fs);
+  font-family: var(--sc-font);
+  color: var(--sc-ink);
+  background: var(--sc-surface);
+  border: 1px solid var(--sc-line);
+  border-radius: var(--sc-r);
+  outline: none;
+  transition: border-color .15s, box-shadow .15s;
+  -webkit-appearance: none;
+}
+.sc-inp:focus, .sc-sel:focus {
+  border-color: var(--sc-blue);
+  box-shadow: 0 0 0 3px rgba(41,98,255,0.15);
+}
+select.sc-sel { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23999'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 8px center; padding-right: 24px; }
+
+/* ── Form action buttons ── */
+.sc-form-btns { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 9px; }
+.sc-btn {
+  height: 26px; padding: 0 10px;
+  border-radius: var(--sc-r);
+  font-size: 0.69rem; font-weight: 600;
+  font-family: var(--sc-font);
+  cursor: pointer; border: 1px solid transparent;
+  white-space: nowrap; display: inline-flex; align-items: center; gap: 3px;
+  transition: filter .15s, opacity .15s;
+}
+.sc-btn:hover { filter: brightness(0.92); }
+.sc-btn.primary { background: var(--sc-blue); color: #fff; border-color: var(--sc-blue); }
+.sc-btn.success { background: var(--sc-green); color: #fff; border-color: var(--sc-green); }
+.sc-btn.ghost   { background: var(--sc-bg); color: var(--sc-mid); border-color: var(--sc-line); }
+.sc-btn.danger  { background: transparent; color: var(--sc-red); border-color: var(--sc-red); }
+
+/* ── Stats bar above config list ── */
+.sc-statsbar {
+  background: var(--sc-surface2);
+  border-bottom: 1px solid var(--sc-line);
+  padding: 7px 12px;
+  display: flex; align-items: center; gap: 16px;
+  flex-shrink: 0; flex-wrap: wrap;
+}
+.sc-stat { display: flex; flex-direction: column; }
+.sc-stat-val { font-size: 0.80rem; font-weight: 700; color: var(--sc-ink); font-family: var(--sc-mono); }
+.sc-stat-val.ok { color: var(--sc-green); }
+.sc-stat-val.warn { color: var(--sc-amber); }
+.sc-stat-lbl { font-size: 0.58rem; color: var(--sc-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.sc-statsbar-sep { flex: 1; }
+.sc-fetchall-btn {
+  height: 28px; padding: 0 12px;
+  border-radius: 5px;
+  border: none;
+  background: var(--sc-blue);
+  color: #fff;
+  font-size: 0.70rem; font-weight: 700;
+  cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 4px;
+  font-family: var(--sc-font);
+  transition: filter .15s;
+}
+.sc-fetchall-btn:hover { filter: brightness(1.1); }
+.sc-fetchall-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* ── Saved configs list ── */
+.sc-cfg-list { display: flex; flex-direction: column; gap: 0; }
+.sc-cfg-item {
+  display: flex; align-items: center; gap: 6px;
+  padding: 5px 11px; cursor: pointer;
+  min-height: 32px;
+  border-bottom: 1px solid var(--sc-line2);
+  transition: background .12s;
+}
+.sc-cfg-item:last-child { border-bottom: none; }
+.sc-cfg-item:hover { background: rgba(41,98,255,0.04); }
+.sc-cfg-item.active { background: rgba(41,98,255,0.08); }
+.sc-cfg-item.active .sc-cfg-nm { color: var(--sc-blue); }
+.sc-cfg-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+.sc-cfg-dot.on  { background: var(--sc-green); }
+.sc-cfg-dot.off { background: rgba(0,0,0,0.20); }
+.sc-cfg-nm { font-size: 0.72rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 0; max-width: 130px; }
+.sc-cfg-chips { display: flex; gap: 3px; flex: 1; flex-wrap: wrap; align-items: center; }
+.sc-chip {
+  display: inline-flex; align-items: center;
+  padding: 1px 5px; border-radius: 3px;
+  font-size: 0.57rem; font-weight: 600; letter-spacing: 0.02em;
+  background: rgba(41,98,255,0.08); color: var(--sc-blue);
+  white-space: nowrap;
+}
+.sc-chip.acc { background: rgba(255,152,0,0.12); color: #b35900; }
+[data-zpl-theme="dark"] .sc-chip { background: rgba(41,121,255,0.15); color: #5c8fff; }
+[data-zpl-theme="dark"] .sc-chip.acc { background: rgba(255,152,0,0.15); color: #ff9800; }
+.sc-cfg-lastrun {
+  font-size: 0.60rem; color: var(--sc-muted);
+  white-space: nowrap; flex-shrink: 0;
+}
+.sc-cfg-lastrun.ok { color: var(--sc-green); font-weight: 600; }
+.sc-cfg-symbtn {
+  flex-shrink: 0; height: 20px; padding: 0 6px;
+  border-radius: 3px; border: 1px solid rgba(41,98,255,0.30);
+  background: rgba(41,98,255,0.06); color: var(--sc-blue);
+  font-size: 0.60rem; font-weight: 600; cursor: pointer;
+  white-space: nowrap; font-family: var(--sc-font);
+  transition: background .12s;
+}
+.sc-cfg-symbtn:hover { background: rgba(41,98,255,0.14); }
+.sc-cfg-delbtn {
+  flex-shrink: 0; height: 20px; width: 20px; padding: 0;
+  border-radius: 3px; border: 1px solid rgba(239,83,80,0.25);
+  background: transparent; color: var(--sc-red);
+  font-size: 0.80rem; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--sc-font);
+  transition: background .12s;
+}
+.sc-cfg-delbtn:hover { background: rgba(239,83,80,0.10); }
+
+/* ── Instruments modal ── */
+.sc-modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 9000;
+  background: rgba(0,0,0,0.45);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  align-items: center; justify-content: center;
+}
+.sc-modal-overlay.open { display: flex; }
+.sc-modal {
+  background: var(--sc-surface);
+  border-radius: 10px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+  width: min(96vw, 1040px);
+  max-height: 86vh;
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.sc-modal-hdr {
+  padding: 12px 16px 9px;
+  border-bottom: 1px solid var(--sc-line);
+  display: flex; align-items: flex-start; gap: 10px;
+  flex-shrink: 0;
+}
+.sc-modal-hdr-info { flex: 1; min-width: 0; }
+.sc-modal-title { font-size: 0.83rem; font-weight: 700; flex: 1; }
+.sc-modal-sub   { font-size: 0.67rem; color: var(--sc-muted); margin-top: 2px; }
+.sc-modal-close {
+  width: 24px; height: 24px; border-radius: 50%;
+  border: none; background: rgba(0,0,0,0.08);
+  color: var(--sc-ink); font-size: 0.83rem; font-weight: 700;
+  cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  transition: background .12s;
+}
+.sc-modal-close:hover { background: rgba(0,0,0,0.16); }
+.sc-modal-meta-bar {
+  padding: 6px 16px; background: var(--sc-bg);
+  border-bottom: 1px solid var(--sc-line);
+  display: flex; gap: 18px; flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.sc-modal-kv .k { font-size: 0.57rem; color: var(--sc-muted); text-transform: uppercase; letter-spacing: .06em; display: block; }
+.sc-modal-kv .v { font-size: 0.70rem; font-weight: 600; color: var(--sc-ink); font-family: var(--sc-mono); }
+.sc-modal-body {
+  flex: 1; overflow-y: auto; padding: 9px 13px;
+}
+.sc-modal-tbl { width: 100%; border-collapse: collapse; font-size: 0.69rem; }
+.sc-modal-tbl thead th {
+  position: sticky; top: 0; background: var(--sc-bg);
+  font-size: 0.59rem; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .05em; color: var(--sc-muted);
+  padding: 5px 7px; text-align: left;
+  border-bottom: 1px solid var(--sc-line); white-space: nowrap;
+}
+.sc-modal-tbl tbody tr { border-bottom: 1px solid var(--sc-line2); }
+.sc-modal-tbl tbody tr:hover td { background: rgba(41,98,255,0.04); }
+.sc-modal-tbl td {
+  padding: 5px 7px; vertical-align: middle;
+  font-family: var(--sc-mono); font-size: 0.67rem;
+}
+.sc-modal-tbl .has-data  { color: var(--sc-green); font-weight: 600; }
+.sc-modal-tbl .no-data   { color: rgba(0,0,0,0.25); }
+.sc-modal-tbl .avail-cell { display: flex; flex-direction: column; gap: 1px; }
+.sc-modal-tbl .avail-range { font-size: 0.61rem; }
+.sc-modal-tbl .avail-cnt   { font-size: 0.57rem; color: var(--sc-muted); }
+/* data status pills */
+.sc-dpill {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 2px 6px; border-radius: 3px;
+  font-size: 0.61rem; font-weight: 600;
+  white-space: nowrap; font-family: var(--sc-font);
+}
+.sc-dpill.ok { background: rgba(38,166,154,0.12); color: #1a7a6e; }
+[data-zpl-theme="dark"] .sc-dpill.ok { background: rgba(38,166,154,0.18); color: #26a69a; }
+.sc-dpill.missing { background: rgba(255,152,0,0.12); color: #8a5200; }
+[data-zpl-theme="dark"] .sc-dpill.missing { background: rgba(255,152,0,0.18); color: #ff9800; }
+.sc-fetch-row-btn {
+  height: 18px; padding: 0 6px;
+  border-radius: 3px; border: 1px solid rgba(41,98,255,0.30);
+  background: rgba(41,98,255,0.07); color: var(--sc-blue);
+  font-size: 0.59rem; font-weight: 600; cursor: pointer;
+  font-family: var(--sc-font); white-space: nowrap;
+  transition: background .12s;
+}
+.sc-fetch-row-btn:hover { background: rgba(41,98,255,0.16); }
+.sc-fetch-row-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+.sc-modal-search {
+  width: 100%; box-sizing: border-box;
+  padding: 5px 10px; margin-bottom: 7px;
+  border: 1px solid var(--sc-line); border-radius: 5px;
+  font-size: 0.71rem; font-family: var(--sc-font);
+  outline: none; background: var(--sc-surface); color: var(--sc-ink);
+}
+.sc-modal-search:focus { border-color: var(--sc-blue); }
+.sc-modal-ftr {
+  padding: 7px 16px; border-top: 1px solid var(--sc-line);
+  display: flex; align-items: center; gap: 8px;
+  flex-shrink: 0; background: var(--sc-surface);
+}
+.sc-modal-count { font-size: 0.67rem; color: var(--sc-muted); flex: 1; }
+
+/* note box */
+.sc-note {
+  font-size: 0.67rem; color: var(--sc-muted);
+  background: rgba(41,98,255,0.05);
+  border: 1px solid rgba(41,98,255,0.12);
+  border-radius: 5px; padding: 6px 10px;
+  margin-top: 9px; line-height: 1.5;
+}
+
+/* ── RUN PARAMS bar (runs pane top) ── */
+.sc-runbar {
+  background: var(--sc-surface);
+  border-bottom: 1px solid var(--sc-line);
+  padding: 7px 13px;
+  display: flex; align-items: flex-end; gap: 9px; flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.sc-runbar-field { display: flex; flex-direction: column; gap: 3px; }
+.sc-runbar-field .sc-label { margin-bottom: 0; }
+.sc-runbar-inp {
+  height: 27px; padding: 0 8px;
+  font-size: 0.71rem; font-family: var(--sc-font);
+  color: var(--sc-ink); background: var(--sc-surface);
+  border: 1px solid var(--sc-line); border-radius: 5px;
+  outline: none; transition: border-color .15s, box-shadow .15s;
+  -webkit-appearance: none;
+}
+.sc-runbar-inp:focus { border-color: var(--sc-blue); box-shadow: 0 0 0 3px rgba(41,98,255,0.14); }
+select.sc-runbar-inp { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23999'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 7px center; padding-right: 22px; }
+.sc-runmeta {
+  flex: 1; font-size: 0.67rem; color: var(--sc-muted);
+  padding: 4px 0; line-height: 1.4; min-width: 130px;
+}
+
+/* ── Tables ── */
+.sc-table-section { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 10px 13px; gap: 9px; overflow-y: auto; }
+.sc-table-card {
+  background: var(--sc-surface);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.07);
+  overflow: hidden; flex-shrink: 0;
+}
+.sc-table-card-hdr {
+  padding: 6px 11px;
+  border-bottom: 1px solid var(--sc-line2);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  background: var(--sc-surface2);
+}
+.sc-table-card-title {
+  font-size: 0.62rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.07em;
+  color: var(--sc-muted);
+}
+.sc-table-wrap { overflow-x: auto; max-height: 320px; overflow-y: auto; }
+.sc-table-wrap.tall { max-height: 420px; }
+.sc-table {
+  width: 100%; border-collapse: collapse;
+  font-size: 0.71rem;
+}
+.sc-table thead th {
+  position: sticky; top: 0; z-index: 1;
+  background: var(--sc-surface2);
+  border-bottom: 1px solid var(--sc-line);
+  padding: 4px 7px;
+  text-align: left;
+  font-size: 0.59rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--sc-muted); white-space: nowrap;
+}
+.sc-table tbody tr { cursor: pointer; transition: background .1s; }
+.sc-table tbody tr:hover td { background: rgba(41,98,255,0.04); }
+.sc-table tbody tr.active-row td { background: rgba(41,98,255,0.08); }
+.sc-table td {
+  border-bottom: 1px solid var(--sc-line2);
+  padding: 4px 7px; vertical-align: middle; white-space: nowrap;
+}
+.sc-table tbody tr:last-child td { border-bottom: none; }
+.sc-table .num { text-align: right; font-family: var(--sc-mono); font-variant-numeric: tabular-nums; }
+.sc-table .mono { font-family: var(--sc-mono); }
+
+/* direction cells */
+.sc-up   { color: var(--sc-green); font-weight: 700; }
+.sc-dn   { color: var(--sc-red);   font-weight: 700; }
+.sc-flat { color: var(--sc-muted); }
+
+/* pill tags */
+.sc-tag {
+  display: inline-flex; align-items: center;
+  padding: 1px 6px; border-radius: 980px;
+  font-size: 0.59rem; font-weight: 700; letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.sc-tag.ok      { background: rgba(38,166,154,.12); color: #1a6e66; }
+.sc-tag.done    { background: rgba(38,166,154,.12); color: #1a6e66; }
+.sc-tag.err     { background: rgba(239,83,80,.10);  color: #b71c1c; }
+.sc-tag.warn    { background: rgba(255,152,0,.10);  color: #7a4500; }
+.sc-tag.running { background: rgba(41,98,255,.12);  color: #1a3fa0; }
+.sc-tag.info    { background: rgba(41,98,255,.09);  color: var(--sc-blue); }
+
+/* empty state */
+.sc-empty { text-align: center; color: var(--sc-muted); padding: 26px 14px; font-size: 0.71rem; }
+
+/* ── Toast ── */
+.sc-toast {
+  position: fixed; right: 16px; bottom: 16px; z-index: 2000;
+  min-width: 230px; max-width: 380px;
+  padding: 9px 13px; border-radius: 8px;
+  color: #fff; font-size: 0.71rem; font-weight: 600;
+  box-shadow: 0 8px 28px rgba(0,0,0,0.20);
+  display: none; font-family: var(--sc-font);
+}
+.sc-toast.show { display: block; }
+.sc-toast.ok   { background: #26a69a; }
+.sc-toast.fail { background: #ef5350; }
+.sc-toast.info { background: var(--sc-blue); }
+
+/* ── layout helpers ── */
+.sc-overflow-auto   { flex: 1; overflow-y: auto; }
+.sc-hidden-fallback { display: none; }
+.sc-preset-sel      { width: 155px; }
+.sc-view-sel        { width: 125px; }
+.sc-limit-inp       { width: 75px; }
+.sc-td-ts           { font-size: 0.67rem; }
+.sc-td-msg          { max-width: 195px; overflow: hidden; text-overflow: ellipsis; }
+.sc-runbar-spacer   { flex: 1; }
+
+/* ── Run selector dropdown ── */
+.sc-run-sel {
+  height: 27px; padding: 0 27px 0 8px;
+  font-size: 0.71rem; font-family: var(--sc-font);
+  color: var(--sc-ink); background: var(--sc-surface);
+  border: 1px solid var(--sc-line); border-radius: 5px;
+  outline: none; min-width: 280px; max-width: 460px;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23999'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 7px center;
+  transition: border-color .15s, box-shadow .15s;
+}
+.sc-run-sel:focus { border-color: var(--sc-blue); box-shadow: 0 0 0 3px rgba(41,98,255,0.14); }
+.sc-run-sel:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* ── Runs dropdown picker ── */
+.sc-rundrop-wrap { position: relative; }
+.sc-rundrop-trigger {
+  height: 27px; padding: 0 27px 0 8px;
+  font-size: 0.71rem; font-family: var(--sc-font);
+  color: var(--sc-ink); background: var(--sc-surface);
+  border: 1px solid var(--sc-line); border-radius: 5px;
+  outline: none; cursor: pointer; text-align: left;
+  display: flex; align-items: center; gap: 6px;
+  min-width: 280px; max-width: 420px;
+  transition: border-color .15s, box-shadow .15s;
+  white-space: nowrap; overflow: hidden;
+}
+.sc-rundrop-trigger:focus, .sc-rundrop-trigger.open {
+  border-color: var(--sc-blue); box-shadow: 0 0 0 3px rgba(41,98,255,0.14);
+}
+.sc-rundrop-txt { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.sc-rundrop-arr { font-size: 0.6rem; color: var(--sc-muted); flex-shrink: 0; }
+.sc-rundrop-panel {
+  display: none; position: absolute; left: 0; top: calc(100% + 3px); z-index: 400;
+  background: var(--sc-surface); border: 1px solid var(--sc-line);
+  border-radius: 8px; box-shadow: 0 8px 28px rgba(0,0,0,0.14);
+  min-width: 100%; width: max-content; max-width: 500px; padding: 4px;
+}
+.sc-rundrop-panel.open { display: block; }
+
+/* ── Runs list (inside dropdown) ── */
+.sc-run-list {
+  display: flex; flex-direction: column; gap: 2px;
+  max-height: 220px; overflow-y: auto;
+  padding: 2px 0;
+}
+.sc-run-item {
+  display: flex; align-items: center; gap: 5px;
+  padding: 4px 8px; border-radius: 5px;
+  border: 1px solid var(--sc-line); background: var(--sc-surface);
+  cursor: pointer; font-size: 0.69rem; color: var(--sc-ink);
+  transition: background .12s, border-color .12s; white-space: nowrap;
+}
+.sc-run-item:hover { background: rgba(41,98,255,0.06); border-color: rgba(41,98,255,0.4); }
+.sc-run-item.active { background: rgba(41,98,255,0.10); border-color: var(--sc-blue); }
+.sc-run-item-body { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.sc-run-item-id { font-weight: 700; color: var(--sc-blue); margin-right: 3px; }
+.sc-run-item-status {
+  display: inline-block; padding: 1px 5px; border-radius: 3px;
+  font-size: 0.59rem; font-weight: 700; margin-right: 3px;
+}
+.sc-run-item-status.done { background: rgba(38,166,154,.12); color: #1a6e66; }
+.sc-run-item-status.err  { background: rgba(239,83,80,.10);  color: #b71c1c; }
+.sc-run-item-del {
+  width: 18px; height: 18px; padding: 0; border: none;
+  background: none; color: var(--sc-muted); font-size: 0.9rem; line-height: 1;
+  cursor: pointer; flex-shrink: 0; border-radius: 3px;
+  display: flex; align-items: center; justify-content: center;
+  transition: background .12s, color .12s;
+}
+.sc-run-item-del:hover { background: rgba(239,83,80,.15); color: var(--sc-red); }
+
+/* ── Symbol multi-picker ── */
+.sc-sym-picker-wrap { position: relative; }
+.sc-sym-trigger {
+  width: 100%; height: 27px; padding: 0 8px;
+  font-size: 0.71rem; font-family: var(--sc-font);
+  color: var(--sc-ink); background: var(--sc-surface);
+  border: 1px solid var(--sc-line); border-radius: 5px;
+  outline: none; cursor: pointer; text-align: left;
+  display: flex; align-items: center; justify-content: space-between;
+  transition: border-color .15s, box-shadow .15s;
+  white-space: nowrap; overflow: hidden;
+}
+.sc-sym-trigger:focus, .sc-sym-trigger.open {
+  border-color: var(--sc-blue); box-shadow: 0 0 0 3px rgba(41,98,255,0.14);
+}
+.sc-sym-trigger-txt { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.sc-sym-trigger-arr { font-size: 0.6rem; color: var(--sc-muted); flex-shrink: 0; margin-left: 4px; }
+.sc-sym-panel {
+  display: none; position: absolute; left: 0; top: calc(100% + 3px); z-index: 400;
+  background: var(--sc-surface); border: 1px solid var(--sc-line);
+  border-radius: 8px; box-shadow: 0 8px 28px rgba(0,0,0,0.15);
+  width: 340px; padding: 8px;
+}
+.sc-sym-panel.open { display: block; }
+.sc-sym-panel-top { display: flex; flex-direction: column; gap: 5px; margin-bottom: 5px; }
+.sc-sym-search {
+  width: 100%; height: 28px; padding: 0 8px;
+  font-size: 0.75rem; border: 1px solid var(--sc-line); border-radius: 4px;
+  background: var(--sc-bg); color: var(--sc-ink); outline: none;
+}
+.sc-sym-search:focus { border-color: var(--sc-blue); box-shadow: 0 0 0 2px rgba(41,98,255,0.12); }
+.sc-sym-panel-actions { display: flex; gap: 4px; flex-wrap: wrap; }
+/* autosuggest list */
+.sc-sym-suggest {
+  max-height: 210px; overflow-y: auto;
+  border: 1px solid var(--sc-line); border-radius: 5px;
+  background: var(--sc-bg); margin-bottom: 5px;
+}
+.sc-sym-suggest-hint { font-size: 0.64rem; color: var(--sc-muted); padding: 10px 8px; text-align: center; }
+.sc-sym-row {
+  display: flex; align-items: center; gap: 7px; padding: 5px 8px;
+  cursor: pointer; font-size: 0.73rem; color: var(--sc-ink);
+  border-bottom: 1px solid var(--sc-line2,rgba(0,0,0,0.05));
+  user-select: none; transition: background .08s;
+}
+.sc-sym-row:last-child { border-bottom: none; }
+.sc-sym-row:hover, .sc-sym-row.hovered { background: rgba(41,98,255,0.07); }
+.sc-sym-row.selected { background: rgba(41,98,255,0.10); }
+.sc-sym-row input[type=checkbox] {
+  width: 13px; height: 13px; accent-color: var(--sc-blue);
+  cursor: pointer; flex-shrink: 0; pointer-events: none;
+}
+.sc-sym-row-name { flex: 1; font-weight: 600; }
+.sc-sym-row-type { font-size: 0.6rem; color: var(--sc-muted); }
+.sc-sym-chips {
+  display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; min-height: 0;
+}
+.sc-sym-chip {
+  display: inline-flex; align-items: center; gap: 3px;
+  padding: 1px 5px; border-radius: 3px;
+  background: rgba(41,98,255,0.10); color: var(--sc-blue);
+  font-size: 0.62rem; font-weight: 600;
+}
+.sc-sym-chip-rm {
+  cursor: pointer; font-size: 0.7rem; color: var(--sc-blue); line-height: 1;
+  background: none; border: none; padding: 0;
+}
+.sc-sym-chip-rm:hover { color: var(--sc-red); }
+.sc-sym-panel-foot {
+  margin-top: 5px; display: flex; gap: 4px; justify-content: space-between;
+  align-items: center; border-top: 1px solid var(--sc-line); padding-top: 5px;
+}
+.sc-sym-panel-cnt { font-size: 0.64rem; color: var(--sc-muted); }
+.sc-sym-foot-btn {
+  padding: 2px 8px; border-radius: 4px; font-size: 0.64rem; font-weight: 600;
+  cursor: pointer; border: 1px solid var(--sc-line);
+  background: var(--sc-bg); color: var(--sc-mid); font-family: var(--sc-font);
+}
+.sc-sym-foot-btn:hover { background: rgba(41,98,255,0.07); color: var(--sc-blue); }
+.sc-sym-foot-btn.primary { background: var(--sc-blue); color: #fff; border-color: var(--sc-blue); }
+.sc-sym-foot-btn.primary:hover { background: #1a4fd6; }
+
+/* ── Fetch polling indicator ── */
+@keyframes sc-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.sc-poll-spin {
+  display: inline-block; width: 10px; height: 10px;
+  border: 2px solid rgba(41,98,255,0.25); border-top-color: var(--sc-blue);
+  border-radius: 50%; animation: sc-spin .7s linear infinite;
+  vertical-align: middle; margin-right: 4px;
+}
+
+/* ── Pagination ── */
+.sc-pagination {
+  display: flex; align-items: center; gap: 5px;
+  padding: 7px 11px;
+  border-top: 1px solid var(--sc-line2);
+  background: var(--sc-surface2);
+  border-radius: 0 0 8px 8px;
+  flex-shrink: 0;
+}
+.sc-pg-btn {
+  height: 24px; min-width: 24px; padding: 0 7px;
+  border-radius: 5px;
+  border: 1px solid var(--sc-line);
+  background: var(--sc-surface);
+  color: var(--sc-mid);
+  font-size: 0.67rem; font-weight: 600;
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--sc-font); transition: background .12s, color .12s;
+}
+.sc-pg-btn:hover:not(:disabled) { background: rgba(41,98,255,0.08); color: var(--sc-blue); border-color: var(--sc-blue); }
+.sc-pg-btn.active { background: var(--sc-blue); color: #fff; border-color: var(--sc-blue); }
+.sc-pg-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+.sc-pg-info { font-size: 0.67rem; color: var(--sc-muted); white-space: nowrap; flex: 1; text-align: center; }
+.sc-pg-size {
+  height: 24px; padding: 0 18px 0 6px;
+  font-size: 0.67rem; font-family: var(--sc-font);
+  border: 1px solid var(--sc-line); border-radius: 5px;
+  background: var(--sc-surface); color: var(--sc-mid);
+  -webkit-appearance: none; outline: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%23999'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 5px center;
+  cursor: pointer;
+}
+.sc-pg-ellipsis { font-size: 0.67rem; color: var(--sc-muted); padding: 0 2px; }
+
+/* ── inline-style replacements ── */
+.sc-runbar-div     { height:27px;background:var(--sc-line);width:1px;flex-shrink:0;margin:0 3px; }
+.sc-runbar-run-field { flex:1;min-width:200px; }
+.sc-run-cnt-label  { font-weight:400;text-transform:none;letter-spacing:0; }
+.sc-table-wrap-fill{ max-height:calc(100vh - 310px); }
+.sc-pg-numbers     { display:flex;gap:3px; }
+.sc-pg-size-label  { white-space:nowrap;margin:0; }
+
+/* ── Column visibility toggle ── */
+.sc-col-toggle-wrap { position:relative; }
+.sc-col-toggle-btn {
+  height:23px;padding:0 9px;border-radius:5px;
+  border:1px solid var(--sc-line);background:var(--sc-bg);
+  color:var(--sc-mid);font-size:0.64rem;font-weight:600;
+  cursor:pointer;display:inline-flex;align-items:center;gap:3px;
+  font-family:var(--sc-font);transition:background .15s;
+}
+.sc-col-toggle-btn:hover { background:rgba(41,98,255,0.08);color:var(--sc-blue);border-color:var(--sc-blue); }
+.sc-col-panel {
+  display:none;position:absolute;right:0;top:calc(100% + 4px);z-index:200;
+  background:var(--sc-surface);border:1px solid var(--sc-line);
+  border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,0.11);
+  padding:9px 11px;min-width:175px;
+}
+.sc-col-panel.open { display:block; }
+.sc-col-panel-title { font-size:0.59rem;font-weight:700;text-transform:uppercase;letter-spacing:0.07em;color:var(--sc-muted);margin-bottom:7px; }
+.sc-col-row { display:flex;align-items:center;gap:6px;padding:3px 0; }
+.sc-col-row label { font-size:0.71rem;color:var(--sc-ink);cursor:pointer;flex:1; }
+.sc-col-row input[type=checkbox] { width:12px;height:12px;accent-color:var(--sc-blue);cursor:pointer; }
+
+/* hide columns by data-col class */
+.sc-col-hidden { display:none !important; }
+
+/* CSV export button */
+.sc-csv-btn {
+  height: 23px; padding: 0 9px;
+  border-radius: 5px;
+  border: 1px solid var(--sc-line);
+  background: var(--sc-bg);
+  color: var(--sc-mid);
+  font-size: 0.64rem; font-weight: 600;
+  cursor: pointer; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 3px;
+  font-family: var(--sc-font);
+  transition: background .15s;
+}
+.sc-csv-btn:hover { background: rgba(41,98,255,0.08); color: var(--sc-blue); border-color: var(--sc-blue); }
+
+@media (max-width: 900px) {
+  #scrForm { grid-template-columns: 1fr 1fr; }
+}
+
+/* ── Logs pane ── */
+.sc-log-pane { display: flex; flex-direction: column; height: 100%; }
+.sc-log-list {
+  flex: 1; overflow-y: auto; padding: 8px 10px;
+  display: flex; flex-direction: column; gap: 3px;
+  font-family: var(--sc-mono); font-size: 0.69rem;
+}
+.sc-log-entry {
+  display: flex; align-items: flex-start; gap: 7px;
+  padding: 4px 7px; border-radius: 4px;
+  border-left: 3px solid transparent;
+  background: var(--sc-surface2);
+}
+.sc-log-entry.ok   { border-color: var(--sc-green); }
+.sc-log-entry.err  { border-color: var(--sc-red);   background: rgba(239,83,80,0.05); }
+.sc-log-entry.info { border-color: var(--sc-blue);  }
+.sc-log-entry.warn { border-color: #ff9800; background: rgba(255,152,0,0.05); }
+.sc-log-ts   { color: var(--sc-muted); flex-shrink: 0; white-space: nowrap; }
+.sc-log-type { font-weight: 700; flex-shrink: 0; width: 32px; text-align: center; }
+.sc-log-type.ok   { color: var(--sc-green); }
+.sc-log-type.err  { color: var(--sc-red);   }
+.sc-log-type.info { color: var(--sc-blue);  }
+.sc-log-type.warn { color: #ff9800; }
+.sc-log-msg  { flex: 1; color: var(--sc-ink); word-break: break-word; white-space: pre-wrap; }
+.sc-log-empty { text-align: center; color: var(--sc-muted); padding: 30px; font-size: 0.71rem; }
+.sc-log-toolbar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 6px 10px; border-bottom: 1px solid var(--sc-line);
+  background: var(--sc-surface2); flex-shrink: 0;
+}
+.sc-log-clear-btn {
+  height: 22px; padding: 0 9px; border-radius: 4px;
+  border: 1px solid var(--sc-line); background: var(--sc-bg);
+  color: var(--sc-mid); font-size: 0.64rem; font-weight: 600;
+  cursor: pointer; font-family: var(--sc-font);
+}
+.sc-log-clear-btn:hover { background: rgba(239,83,80,.08); color: var(--sc-red); border-color: var(--sc-red); }
+.sc-log-count { font-size: 0.64rem; color: var(--sc-muted); flex: 1; }
+
+/* ── Fetch Selected Symbols button ── */
+.sc-fetch-sel-btn {
+  display: none; /* shown by JS when symbols are selected */
+  margin-top: 5px; width: 100%;
+  padding: 4px 10px; border-radius: 5px;
+  border: 1px solid var(--sc-blue); background: rgba(41,98,255,0.08);
+  color: var(--sc-blue); font-size: 0.69rem; font-weight: 600;
+  cursor: pointer; font-family: var(--sc-font);
+  transition: background .15s;
+}
+.sc-fetch-sel-btn:hover { background: rgba(41,98,255,0.16); }
+.sc-fetch-sel-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+</style>
+
+<div class="sc-page zpl-page">
+
+  <!-- ── Compact TradingView-style Toolbar ── -->
+  <div class="sc-toolbar">
+    <span class="sc-brand"><span class="sc-brand-dot"></span>Scanner</span>
+    <span class="sc-sep"></span>
+    <span class="sc-status" id="scrMessage">{{ screener_status.message or 'Scanner idle.' }}</span>
+    <span class="sc-sep"></span>
+    <button class="sc-tbtn" id="scrFetchAllBtn" type="button">&#9889; Fetch All</button>
+    <button class="sc-tbtn blue" id="scrFetchBtn" type="button">&#9656; Fetch Data</button>
+  </div>
+
+  <!-- ── Summary KV Strip ── -->
+  <div class="sc-summary">
+    <div class="sc-kv">
+      <span class="k">State</span>
+      <span class="v" id="scrState">{{ screener_status.stage or 'idle' }}</span>
+    </div>
+    <div class="sc-kv">
+      <span class="k">Config</span>
+      <span class="v" id="scrLastConfig">{{ screener_status.last_config_id or '—' }}</span>
+    </div>
+    <div class="sc-kv">
+      <span class="k">Fetched</span>
+      <span class="v" id="scrFetched">{{ screener_status.fetched_tokens or 0 }} tok / {{ screener_status.fetched_candles or 0 }} candles</span>
+    </div>
+    <div class="sc-kv">
+      <span class="k">Token</span>
+      <span class="v {% if screener_status.token_valid is sameas true %}ok{% elif screener_status.token_valid is sameas false %}err{% else %}warn{% endif %}" id="scrTokenHealth">
+        {% if screener_status.token_valid is sameas true %}Valid{% elif screener_status.token_valid is sameas false %}Invalid{% else %}Unchecked{% endif %}
+      </span>
+    </div>
+    <div class="sc-kv">
+      <span class="k">Runs</span>
+      <span class="v" id="scrRunCount">{{ screener_runs|length }}</span>
+    </div>
+  </div>
+
+  <!-- ── Sub-tab nav ── -->
+  <div class="sc-subnav">
+    <button class="sc-stab active" type="button" data-pane="pane-input">
+      Input &amp; Presets
+      <span class="sc-stab-badge" id="badgeConfigs">{{ screener_configs|length }}</span>
+    </button>
+    <button class="sc-stab" type="button" data-pane="pane-results">
+      Runs &amp; Results
+      <span class="sc-stab-badge" id="badgeRuns">{{ screener_runs|length }}</span>
+    </button>
+    <button class="sc-stab" type="button" data-pane="pane-logs">
+      Logs
+      <span class="sc-stab-badge" id="badgeLogs" style="display:none">0</span>
+    </button>
+  </div>
+
+  <!-- ════════════════════════════════════════════
+       PANE 1 — Input & Presets
+  ════════════════════════════════════════════ -->
+  <div class="sc-pane active" id="pane-input">
+    <div class="sc-split">
+
+      <!-- Left: Config Form -->
+      <div class="sc-panel-left">
+        <div class="sc-panel-hdr">
+          <span class="sc-panel-title">Configuration</span>
+          <span class="sc-panel-meta" id="scrCfgMeta">{{ screener_configs|length }} config(s)</span>
+        </div>
+        <div class="sc-panel-body">
+          <form id="scrForm">
+            <input type="hidden" id="scrId" value="0">
+
+            <div class="sc-field">
+              <label class="sc-label" for="scrName">Config Name</label>
+              <input class="sc-inp" id="scrName" type="text" title="Configuration name" placeholder="Daily Screener Universe" value="Daily Screener Universe">
+            </div>
+            <div class="sc-field">
+              <label class="sc-label" for="scrExchange">Exchange</label>
+              <select class="sc-sel" id="scrExchange" title="Exchange filter" aria-label="Exchange"><option value="ALL">ALL</option></select>
+            </div>
+            <div class="sc-field">
+              <label class="sc-label" for="scrSegment">Segment</label>
+              <select class="sc-sel" id="scrSegment" title="Segment filter" aria-label="Segment"><option value="ALL">ALL</option></select>
+            </div>
+            <div class="sc-field">
+              <label class="sc-label" for="scrInstrumentType">Instrument Type</label>
+              <select class="sc-sel" id="scrInstrumentType" title="Instrument type filter" aria-label="Instrument Type"><option value="ALL">ALL</option></select>
+            </div>
+            <div class="sc-field">
+              <label class="sc-label" for="scrSymbol">Symbol</label>
+              <select class="sc-sel" id="scrSymbol" title="Symbol filter" aria-label="Symbol"><option value="ALL">ALL</option></select>
+            </div>
+            <!-- Symbol multi-picker (custom list of symbols) -->
+            <div class="sc-field" id="scrSymPickerField">
+              <label class="sc-label">Custom Symbols <small style="font-weight:400;text-transform:none;letter-spacing:0">(optional)</small></label>
+              <div class="sc-sym-picker-wrap">
+                <button type="button" class="sc-sym-trigger" id="scrSymPickerTrigger" title="Pick specific symbols to include">
+                  <span class="sc-sym-trigger-txt" id="scrSymPickerLabel">All symbols from filter above</span>
+                  <span class="sc-sym-trigger-arr">▾</span>
+                </button>
+                <div class="sc-sym-panel" id="scrSymPanel">
+                  <div class="sc-sym-panel-top">
+                    <input type="text" class="sc-sym-search" id="scrSymSearch" placeholder="Type to search symbols…" autocomplete="off" spellcheck="false">
+                    <div class="sc-sym-panel-actions">
+                      <button type="button" class="sc-sym-foot-btn" id="scrSymLoadAllBtn" title="Load all instruments matching current filters">Load All</button>
+                      <button type="button" class="sc-sym-foot-btn" id="scrSymSelectAllBtn">Select All</button>
+                      <button type="button" class="sc-sym-foot-btn" id="scrSymClearBtn">Clear</button>
+                    </div>
+                  </div>
+                  <div class="sc-sym-suggest" id="scrSymSuggest">
+                    <div class="sc-sym-suggest-hint">Type to search, or click Load All</div>
+                  </div>
+                  <div class="sc-sym-panel-foot">
+                    <span class="sc-sym-panel-cnt" id="scrSymSelCount">0 selected</span>
+                    <button type="button" class="sc-sym-foot-btn primary" id="scrSymDoneBtn">Done ✓</button>
+                  </div>
+                </div>
+              </div>
+              <div class="sc-sym-chips" id="scrSymChips"></div>
+              <input type="hidden" id="scrSymbolList" value="">
+              <button type="button" class="sc-fetch-sel-btn" id="scrFetchSelBtn">&#9889; Fetch Data for Selected Symbols</button>
+            </div>
+
+            <div class="sc-field">
+              <label class="sc-label" for="scrExpiry">Expiry</label>
+              <select class="sc-sel" id="scrExpiry" title="Expiry filter" aria-label="Expiry"><option value="ALL">ALL</option></select>
+            </div>
+            <div class="sc-field">
+              <label class="sc-label" for="scrRange">Date Range</label>
+              <select class="sc-sel" id="scrRange" title="Date range" aria-label="Date Range">
+                <option value="1w">1 Week</option>
+                <option value="1m" selected>1 Month</option>
+                <option value="3m">3 Months</option>
+                <option value="6m">6 Months</option>
+                <option value="1y">1 Year</option>
+                <option value="custom">Custom</option>
+              </select>
+            </div>
+            <div class="sc-field">
+              <label class="sc-label" for="scrOldestDate">Oldest Date</label>
+              <input class="sc-inp" id="scrOldestDate" type="date" title="Oldest date for OHLC fetch" placeholder="YYYY-MM-DD">
+            </div>
+            <div class="sc-field">
+              <label class="sc-label" for="scrEnabled">Status</label>
+              <select class="sc-sel" id="scrEnabled" title="Enable or pause this config" aria-label="Status">
+                <option value="1">Enabled</option>
+                <option value="0">Paused</option>
+              </select>
+            </div>
+
+            <div class="sc-form-btns">
+              <button class="sc-btn primary" type="submit" id="scrSaveBtn">&#43; Save New</button>
+              <button class="sc-btn success" id="scrFetchBtnForm" type="button">Fetch OHLC</button>
+              <button class="sc-btn ghost"   id="scrNewBtn"    type="button">&#43; New</button>
+              <button class="sc-btn ghost"   id="scrRefreshBtn" type="button">&#8635;</button>
+              <button class="sc-btn danger"  id="scrDeleteBtn" type="button">Delete</button>
+            </div>
+            <div id="scrFormMode" style="font-size:0.64rem;color:var(--sc-muted);margin-top:3px;">Creating new configuration</div>
+          </form>
+
+          <div class="sc-note" id="scrInfo">
+            This worker fetches daily OHLC every day at 3:30 PM IST when the Zerodha token is valid.
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Stats + Saved Configs List -->
+      <div class="sc-panel-right">
+        <!-- Stats bar -->
+        <div class="sc-statsbar">
+          <div class="sc-stat">
+            <span class="sc-stat-val" id="statTotalConfigs">{{ screener_configs|length }}</span>
+            <span class="sc-stat-lbl">Configs</span>
+          </div>
+          <div class="sc-stat">
+            <span class="sc-stat-val ok" id="statConfigsToday">—</span>
+            <span class="sc-stat-lbl">Data Today</span>
+          </div>
+          <div class="sc-stat">
+            <span class="sc-stat-val" id="statLastFetch">—</span>
+            <span class="sc-stat-lbl">Last Fetch</span>
+          </div>
+          <span class="sc-statsbar-sep"></span>
+          <button class="sc-fetchall-btn" id="scrFetchAllBtnStats" type="button">&#9889; Fetch All Configs</button>
+        </div>
+        <div class="sc-panel-hdr" style="border-top:none;">
+          <span class="sc-panel-title">Saved Configurations</span>
+        </div>
+        <div class="sc-overflow-auto">
+          <div class="sc-cfg-list" id="scrConfigList">
+            {% for cfg in screener_configs %}
+            <div class="sc-cfg-item {% if loop.first %}active{% endif %}" data-config-id="{{ cfg.id }}">
+              <span class="sc-cfg-dot {{ 'on' if cfg.enabled else 'off' }}"></span>
+              <span class="sc-cfg-nm">{{ cfg.config_name }}</span>
+              <span class="sc-cfg-chips">
+                <span class="sc-chip">{{ cfg.exchange }}</span>
+                <span class="sc-chip">{{ cfg.segment }}</span>
+                {% if cfg.instrument_type != 'ALL' %}<span class="sc-chip acc">{{ cfg.instrument_type }}</span>{% endif %}
+              </span>
+              <span class="sc-cfg-lastrun {% if cfg.last_run_at %}ok{% else %}none{% endif %}">
+                {{ cfg.last_status or 'never' }}
+              </span>
+              <button class="sc-cfg-symbtn" type="button" data-config-id="{{ cfg.id }}" title="View instruments &amp; OHLC data availability">&#9783; Symbols</button>
+              <button class="sc-cfg-delbtn" type="button" data-config-id="{{ cfg.id }}" data-config-name="{{ cfg.config_name }}" title="Delete configuration">&#x00D7;</button>
+            </div>
+            {% else %}
+            <div class="sc-empty">No configurations saved yet.</div>
+            {% endfor %}
+          </div>
+
+          <!-- Table fallback for JS painting -->
+          <div class="sc-hidden-fallback">
+            <table><tbody id="scrConfigRows">
+              {% for cfg in screener_configs %}
+              <tr data-config-id="{{ cfg.id }}"></tr>
+              {% endfor %}
+            </tbody></table>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /split -->
+  </div><!-- /pane-input -->
+
+
+  <!-- ════════════════════════════════════════════
+       PANE 2 — Runs & Results
+  ════════════════════════════════════════════ -->
+  <div class="sc-pane" id="pane-results">
+
+    <!-- Run params bar -->
+    <div class="sc-runbar">
+      <div class="sc-runbar-field">
+        <label class="sc-label" for="scrConfigId">Scan Config</label>
+        <select class="sc-runbar-inp sc-preset-sel" id="scrConfigId" title="Scan configuration to run" aria-label="Scan config">
+          <option value="0">— All Enabled —</option>
+          {% for cfg in screener_configs %}{% if cfg.enabled %}
+          <option value="{{ cfg.id }}">{{ cfg.config_name }}</option>
+          {% endif %}{% endfor %}
+        </select>
+      </div>
+      <div class="sc-runbar-field">
+        <label class="sc-label" for="scrPresetId">Signal Preset</label>
+        <select class="sc-runbar-inp sc-preset-sel" id="scrPresetId" title="Signal preset to apply" aria-label="Signal preset">
+          <option value="0">ALL Enabled</option>
+          {% for p in presets %}{% if p.is_enabled %}
+          <option value="{{ p.id }}">{{ p.name }}</option>
+          {% endif %}{% endfor %}
+        </select>
+      </div>
+      <div class="sc-runbar-field">
+        <label class="sc-label" for="scrViewMode">View</label>
+        <select class="sc-runbar-inp sc-view-sel" id="scrViewMode" title="Result view mode" aria-label="View mode">
+          <option value="show_scan_only">Matches Only</option>
+          <option value="show_all">Show All</option>
+          <option value="close_gt_open">Close &gt; Open ▲</option>
+          <option value="open_gt_close">Open &gt; Close ▼</option>
+        </select>
+      </div>
+      <div class="sc-runbar-field">
+        <label class="sc-label" for="scrRowLimit">Fetch Limit</label>
+        <input class="sc-runbar-inp sc-limit-inp" id="scrRowLimit" type="number" value="5000" min="100" max="50000" title="Maximum rows to fetch" aria-label="Row limit">
+      </div>
+      <div class="sc-runbar-field">
+        <span class="sc-label">&nbsp;</span>
+        <button class="sc-btn primary" id="scrRunScanBtnPane" type="button">&#9889; Run Scanner</button>
+      </div>
+      <span class="sc-runbar-div"></span>
+      <div class="sc-runbar-field sc-runbar-run-field">
+        <label class="sc-label">Select Run <span id="scrRunCountLabel" class="sc-run-cnt-label">({{ screener_runs|length }})</span></label>
+        <div class="sc-rundrop-wrap">
+          <button type="button" class="sc-rundrop-trigger" id="scrRunDropTrigger">
+            <span class="sc-rundrop-txt" id="scrRunDropLabel">— choose a run —</span>
+            <span class="sc-rundrop-arr">▾</span>
+          </button>
+          <div class="sc-rundrop-panel" id="scrRunDropPanel">
+            <div class="sc-run-list" id="scrRunList">
+              {% for run in screener_runs %}
+              {% set st = (run.status or '').lower() %}
+              <div class="sc-run-item" data-run-id="{{ run.run_id }}" data-msg="{{ run.message or '' }}">
+                <div class="sc-run-item-body">
+                  <span class="sc-run-item-id">#{{ run.run_id }}</span>
+                  <span class="sc-run-item-status {{ 'done' if st in ('done','completed','success','complete') else 'err' if 'err' in st else '' }}">{{ run.status or '?' }}</span>
+                  {{ run.rows_count or 0 }} rows · {{ (run.finished_at or '')[:16] or '—' }}
+                </div>
+                <button class="sc-run-item-del" type="button" data-run-id="{{ run.run_id }}" title="Delete run">&#x00D7;</button>
+              </div>
+              {% else %}
+              <div class="sc-empty" id="scrRunListEmpty">No runs yet.</div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        <select id="scrRunSel" style="display:none" aria-hidden="true"></select>
+      </div>
+      <div class="sc-runmeta" id="scrRunMeta">Choose a run or hit Run Scanner.</div>
+    </div>
+
+    <!-- Tables section -->
+    <div class="sc-table-section">
+
+      <!-- Results table -->
+      <div class="sc-table-card">
+        <div class="sc-table-card-hdr">
+          <span class="sc-table-card-title">Scan Results</span>
+          <span class="sc-panel-meta" id="scrResultCount">—</span>
+          <div class="sc-col-toggle-wrap">
+            <button class="sc-col-toggle-btn" id="scrColToggleBtn" type="button" title="Show/hide columns">&#9635; Columns</button>
+            <div class="sc-col-panel" id="scrColPanel">
+              <div class="sc-col-panel-title">Visible Columns</div>
+              <div class="sc-col-row"><input type="checkbox" id="col-instrument" checked><label for="col-instrument">Instrument ID</label></div>
+              <div class="sc-col-row"><input type="checkbox" id="col-symbol" checked><label for="col-symbol">Symbol</label></div>
+              <div class="sc-col-row"><input type="checkbox" id="col-expiry" checked><label for="col-expiry">Expiry</label></div>
+              <div class="sc-col-row"><input type="checkbox" id="col-strike" checked><label for="col-strike">Strike</label></div>
+              <div class="sc-col-row"><input type="checkbox" id="col-opttype" checked><label for="col-opttype">Option Type</label></div>
+              <div class="sc-col-row"><input type="checkbox" id="col-signal" checked><label for="col-signal">Signal Name</label></div>
+              <div class="sc-col-row"><input type="checkbox" id="col-datetime" checked><label for="col-datetime">Signal DateTime</label></div>
+              <div class="sc-col-row"><input type="checkbox" id="col-tf" checked><label for="col-tf">TF</label></div>
+              <div class="sc-col-row"><input type="checkbox" id="col-ohlc" checked><label for="col-ohlc">OHLC</label></div>
+              <div class="sc-col-row"><input type="checkbox" id="col-pct" checked><label for="col-pct">%Chg / HL%</label></div>
+              <div class="sc-col-row"><input type="checkbox" id="col-vol" checked><label for="col-vol">Volume</label></div>
+              <div class="sc-col-row"><input type="checkbox" id="col-dir" checked><label for="col-dir">Dir</label></div>
+            </div>
+          </div>
+          <button class="sc-csv-btn" id="scrExportBtn" type="button" title="Export all loaded results as CSV">&#8595; Export CSV</button>
+        </div>
+        <div class="sc-table-wrap sc-table-wrap-fill">
+          <table class="sc-table" id="scrResultTable">
+            <thead>
+              <tr>
+                <th data-col="instrument">Instrument ID</th>
+                <th data-col="symbol">Symbol</th>
+                <th data-col="expiry">Expiry</th>
+                <th data-col="strike" class="num">Strike</th>
+                <th data-col="opttype">Opt Type</th>
+                <th data-col="signal">Signal Name</th>
+                <th data-col="datetime">Signal DateTime (IST)</th>
+                <th data-col="tf">TF</th>
+                <th data-col="ohlc" class="num">Open</th>
+                <th data-col="ohlc" class="num">High</th>
+                <th data-col="ohlc" class="num">Low</th>
+                <th data-col="ohlc" class="num">Close</th>
+                <th data-col="pct" class="num">%Chg</th>
+                <th data-col="pct" class="num">HL%</th>
+                <th data-col="vol" class="num">Volume</th>
+                <th data-col="dir">Dir</th>
+              </tr>
+            </thead>
+            <tbody id="scrResultRows">
+              <tr><td colspan="16" class="sc-empty">Choose a run from the dropdown above to load results.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <!-- Pagination -->
+        <div class="sc-pagination sc-hidden-fallback" id="scrPagination">
+          <button class="sc-pg-btn" id="pgFirst" type="button" title="First page">&laquo;</button>
+          <button class="sc-pg-btn" id="pgPrev"  type="button" title="Previous page">&lsaquo;</button>
+          <span id="pgNumbers" class="sc-pg-numbers"></span>
+          <button class="sc-pg-btn" id="pgNext"  type="button" title="Next page">&rsaquo;</button>
+          <button class="sc-pg-btn" id="pgLast"  type="button" title="Last page">&raquo;</button>
+          <span class="sc-pg-info" id="pgInfo"></span>
+          <label class="sc-label sc-pg-size-label" for="pgSize">Rows/page</label>
+          <select class="sc-pg-size" id="pgSize" title="Rows per page" aria-label="Rows per page">
+            <option value="50">50</option>
+            <option value="100" selected>100</option>
+            <option value="250">250</option>
+            <option value="500">500</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- hidden tbody kept for legacy JS compatibility -->
+      <div class="sc-hidden-fallback">
+        <table><tbody id="scrRunRows"></tbody></table>
+      </div>
+
+    </div><!-- /table-section -->
+  </div><!-- /pane-results -->
+
+  <!-- ════════════════════════════════════════════
+       PANE 3 — Logs
+  ════════════════════════════════════════════ -->
+  <div class="sc-pane" id="pane-logs">
+    <div class="sc-log-pane">
+      <div class="sc-log-toolbar">
+        <span class="sc-log-count" id="scrLogCount">0 entries</span>
+        <button class="sc-log-clear-btn" id="scrLogClearBtn" type="button">Clear logs</button>
+      </div>
+      <div class="sc-log-list" id="scrLogList">
+        <div class="sc-log-empty">No log entries yet. Fetch or run scanner to see activity.</div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /sc-page -->
+
+<!-- ── Instruments & OHLC Modal ── -->
+<div class="sc-modal-overlay" id="instrModalOverlay">
+  <div class="sc-modal">
+    <div class="sc-modal-hdr">
+      <div class="sc-modal-hdr-info">
+        <div class="sc-modal-title" id="instrModalTitle">Instruments</div>
+        <div class="sc-modal-sub"  id="instrModalSub"></div>
+      </div>
+      <button class="sc-modal-close" id="instrModalCloseBtn" type="button" title="Close">&#x2715;</button>
+    </div>
+    <div class="sc-modal-meta-bar" id="instrModalMeta"></div>
+    <div class="sc-modal-body">
+      <input class="sc-modal-search" id="instrModalSearch" type="search" placeholder="Filter symbols&#8230;" autocomplete="off">
+      <div id="instrModalTableWrap">
+        <table class="sc-modal-tbl" id="instrModalTable">
+          <thead>
+            <tr>
+              <th>Symbol</th>
+              <th>Exch / Type</th>
+              <th>Expiry</th>
+              <th>Data Status</th>
+            </tr>
+          </thead>
+          <tbody id="instrModalRows">
+            <tr><td colspan="4" class="sc-empty">Loading&#8230;</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="sc-modal-ftr">
+      <span class="sc-modal-count" id="instrModalCount"></span>
+      <button class="sc-btn success" id="instrFetchMissingBtn" type="button" style="display:none;">&#9889; Fetch Missing Data</button>
+      <button class="sc-btn ghost" id="instrModalCloseBtnFtr" type="button">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="sc-toast" id="scrToast"></div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var activeConfigId = 0;
+var _instrModalConfigId = 0;
+
+/* ── toast ── */
+function toast(type, msg){
+  var el = $('scrToast'); if(!el) return;
+  el.className = 'sc-toast show ' + (type || 'info');
+  el.textContent = msg || '';
+  clearTimeout(window.__scrToastTimer);
+  window.__scrToastTimer = setTimeout(function(){ el.className = 'sc-toast'; }, 5000);
+}
+
+/* ── csrf ── */
+function csrf(){
+  var m = document.querySelector('meta[name="csrf-token"]');
+  return m ? m.getAttribute('content') : '';
+}
+
+/* ── formatting ── */
+function f2(v){ return (v===null||v===''||v===undefined)?'':(isNaN(+v)?v:(+v).toFixed(2)); }
+function toIST(ts){
+  if(!ts) return '';
+  try{
+    var s = String(ts).replace(' ','T');
+    var hastz = /[Zz]$|[+-]\d{2}:\d{2}$/.test(s);
+    var d = new Date(hastz ? s : s + 'Z');
+    if(isNaN(d.getTime())) return ts;
+    return new Intl.DateTimeFormat('en-IN',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(d).replace(',', '');
+  }catch(e){ return ts; }
+}
+
+/* ── sub-tab switching ── */
+document.querySelectorAll('.sc-stab').forEach(function(btn){
+  btn.addEventListener('click', function(){
+    var paneId = this.dataset.pane;
+    document.querySelectorAll('.sc-stab').forEach(function(b){ b.classList.remove('active'); });
+    document.querySelectorAll('.sc-pane').forEach(function(p){ p.classList.remove('active'); });
+    this.classList.add('active');
+    var pane = document.getElementById(paneId);
+    if(pane) pane.classList.add('active');
+  });
+});
+
+/* ── dropdown helpers ── */
+function setOptions(el, items, selected){
+  if(!el) return;
+  var cur = selected || 'ALL';
+  el.innerHTML = '';
+  ['ALL'].concat(items || []).forEach(function(v){
+    if(v===null || v===undefined || v==='') return;
+    var opt = document.createElement('option');
+    opt.value = String(v); opt.textContent = String(v);
+    if(String(v) === String(cur)) opt.selected = true;
+    el.appendChild(opt);
+  });
+}
+function rangeDate(key){
+  var days = {'1w':7,'1m':30,'3m':90,'6m':180,'1y':365}[key];
+  if(!days) return '';
+  var dt = new Date(); dt.setDate(dt.getDate() - days);
+  return dt.toISOString().slice(0,10);
+}
+function loadOptions(exchange, segment, instrumentType, symbolName, expiry){
+  var p = new URLSearchParams();
+  if(exchange && exchange !== 'ALL') p.set('exchange', exchange);
+  if(segment && segment !== 'ALL') p.set('segment', segment);
+  if(instrumentType && instrumentType !== 'ALL') p.set('instrument_type', instrumentType);
+  // don't pass symbol_name to options endpoint when it's a comma list
+  var singleSym = (symbolName && symbolName !== 'ALL' && symbolName.indexOf(',')<0) ? symbolName : null;
+  if(singleSym) p.set('symbol_name', singleSym);
+  fetch('/scan/api/screener_options?' + p.toString(), {credentials:'same-origin'})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(!d || !d.ok) return;
+      var o = d.options || {};
+      setOptions($('scrExchange'),       o.exchanges       || [], exchange       || 'ALL');
+      setOptions($('scrSegment'),        o.segments        || [], segment        || 'ALL');
+      setOptions($('scrInstrumentType'), o.instrument_types|| [], instrumentType || 'ALL');
+      setOptions($('scrSymbol'),         o.symbols         || [], singleSym      || 'ALL');
+      setOptions($('scrExpiry'),         o.expiries        || [], expiry         || 'ALL');
+      // feed symbol picker with all available symbols
+      updateSymPicker(o.symbols || []);
+    });
+}
+
+/* ── status painting ── */
+function paintStatus(s){
+  if($('scrState'))       $('scrState').textContent       = s.stage || 'idle';
+  if($('scrMessage'))     $('scrMessage').textContent     = s.message || 'Scanner idle.';
+  if($('scrLastConfig'))  $('scrLastConfig').textContent  = s.last_config_id || '—';
+  if($('scrFetched'))     $('scrFetched').textContent     = (s.fetched_tokens||0)+' tok / '+(s.fetched_candles||0)+' candles';
+  var th = $('scrTokenHealth'); if(!th) return;
+  if(s.token_valid === true)        { th.textContent = 'Valid';     th.className = 'v ok'; }
+  else if(s.token_valid === false)  { th.textContent = 'Invalid';   th.className = 'v err'; }
+  else                              { th.textContent = 'Unchecked'; th.className = 'v warn'; }
+}
+
+/* ── stats bar painting ── */
+function paintStatsBar(configs){
+  var total = (configs||[]).length;
+  if($('statTotalConfigs')) $('statTotalConfigs').textContent = total;
+  if($('statTotalConfigs_tb')) $('statTotalConfigs_tb').textContent = total;
+
+  var today = new Date().toISOString().slice(0,10);
+  var todayCount = (configs||[]).filter(function(c){
+    return c.last_run_at && String(c.last_run_at).slice(0,10) === today;
+  }).length;
+  var todayEl = $('statConfigsToday');
+  if(todayEl){
+    todayEl.textContent = todayCount + '/' + total;
+    todayEl.className = 'sc-stat-val ' + (todayCount === total && total > 0 ? 'ok' : todayCount > 0 ? 'ok' : 'warn');
+  }
+
+  // last fetch time from configs
+  var lastTs = null;
+  (configs||[]).forEach(function(c){
+    if(c.last_run_at){
+      var t = new Date(c.last_run_at).getTime();
+      if(!lastTs || t > lastTs) lastTs = t;
+    }
+  });
+  if($('statLastFetch')){
+    if(lastTs){
+      var d = new Date(lastTs);
+      $('statLastFetch').textContent = d.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false});
+    } else {
+      $('statLastFetch').textContent = '—';
+    }
+  }
+}
+
+/* ── delete config (no confirm popup) ── */
+function deleteConfig(id, name){
+  fetch('/scan/api/screener_configs/'+encodeURIComponent(id),{
+    method:'DELETE', credentials:'same-origin',
+    headers:{'X-CSRF-Token':csrf()}
+  }).then(function(r){ return r.json(); }).then(function(d){
+    if(d && d.ok){ toast('ok','Deleted.'); if(parseInt(id,10)===activeConfigId){ activeConfigId=0; fillForm({}); } loadStatusAndConfigs(true); }
+    else toast('fail',(d&&d.message)||'Delete failed.');
+  });
+}
+
+/* ── delete run (no confirm popup) ── */
+function deleteRun(runId){
+  fetch('/scan/api/delete_runs',{
+    method:'POST', credentials:'same-origin',
+    headers:{'Content-Type':'application/json','X-CSRF-Token':csrf()},
+    body: JSON.stringify({run_id: parseInt(runId,10)||0})
+  }).then(function(r){ return r.json(); }).then(function(d){
+    if(d && d.ok){ toast('ok', d.message||'Run deleted.'); loadRuns(); }
+    else toast('fail',(d&&d.message)||'Delete failed.');
+  }).catch(function(){ toast('fail','Network error.'); });
+}
+
+/* ── configs painting ── */
+function paintConfigs(rows){
+  var cnt = (rows||[]).length;
+  if($('scrCfgMeta'))     $('scrCfgMeta').textContent     = cnt + ' config(s)';
+  if($('badgeConfigs'))   $('badgeConfigs').textContent   = cnt;
+
+  paintStatsBar(rows);
+
+  // paint list
+  var list = $('scrConfigList');
+  if(list){
+    list.innerHTML = '';
+    if(!rows || !rows.length){
+      list.innerHTML = '<div class="sc-empty">No configurations saved yet.</div>';
+    } else {
+      rows.forEach(function(cfg){
+        var div = document.createElement('div');
+        div.className = 'sc-cfg-item' + (parseInt(cfg.id||0,10) === activeConfigId ? ' active' : '');
+        div.dataset.configId = cfg.id || 0;
+
+        // chips
+        var chipsHtml = '<span class="sc-chip">'+escHtml(cfg.exchange||'ALL')+'</span>'+
+          '<span class="sc-chip">'+escHtml(cfg.segment||'ALL')+'</span>'+
+          (cfg.instrument_type && cfg.instrument_type!=='ALL' ? '<span class="sc-chip acc">'+escHtml(cfg.instrument_type)+'</span>' : '');
+
+        // last run status
+        var lastRunCls = cfg.last_run_at ? 'ok' : 'none';
+        var lastRunTxt = escHtml(cfg.last_status || 'never');
+
+        div.innerHTML =
+          '<span class="sc-cfg-dot '+(parseInt(cfg.enabled||0,10)?'on':'off')+'"></span>'+
+          '<span class="sc-cfg-nm">'+escHtml(cfg.config_name||'Untitled')+'</span>'+
+          '<span class="sc-cfg-chips">'+chipsHtml+'</span>'+
+          '<span class="sc-cfg-lastrun '+lastRunCls+'">'+lastRunTxt+'</span>'+
+          '<button class="sc-cfg-symbtn" type="button" data-config-id="'+(cfg.id||0)+'" title="View instruments &amp; OHLC availability">&#9783; Symbols</button>'+
+          '<button class="sc-cfg-delbtn" type="button" data-config-id="'+(cfg.id||0)+'" data-config-name="'+escHtml(cfg.config_name||'')+'" title="Delete configuration">&#x00D7;</button>';
+
+        div.addEventListener('click', function(e){
+          if(e.target && (e.target.classList.contains('sc-cfg-symbtn') || e.target.classList.contains('sc-cfg-delbtn'))) return;
+          fillForm(cfg); paintConfigActive(cfg.id);
+        });
+        var symBtn = div.querySelector('.sc-cfg-symbtn');
+        if(symBtn) symBtn.addEventListener('click', function(e){
+          e.stopPropagation();
+          openInstrModal(cfg.id, cfg.config_name);
+        });
+        var delBtn = div.querySelector('.sc-cfg-delbtn');
+        if(delBtn) delBtn.addEventListener('click', function(e){
+          e.stopPropagation();
+          deleteConfig(cfg.id, cfg.config_name);
+        });
+        list.appendChild(div);
+      });
+    }
+  }
+
+  // sync Run & Results "Scan Config" dropdown
+  var cfgSel = $('scrConfigId');
+  if(cfgSel){
+    var prevVal = cfgSel.value;
+    cfgSel.innerHTML = '<option value="0">— All Enabled —</option>';
+    (rows||[]).forEach(function(cfg){
+      if(!parseInt(cfg.enabled||0,10)) return;
+      var opt = document.createElement('option');
+      opt.value = cfg.id || 0;
+      opt.textContent = cfg.config_name || ('Config #' + cfg.id);
+      cfgSel.appendChild(opt);
+    });
+    // restore previous selection if still present
+    if(prevVal && cfgSel.querySelector('option[value="'+prevVal+'"]')){
+      cfgSel.value = prevVal;
+    }
+  }
+
+  // keep hidden tbody in sync for legacy compatibility
+  var tbody = $('scrConfigRows'); if(!tbody) return;
+  tbody.innerHTML = '';
+  (rows||[]).forEach(function(cfg){
+    var tr = document.createElement('tr');
+    tr.dataset.configId = cfg.id || 0;
+    tr.addEventListener('click', function(){ fillForm(cfg); });
+    tbody.appendChild(tr);
+  });
+}
+
+function paintConfigActive(id){
+  document.querySelectorAll('.sc-cfg-item').forEach(function(el){
+    el.classList.toggle('active', parseInt(el.dataset.configId||0,10) === parseInt(id||0,10));
+  });
+}
+
+/* ── update Save button label based on mode ── */
+function updateFormMode(){
+  var isNew = !activeConfigId;
+  var btn = $('scrSaveBtn');
+  if(btn) btn.textContent = isNew ? '\u002B Save New' : '\u270E Update';
+  var lbl = $('scrFormMode');
+  if(lbl){
+    lbl.textContent = isNew ? 'Creating new configuration' : 'Editing: ' + ($('scrName').value || 'config #'+activeConfigId);
+    lbl.style.color = isNew ? 'var(--sc-blue)' : 'var(--sc-muted)';
+  }
+}
+
+/* ── fill form ── */
+function fillForm(cfg){
+  cfg = cfg || {};
+  var prevConfigId = activeConfigId;
+  activeConfigId = parseInt(cfg.id || 0, 10) || 0;
+  // reset instrument pool when config changes
+  if(activeConfigId !== prevConfigId){ _symAllSymbols = []; _symLoadedForConfigId = 0; }
+  $('scrId').value       = activeConfigId || 0;
+  $('scrName').value     = cfg.config_name || 'Daily Screener Universe';
+  $('scrEnabled').value  = String(cfg.enabled != null ? cfg.enabled : 1);
+  $('scrRange').value    = cfg.date_range || '1m';
+  $('scrOldestDate').value = cfg.oldest_date || rangeDate($('scrRange').value || '1m');
+  paintConfigActive(activeConfigId);
+  updateFormMode();
+
+  // parse symbol_name — if it has commas it's a custom list
+  var symName = cfg.symbol_name || 'ALL';
+  var symList = [];
+  if(cfg.symbol_list && cfg.symbol_list.length){ symList = cfg.symbol_list; }
+  else if(symName.indexOf(',') >= 0){ symList = symName.split(',').map(function(s){ return s.trim(); }).filter(Boolean); }
+
+  // set picker selections before loadOptions (loadOptions will refresh the list)
+  _symSelected = new Set(symList);
+  if($('scrSymbolList')) $('scrSymbolList').value = symList.join(',');
+  renderSymChips();
+
+  loadOptions(cfg.exchange||'ALL', cfg.segment||'ALL', cfg.instrument_type||'ALL', symName, cfg.expiry||'ALL');
+}
+
+/* ── runs painting → list with × delete buttons ── */
+var _activeRunId = null;
+function paintRuns(runs){
+  var cnt = (runs||[]).length;
+  if($('badgeRuns'))        $('badgeRuns').textContent        = cnt;
+  if($('scrRunCount'))      $('scrRunCount').textContent      = cnt;
+  if($('scrRunCountLabel')) $('scrRunCountLabel').textContent = '('+cnt+')';
+
+  var list = $('scrRunList');
+  if(list){
+    list.innerHTML = '';
+    if(!runs || !runs.length){
+      list.innerHTML = '<div class="sc-empty" id="scrRunListEmpty">No runs yet.</div>';
+    } else {
+      runs.forEach(function(run){
+        var st = (run.status||'').toLowerCase();
+        var stCls = (st==='done'||st==='completed'||st==='success'||st==='complete') ? 'done' : (st.indexOf('err')>=0 ? 'err' : '');
+        var div = document.createElement('div');
+        div.className = 'sc-run-item' + (String(run.run_id)===String(_activeRunId)?' active':'');
+        div.dataset.runId = run.run_id||'';
+        div.dataset.msg   = run.message||'';
+        div.innerHTML =
+          '<div class="sc-run-item-body">'+
+          '<span class="sc-run-item-id">#'+(run.run_id||'?')+'</span>'+
+          '<span class="sc-run-item-status '+stCls+'">'+(run.status||'?')+'</span>'+
+          escHtml(String(run.rows_count||0))+' rows · '+escHtml((run.finished_at||'').slice(0,16)||'—')+
+          '</div>'+
+          '<button class="sc-run-item-del" type="button" data-run-id="'+(run.run_id||'')+'">&#x00D7;</button>';
+        list.appendChild(div);
+      });
+    }
+  }
+
+  // reset trigger label if active run was deleted
+  if(_activeRunId){
+    var stillExists = (runs||[]).some(function(r){ return String(r.run_id)===String(_activeRunId); });
+    if(!stillExists){
+      _activeRunId = null;
+      if($('scrRunDropLabel')) $('scrRunDropLabel').textContent = '— choose a run —';
+    }
+  }
+}
+
+/* ── load status + configs ── */
+function loadStatusAndConfigs(keepCurrent){
+  fetch('/scan_screener_status', {credentials:'same-origin'})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(!d || !d.ok) return;
+      paintStatus(d.status || {});
+      paintConfigs(d.configs || []);
+      if(!keepCurrent){
+        if(activeConfigId){
+          var found = (d.configs||[]).find(function(cfg){ return parseInt(cfg.id||0,10) === activeConfigId; });
+          if(found) fillForm(found); else if((d.configs||[]).length) fillForm(d.configs[0]);
+        } else if((d.configs||[]).length){
+          fillForm(d.configs[0]);
+        } else {
+          fillForm({});
+        }
+      }
+    });
+}
+
+/* ── load runs ── */
+function loadRuns(){
+  fetch('/scanner/api/runs', {credentials:'same-origin'})
+    .then(function(r){ return r.json(); })
+    .then(function(d){ if(d && d.ok) paintRuns(d.runs || []); });
+}
+
+/* ── result loading + pagination ── */
+var _resultRows = [];
+var _pg = { page:1, size:100 };
+
+function buildRow(r){
+  var pc  = (r.close!=null&&r.open!=null&&+r.open!==0) ? ((+r.close-+r.open)/Math.abs(+r.open)*100) : null;
+  var hl  = (r.high!=null&&r.low!=null&&+r.low!==0)    ? ((+r.high-+r.low)/Math.abs(+r.low)*100)    : null;
+  var up  = +r.close>+r.open, dn=+r.close<+r.open;
+  var dir = up?'▲':dn?'▼':'—', dirCls=up?'sc-up':dn?'sc-dn':'sc-flat';
+  var pcStr = pc!==null?(pc>=0?'<span class="sc-up">+'+pc.toFixed(2)+'%</span>':'<span class="sc-dn">'+pc.toFixed(2)+'%</span>'):'';
+  var tr=document.createElement('tr');
+  tr.innerHTML=
+    '<td data-col="instrument" class="mono">'+(r.security_id||'—')+'</td>'+
+    '<td data-col="symbol"><strong>'+(r.tradingsymbol||r.symbol||r.trading_symbol||'—')+'</strong>'+(r.name&&r.name!==r.tradingsymbol?'<br><span style="font-size:.61rem;color:var(--sc-muted)">'+r.name+'</span>':'')+'</td>'+
+    '<td data-col="expiry" class="sc-td-ts">'+(r.expiry||'—')+'</td>'+
+    '<td data-col="strike" class="num">'+(r.strike!=null&&r.strike!==''&&r.strike!==0?r.strike:'—')+'</td>'+
+    '<td data-col="opttype">'+(r.option_type||'—')+'</td>'+
+    '<td data-col="signal">'+(r.signal||'—')+'</td>'+
+    '<td data-col="datetime" class="mono sc-td-ts">'+toIST(r.ts)+'</td>'+
+    '<td data-col="tf">'+(r.timeframe||'')+'</td>'+
+    '<td data-col="ohlc" class="num">'+f2(r.open)+'</td>'+
+    '<td data-col="ohlc" class="num">'+f2(r.high)+'</td>'+
+    '<td data-col="ohlc" class="num">'+f2(r.low)+'</td>'+
+    '<td data-col="ohlc" class="num">'+f2(r.close)+'</td>'+
+    '<td data-col="pct"  class="num">'+pcStr+'</td>'+
+    '<td data-col="pct"  class="num">'+(hl!==null?hl.toFixed(2)+'%':'')+'</td>'+
+    '<td data-col="vol"  class="num">'+f2(r.volume)+'</td>'+
+    '<td data-col="dir"  class="'+dirCls+'">'+dir+'</td>';
+  applyColVisibilityToRow(tr);
+  return tr;
+}
+
+function renderPage(){
+  var tbody=$('scrResultRows'); if(!tbody) return;
+  if(!_resultRows.length){
+    tbody.innerHTML='<tr><td colspan="16" class="sc-empty">No rows for this run.</td></tr>';
+    $('scrPagination').classList.add('sc-hidden-fallback'); return;
+  }
+  var size=_pg.size, total=_resultRows.length, pages=Math.ceil(total/size);
+  _pg.page=Math.max(1,Math.min(_pg.page,pages));
+  var start=(_pg.page-1)*size, slice=_resultRows.slice(start,start+size);
+  tbody.innerHTML='';
+  slice.forEach(function(r){ tbody.appendChild(buildRow(r)); });
+
+  // pagination bar
+  var pag=$('scrPagination');
+  pag.classList.remove('sc-hidden-fallback');
+  $('pgFirst').disabled=_pg.page<=1;
+  $('pgPrev').disabled=_pg.page<=1;
+  $('pgNext').disabled=_pg.page>=pages;
+  $('pgLast').disabled=_pg.page>=pages;
+  $('pgInfo').textContent='Showing '+(start+1)+'–'+Math.min(start+size,total)+' of '+total;
+
+  // page number buttons (max 7 visible)
+  var nums=$('pgNumbers'); nums.innerHTML='';
+  var lo=Math.max(1,_pg.page-3), hi=Math.min(pages,_pg.page+3);
+  if(lo>1){ addPgBtn(nums,1); if(lo>2){var e=document.createElement('span');e.className='sc-pg-ellipsis';e.textContent='…';nums.appendChild(e);} }
+  for(var i=lo;i<=hi;i++) addPgBtn(nums,i);
+  if(hi<pages){ if(hi<pages-1){var e2=document.createElement('span');e2.className='sc-pg-ellipsis';e2.textContent='…';nums.appendChild(e2);} addPgBtn(nums,pages); }
+}
+function addPgBtn(container,n){
+  var b=document.createElement('button');
+  b.type='button'; b.className='sc-pg-btn'+(n===_pg.page?' active':'');
+  b.textContent=n;
+  b.addEventListener('click',function(){ _pg.page=n; renderPage(); });
+  container.appendChild(b);
+}
+
+function loadResult(runId, meta){
+  _resultRows=[];
+  var tbody=$('scrResultRows');
+  if(tbody) tbody.innerHTML='<tr><td colspan="16" class="sc-empty">Loading…</td></tr>';
+  $('scrPagination').classList.add('sc-hidden-fallback');
+  if($('scrRunMeta')) $('scrRunMeta').textContent='Loading run '+runId+'…';
+  var lim=parseInt(($('scrRowLimit')||{value:'5000'}).value)||5000;
+  fetch('/scan/api/result?run_id='+encodeURIComponent(runId)+'&limit='+lim+'&page=1',{credentials:'same-origin'})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(!d||!d.ok){ if(tbody) tbody.innerHTML='<tr><td colspan="16" class="sc-empty">Could not load result.</td></tr>'; return; }
+      if($('scrRunMeta')) $('scrRunMeta').textContent=meta||('Run '+runId);
+      _resultRows=d.rows||[];
+      if($('scrResultCount')) $('scrResultCount').textContent=_resultRows.length+' row(s)';
+      _pg.page=1; _pg.size=parseInt(($('pgSize')||{value:'100'}).value)||100;
+      renderPage();
+    });
+}
+
+/* ── CSV export (all rows, all columns) ── */
+function exportCSV(){
+  if(!_resultRows.length){ toast('fail','No results loaded to export.'); return; }
+  var esc=function(v){ v=String(v==null?'':v); return v.indexOf(',')>-1||v.indexOf('"')>-1?'"'+v.replace(/"/g,'""')+'"':v; };
+  var hdrs=['Instrument ID','Symbol','Expiry','Strike','Option Type','Signal Name','Signal DateTime (IST)','TF','Open','High','Low','Close','%Chg','HL%','Volume','Dir'];
+  var lines=[hdrs.join(',')];
+  _resultRows.forEach(function(r){
+    var pc=(r.close!=null&&r.open!=null&&+r.open!==0)?((+r.close-+r.open)/Math.abs(+r.open)*100):null;
+    var hl=(r.high!=null&&r.low!=null&&+r.low!==0)?((+r.high-+r.low)/Math.abs(+r.low)*100):null;
+    var dir=+r.close>+r.open?'UP':+r.close<+r.open?'DOWN':'FLAT';
+    lines.push([
+      esc(r.security_id||''), esc(r.tradingsymbol||r.symbol||r.trading_symbol||''),
+      esc(r.expiry||''), esc(r.strike!=null?r.strike:''),
+      esc(r.option_type||r.instrument_type||''),
+      esc(r.signal||''), esc(toIST(r.ts)), esc(r.timeframe||''),
+      esc(f2(r.open)),esc(f2(r.high)),esc(f2(r.low)),esc(f2(r.close)),
+      esc(pc!==null?(pc>=0?'+':'')+pc.toFixed(2)+'%':''),
+      esc(hl!==null?hl.toFixed(2)+'%':''),
+      esc(f2(r.volume)), esc(dir)
+    ].join(','));
+  });
+  var blob=new Blob([lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');
+  a.href=url; a.download='scan_results_'+new Date().toISOString().slice(0,19).replace(/[T:]/g,'-')+'.csv';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
+  toast('ok','Exported '+_resultRows.length+' rows.');
+}
+$('scrExportBtn').addEventListener('click', exportCSV);
+
+/* ── pagination controls ── */
+$('pgFirst').addEventListener('click', function(){ _pg.page=1; renderPage(); });
+$('pgPrev').addEventListener('click',  function(){ if(_pg.page>1){_pg.page--;renderPage();} });
+$('pgNext').addEventListener('click',  function(){ _pg.page++;renderPage(); });
+$('pgLast').addEventListener('click',  function(){ _pg.page=Math.ceil(_resultRows.length/_pg.size); renderPage(); });
+$('pgSize').addEventListener('change', function(){ _pg.size=parseInt(this.value)||100; _pg.page=1; renderPage(); });
+
+/* ── runs dropdown toggle ── */
+$('scrRunDropTrigger').addEventListener('click', function(){
+  var panel = $('scrRunDropPanel');
+  var isOpen = panel.classList.toggle('open');
+  this.classList.toggle('open', isOpen);
+});
+document.addEventListener('click', function(e){
+  var wrap = $('scrRunDropTrigger') && $('scrRunDropTrigger').closest('.sc-rundrop-wrap');
+  if(wrap && !wrap.contains(e.target)){
+    $('scrRunDropPanel').classList.remove('open');
+    $('scrRunDropTrigger').classList.remove('open');
+  }
+}, true);
+
+/* ── run list delegation (click item → load result + close; click × → delete) ── */
+$('scrRunList').addEventListener('click', function(e){
+  var delBtn = e.target.closest('.sc-run-item-del');
+  if(delBtn){
+    e.stopPropagation();
+    deleteRun(delBtn.dataset.runId);
+    return;
+  }
+  var item = e.target.closest('.sc-run-item');
+  if(!item) return;
+  var rid = item.dataset.runId;
+  if(!rid) return;
+  _activeRunId = rid;
+  document.querySelectorAll('#scrRunList .sc-run-item').forEach(function(el){
+    el.classList.toggle('active', el.dataset.runId === rid);
+  });
+  // update trigger label
+  var lbl = $('scrRunDropLabel');
+  if(lbl) lbl.textContent = item.querySelector('.sc-run-item-body').textContent.trim().replace(/\s+/g,' ');
+  // close panel
+  $('scrRunDropPanel').classList.remove('open');
+  $('scrRunDropTrigger').classList.remove('open');
+  loadResult(rid, item.dataset.msg||'');
+});
+
+/* ── column visibility ── */
+function applyColVisibilityToRow(tr){
+  var cols=['instrument','symbol','expiry','strike','opttype','signal','datetime','tf','ohlc','pct','vol','dir'];
+  cols.forEach(function(col){
+    var cb=$('col-'+col); if(!cb) return;
+    tr.querySelectorAll('[data-col="'+col+'"]').forEach(function(td){
+      td.classList.toggle('sc-col-hidden',!cb.checked);
+    });
+  });
+}
+function applyColVisibilityToHeader(){
+  var cols=['instrument','symbol','expiry','strike','opttype','signal','datetime','tf','ohlc','pct','vol','dir'];
+  cols.forEach(function(col){
+    var cb=$('col-'+col); if(!cb) return;
+    document.querySelectorAll('#scrResultTable thead [data-col="'+col+'"]').forEach(function(th){
+      th.classList.toggle('sc-col-hidden',!cb.checked);
+    });
+  });
+}
+document.querySelectorAll('.sc-col-row input[type=checkbox]').forEach(function(cb){
+  cb.addEventListener('change', function(){
+    applyColVisibilityToHeader();
+    document.querySelectorAll('#scrResultRows tr').forEach(applyColVisibilityToRow);
+  });
+});
+$('scrColToggleBtn').addEventListener('click', function(e){
+  e.stopPropagation();
+  $('scrColPanel').classList.toggle('open');
+});
+document.addEventListener('click', function(e){
+  var panel=$('scrColPanel');
+  if(panel&&!panel.contains(e.target)&&e.target!==$('scrColToggleBtn')) panel.classList.remove('open');
+});
+
+/* ── event wiring ── */
+$('scrRange').addEventListener('change', function(){
+  if(this.value !== 'custom') $('scrOldestDate').value = rangeDate(this.value);
+});
+$('scrExchange').addEventListener('change', function(){
+  _symSelected.clear(); if($('scrSymbolList')) $('scrSymbolList').value = ''; renderSymChips();
+  loadOptions(this.value,'ALL','ALL','ALL','ALL');
+});
+$('scrSegment').addEventListener('change', function(){
+  _symSelected.clear(); if($('scrSymbolList')) $('scrSymbolList').value = ''; renderSymChips();
+  loadOptions($('scrExchange').value||'ALL',this.value,'ALL','ALL','ALL');
+});
+$('scrInstrumentType').addEventListener('change', function(){
+  _symSelected.clear(); if($('scrSymbolList')) $('scrSymbolList').value = ''; renderSymChips();
+  loadOptions($('scrExchange').value||'ALL',$('scrSegment').value||'ALL',this.value,'ALL','ALL');
+});
+$('scrSymbol').addEventListener('change', function(){
+  loadOptions($('scrExchange').value||'ALL',$('scrSegment').value||'ALL',$('scrInstrumentType').value||'ALL',this.value,'ALL');
+});
+
+$('scrNewBtn').addEventListener('click', function(){
+  fillForm({date_range:'1m'});
+  // Explicitly zero out so Save does INSERT
+  activeConfigId = 0;
+  if($('scrId')) $('scrId').value = 0;
+  if($('scrName')) $('scrName').value = '';
+  if($('scrName')) $('scrName').focus();
+  updateFormMode();
+});
+$('scrRefreshBtn').addEventListener('click', function(){ loadStatusAndConfigs(true); loadRuns(); });
+
+$('scrDeleteBtn').addEventListener('click', function(){
+  if(!activeConfigId){ toast('fail','Select a saved setting first.'); return; }
+  var nm = $('scrName') ? $('scrName').value : String(activeConfigId);
+  deleteConfig(activeConfigId, nm);
+});
+
+$('scrForm').addEventListener('submit', function(e){
+  e.preventDefault();
+  var symList = ($('scrSymbolList').value||'').split(',').map(function(s){ return s.trim(); }).filter(Boolean);
+  var symName = symList.length ? symList.join(',') : ($('scrSymbol').value||'ALL');
+  fetch('/scan/api/screener_configs',{
+    method:'POST', credentials:'same-origin',
+    headers:{'Content-Type':'application/json','X-CSRF-Token':csrf()},
+    body: JSON.stringify({
+      id:              parseInt($('scrId').value||'0',10)||0,
+      config_name:     $('scrName').value||'',
+      enabled:         $('scrEnabled').value||'1',
+      exchange:        $('scrExchange').value||'ALL',
+      segment:         $('scrSegment').value||'ALL',
+      instrument_type: $('scrInstrumentType').value||'ALL',
+      symbol_name:     symName,
+      symbol_list:     symList,
+      expiry:          $('scrExpiry').value||'ALL',
+      date_range:      $('scrRange').value||'1m',
+      oldest_date:     $('scrOldestDate').value||''
+    })
+  }).then(function(r){ return r.json(); }).then(function(d){
+    if(d && d.ok){
+      toast('ok', d.message||'Saved.');
+      if(d.config && d.config.id){
+        activeConfigId = parseInt(d.config.id, 10) || 0;
+        // update scrId so next Save updates this config (not inserts another)
+        if($('scrId')) $('scrId').value = activeConfigId;
+        updateFormMode();
+      }
+      loadStatusAndConfigs(true);
+    } else { toast('fail',(d&&d.message)||'Save failed.'); }
+  });
+});
+
+/* ── Fetch polling ── */
+var _fetchPollTimer = null;
+function startFetchPoll(){
+  stopFetchPoll();
+  var spin = $('scrState');
+  if(spin && !spin.querySelector('.sc-poll-spin')){
+    spin.innerHTML = '<span class="sc-poll-spin"></span>' + spin.textContent;
+  }
+  _fetchPollTimer = setInterval(function(){
+    fetch('/scan_screener_status',{credentials:'same-origin'})
+      .then(function(r){ return r.json(); })
+      .then(function(d){
+        if(!d||!d.ok) return;
+        paintStatus(d.status||{});
+        paintConfigs(d.configs||[]);
+        if(!(d.status||{}).running) stopFetchPoll();
+      });
+  }, 1500);
+}
+function stopFetchPoll(){
+  if(_fetchPollTimer){ clearInterval(_fetchPollTimer); _fetchPollTimer=null; }
+}
+
+/* Fetch single config — toolbar + form both point to same handler */
+function doFetch(){
+  if(!activeConfigId){ toast('fail','Save a setting first.'); return; }
+  logEntry('info', 'Fetch started for config #' + activeConfigId);
+  startFetchPoll();
+  fetch('/scan/api/screener_run_now',{
+    method:'POST', credentials:'same-origin',
+    headers:{'Content-Type':'application/json','X-CSRF-Token':csrf()},
+    body: JSON.stringify({config_id: activeConfigId})
+  }).then(function(r){ return r.json(); }).then(function(d){
+    stopFetchPoll();
+    if(d && d.ok){ toast('ok', d.message||'Fetched.'); loadStatusAndConfigs(true); }
+    else { toast('fail',(d&&d.message)||'Fetch failed.'); loadStatusAndConfigs(true); }
+  }).catch(function(){ stopFetchPoll(); toast('fail','Network error.'); });
+}
+$('scrFetchBtn').addEventListener('click', doFetch);
+$('scrFetchBtnForm').addEventListener('click', doFetch);
+
+/* ── Fetch All Configs handler (shared by toolbar btn + stats bar btn) ── */
+function doFetchAll(btn){
+  if(btn) btn.disabled = true;
+  if($('scrMessage')) $('scrMessage').textContent = 'Fetching all configs...';
+  logEntry('info', 'Fetch All started for all enabled configs…');
+  startFetchPoll();
+  fetch('/scan/api/screener_fetch_all', {
+    method: 'POST', credentials: 'same-origin',
+    headers: {'Content-Type':'application/json','X-CSRF-Token': csrf()}
+  }).then(function(r){ return r.json(); }).then(function(d){
+    stopFetchPoll();
+    if(btn) btn.disabled = false;
+    if(d && d.ok) toast('ok', d.message || 'Fetch complete.');
+    else toast('fail', (d&&d.message) || 'Fetch failed.');
+    loadStatusAndConfigs(true);
+  }).catch(function(){
+    stopFetchPoll();
+    if(btn) btn.disabled = false;
+    toast('fail', 'Network error.');
+  });
+}
+$('scrFetchAllBtn').addEventListener('click', function(){ doFetchAll(this); });
+$('scrFetchAllBtnStats').addEventListener('click', function(){ doFetchAll(this); });
+
+/* Run scan — toolbar btn switches to results pane and runs */
+function doRunScan(){
+  // switch to results pane
+  document.querySelectorAll('.sc-stab').forEach(function(b){ b.classList.remove('active'); });
+  document.querySelectorAll('.sc-pane').forEach(function(p){ p.classList.remove('active'); });
+  document.querySelector('.sc-stab[data-pane="pane-results"]').classList.add('active');
+  $('pane-results').classList.add('active');
+
+  if($('scrRunMeta')) $('scrRunMeta').textContent = 'Running scanner…';
+  logEntry('info', 'Scanner run started — config #'+($('scrConfigId').value||'0')+', preset #'+($('scrPresetId').value||'0'));
+  fetch('/scan/api/screener_scan',{
+    method:'POST', credentials:'same-origin',
+    headers:{'Content-Type':'application/json','X-CSRF-Token':csrf()},
+    body: JSON.stringify({
+      config_id:  $('scrConfigId').value||'0',
+      preset_id:  $('scrPresetId').value||'0',
+      view_mode:  $('scrViewMode').value||'show_scan_only',
+      row_limit:  $('scrRowLimit').value||'5000'
+    })
+  }).then(function(r){ return r.json(); }).then(function(d){
+    if(d && d.ok){
+      toast('ok', d.result.message||'Scanner run complete.');
+      if($('scrRunMeta')) $('scrRunMeta').textContent = d.result.message||'';
+      loadRuns();
+      if(d.result.run_id) loadResult(d.result.run_id, d.result.message||'');
+    } else {
+      toast('fail',(d&&d.message)||'Scanner run failed.');
+      if($('scrRunMeta')) $('scrRunMeta').textContent = 'Run failed.';
+    }
+  });
+}
+$('scrRunScanBtnPane').addEventListener('click', doRunScan);
+
+/* ══════════════════════════════════════════════
+   SYMBOL MULTI-PICKER  (autosuggest + load all)
+══════════════════════════════════════════════ */
+var _symSelected   = new Set();
+var _symAllSymbols = []; // instruments for current config
+var _symSearchTimer = null;
+var _symAllLoaded  = false;
+var _symLoadedForConfigId = 0; // which config the pool belongs to
+
+/* called by loadOptions() — stores filtered list, resets loaded state */
+function updateSymPicker(symbols){
+  _symAllSymbols = (symbols||[]).filter(function(s){ return s && s !== 'ALL'; });
+  _symAllLoaded  = false;
+  if($('scrSymSelectAllBtn')) $('scrSymSelectAllBtn').textContent = 'Select All';
+  // refresh panel if open
+  if($('scrSymPanel') && $('scrSymPanel').classList.contains('open')){
+    liveSymSearch($('scrSymSearch') ? $('scrSymSearch').value : '');
+  }
+}
+
+/* render suggest list from a results array [{sym, label}] */
+function renderSymSuggest(items, hint){
+  var box = $('scrSymSuggest'); if(!box) return;
+  if(hint !== undefined){
+    box.innerHTML = '<div class="sc-sym-suggest-hint">'+escHtml(hint)+'</div>';
+    return;
+  }
+  if(!items || !items.length){
+    box.innerHTML = '<div class="sc-sym-suggest-hint">No matches.</div>';
+    return;
+  }
+  var frag = document.createDocumentFragment();
+  items.forEach(function(it){
+    var sym = it.sym || it;
+    var row = document.createElement('div');
+    row.className = 'sc-sym-row' + (_symSelected.has(sym) ? ' selected' : '');
+    row.dataset.sym = sym;
+    row.innerHTML =
+      '<input type="checkbox"' + (_symSelected.has(sym) ? ' checked' : '') + '>' +
+      '<span class="sc-sym-row-name">' + escHtml(sym) + '</span>' +
+      (it.label ? '<span class="sc-sym-row-type">' + escHtml(it.label) + '</span>' : '');
+    frag.appendChild(row);
+  });
+  box.innerHTML = '';
+  box.appendChild(frag);
+}
+
+/* load instruments for the active config into _symAllSymbols */
+var _symConfigLoading = false;
+function loadConfigInstruments(onDone){
+  var cid = activeConfigId || 0;
+  if(_symLoadedForConfigId === cid && _symAllSymbols.length){ if(onDone) onDone(); return; }
+  if(_symConfigLoading){ if(onDone) onDone(); return; }
+  if(!cid){
+    // no config selected — clear pool so liveSymSearch falls back to API
+    _symAllSymbols = []; _symLoadedForConfigId = 0;
+    if(onDone) onDone(); return;
+  }
+  _symConfigLoading = true;
+  renderSymSuggest(null, 'Loading config instruments…');
+  fetch('/scan/api/screener_config_instruments?config_id='+encodeURIComponent(cid), {credentials:'same-origin'})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      _symConfigLoading = false;
+      var insts = (d && d.ok && d.instruments) ? d.instruments : [];
+      _symAllSymbols = insts.map(function(i){ return i.tradingsymbol || i.symbol || ''; }).filter(Boolean);
+      _symLoadedForConfigId = cid;
+      if($('scrSymSelectAllBtn')) $('scrSymSelectAllBtn').textContent = 'Select All (' + _symAllSymbols.length + ')';
+      if(onDone) onDone();
+    })
+    .catch(function(){
+      _symConfigLoading = false;
+      _symAllSymbols = []; _symLoadedForConfigId = 0;
+      if(onDone) onDone();
+    });
+}
+
+/* live search — filters within config's instrument pool; falls back to API if no config */
+var _symLiveReq = null;
+function liveSymSearch(q){
+  var box = $('scrSymSuggest'); if(!box) return;
+  var trimQ = (q||'').trim();
+
+  // If pool is loaded: always filter locally (instant, scoped to config)
+  if(_symAllSymbols.length){
+    var pool = trimQ
+      ? _symAllSymbols.filter(function(s){ return s.toUpperCase().indexOf(trimQ.toUpperCase()) !== -1; })
+      : _symAllSymbols;
+    var show = pool.slice(0, 100).map(function(s){ return {sym:s}; });
+    renderSymSuggest(show.length ? show : null,
+      show.length ? undefined : 'No matches for "' + trimQ + '" in this config.');
+    if(pool.length > 100){
+      var more = document.createElement('div');
+      more.className = 'sc-sym-suggest-hint';
+      more.textContent = pool.length + ' match(es). Type more to narrow down.';
+      box.appendChild(more);
+    }
+    return;
+  }
+
+  // No pool: no config selected or load failed — show hint
+  if(!trimQ){
+    renderSymSuggest(null, 'Save a configuration first, then open this picker to search its stocks.');
+    return;
+  }
+
+  // Fallback: API search (no config context)
+  box.innerHTML = '<div class="sc-sym-suggest-hint">Searching…</div>';
+  if(_symLiveReq){ _symLiveReq._cancelled = true; }
+  var req = {_cancelled: false};
+  _symLiveReq = req;
+  var p = new URLSearchParams({q: trimQ, limit: 80});
+  fetch('/scan/api/instrument_search?' + p.toString(), {credentials: 'same-origin'})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(req._cancelled) return;
+      if(!d || !d.ok || !d.items || !d.items.length){ renderSymSuggest(null, 'No matches for "' + trimQ + '"'); return; }
+      var items = d.items.map(function(r){
+        var sym = r.tradingsymbol || r.security_id || '';
+        var parts = [];
+        if(r.exchange) parts.push(r.exchange);
+        if(r.option_type && r.option_type !== 'EQ') parts.push(r.option_type);
+        if(r.expiry) parts.push(String(r.expiry).slice(0,10));
+        return {sym: sym, label: parts.join(' · ')};
+      });
+      renderSymSuggest(items);
+    })
+    .catch(function(){ if(req._cancelled) return; renderSymSuggest(null, 'Search error. Try again.'); });
+}
+
+/* suggest list click delegation */
+$('scrSymSuggest').addEventListener('click', function(e){
+  var row = e.target.closest('.sc-sym-row'); if(!row) return;
+  var sym = row.dataset.sym; if(!sym) return;
+  if(_symSelected.has(sym)){ _symSelected.delete(sym); row.classList.remove('selected'); row.querySelector('input').checked = false; }
+  else { _symSelected.add(sym); row.classList.add('selected'); row.querySelector('input').checked = true; }
+  // persist immediately so selection is never lost
+  if($('scrSymbolList')) $('scrSymbolList').value = Array.from(_symSelected).join(',');
+  renderSymChips();
+  updateSymSelCount();
+  updateFetchSelBtn();
+});
+
+function updateSymSelCount(){
+  if($('scrSymSelCount')) $('scrSymSelCount').textContent = _symSelected.size + ' selected';
+}
+
+function renderSymChips(){
+  var chips = $('scrSymChips'); if(!chips) return;
+  chips.innerHTML = '';
+  _symSelected.forEach(function(sym){
+    var chip = document.createElement('span');
+    chip.className = 'sc-sym-chip';
+    chip.innerHTML = escHtml(sym) + '<button class="sc-sym-chip-rm" type="button" data-sym="'+escHtml(sym)+'">\u00D7</button>';
+    chips.appendChild(chip);
+  });
+  var lbl = $('scrSymPickerLabel');
+  if(lbl){
+    lbl.textContent = _symSelected.size === 0
+      ? 'All symbols from filter above'
+      : _symSelected.size + ' symbol' + (_symSelected.size===1?'':'s') + ' selected';
+  }
+}
+
+// chip remove
+$('scrSymChips').addEventListener('click', function(e){
+  var btn = e.target.closest('.sc-sym-chip-rm'); if(!btn) return;
+  var sym = btn.dataset.sym;
+  _symSelected.delete(sym);
+  if($('scrSymbolList')) $('scrSymbolList').value = Array.from(_symSelected).join(',');
+  renderSymChips(); updateFetchSelBtn(); updateSymSelCount();
+  // update row in suggest if visible
+  var row = $('scrSymSuggest') && $('scrSymSuggest').querySelector('[data-sym="'+sym.replace(/"/g,'\\"')+'"]');
+  if(row){ row.classList.remove('selected'); var cb = row.querySelector('input'); if(cb) cb.checked = false; }
+});
+
+// toggle panel — auto-load config instruments on open
+$('scrSymPickerTrigger').addEventListener('click', function(){
+  var panel = $('scrSymPanel');
+  var isOpen = panel.classList.toggle('open');
+  this.classList.toggle('open', isOpen);
+  if(isOpen){
+    if($('scrSymSearch')) $('scrSymSearch').value = '';
+    loadConfigInstruments(function(){ liveSymSearch(''); });
+    setTimeout(function(){ if($('scrSymSearch')) $('scrSymSearch').focus(); }, 80);
+  }
+});
+
+// fast autosuggest on search input — debounced 180ms
+$('scrSymSearch').addEventListener('input', function(){
+  clearTimeout(_symSearchTimer);
+  var q = this.value;
+  _symSearchTimer = setTimeout(function(){ liveSymSearch(q); }, 180);
+});
+
+// Load All — reload config's instruments into pool (force refresh)
+$('scrSymLoadAllBtn').addEventListener('click', function(){
+  var btn = this;
+  btn.textContent = 'Loading…'; btn.disabled = true;
+  _symAllSymbols = []; _symLoadedForConfigId = 0; // force reload
+  loadConfigInstruments(function(){
+    btn.textContent = 'Load All'; btn.disabled = false;
+    liveSymSearch($('scrSymSearch') ? $('scrSymSearch').value : '');
+  });
+});
+
+// Select All — selects everything in current suggest list
+$('scrSymSelectAllBtn').addEventListener('click', function(){
+  // collect all sym values from rendered rows
+  var rows = $('scrSymSuggest') ? $('scrSymSuggest').querySelectorAll('.sc-sym-row') : [];
+  rows.forEach(function(row){
+    var sym = row.dataset.sym;
+    if(sym){ _symSelected.add(sym); row.classList.add('selected'); var cb = row.querySelector('input'); if(cb) cb.checked = true; }
+  });
+  // also select from local pool if loaded and no query
+  var q = ($('scrSymSearch') ? $('scrSymSearch').value : '').trim();
+  if(!q && _symAllSymbols.length) _symAllSymbols.forEach(function(s){ _symSelected.add(s); });
+  updateSymSelCount(); updateFetchSelBtn();
+});
+
+// clear
+$('scrSymClearBtn').addEventListener('click', function(){
+  _symSelected.clear();
+  if($('scrSymbolList')) $('scrSymbolList').value = '';
+  renderSymChips();
+  liveSymSearch($('scrSymSearch') ? $('scrSymSearch').value : '');
+  updateSymSelCount(); updateFetchSelBtn();
+});
+
+// done
+$('scrSymDoneBtn').addEventListener('click', function(){
+  if($('scrSymbolList')) $('scrSymbolList').value = Array.from(_symSelected).join(',');
+  renderSymChips();
+  $('scrSymPanel').classList.remove('open');
+  $('scrSymPickerTrigger').classList.remove('open');
+});
+
+// close on outside click — save chips so selection isn't lost
+document.addEventListener('click', function(e){
+  var wrap = $('scrSymPickerTrigger') && $('scrSymPickerTrigger').closest('.sc-sym-picker-wrap');
+  if(wrap && !wrap.contains(e.target)){
+    if($('scrSymPanel') && $('scrSymPanel').classList.contains('open')){
+      if($('scrSymbolList')) $('scrSymbolList').value = Array.from(_symSelected).join(',');
+      renderSymChips();
+    }
+    $('scrSymPanel').classList.remove('open');
+    $('scrSymPickerTrigger').classList.remove('open');
+  }
+});
+
+/* ══════════════════════════════════════════════
+   ACTIVITY LOG (Logs tab)
+══════════════════════════════════════════════ */
+var _logErrorCount = 0;
+
+function logEntry(type, msg){
+  var list = $('scrLogList');
+  if(!list) return;
+  // remove empty placeholder
+  var empty = list.querySelector('.sc-log-empty');
+  if(empty) empty.remove();
+
+  var now = new Date();
+  var ts = now.toTimeString().slice(0,8);
+  var entry = document.createElement('div');
+  entry.className = 'sc-log-entry ' + (type||'info');
+  entry.innerHTML =
+    '<span class="sc-log-ts">'+ts+'</span>'+
+    '<span class="sc-log-type '+(type||'info')+'">'+(type||'info').toUpperCase()+'</span>'+
+    '<span class="sc-log-msg">'+String(msg||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')+'</span>';
+  list.appendChild(entry);
+  // auto-scroll
+  list.scrollTop = list.scrollHeight;
+
+  // update count
+  var allEntries = list.querySelectorAll('.sc-log-entry').length;
+  if($('scrLogCount')) $('scrLogCount').textContent = allEntries + ' entr' + (allEntries===1?'y':'ies');
+
+  // badge on error/warn
+  if(type === 'err' || type === 'warn'){
+    _logErrorCount++;
+    var badge = $('badgeLogs');
+    if(badge){ badge.style.display = ''; badge.textContent = _logErrorCount; }
+  }
+
+  // also push errors to status bar
+  if(type === 'err'){
+    if($('scrMessage')) $('scrMessage').textContent = '⚠ ' + String(msg||'').slice(0,120);
+    if($('scrState'))   $('scrState').textContent   = 'error';
+    if($('scrState'))   $('scrState').className     = 'v err';
+  }
+}
+
+// clear logs
+$('scrLogClearBtn').addEventListener('click', function(){
+  var list = $('scrLogList');
+  if(list) list.innerHTML = '<div class="sc-log-empty">No log entries yet. Fetch or run scanner to see activity.</div>';
+  _logErrorCount = 0;
+  if($('scrLogCount')) $('scrLogCount').textContent = '0 entries';
+  var badge = $('badgeLogs'); if(badge){ badge.style.display='none'; badge.textContent='0'; }
+});
+
+// patch toast() to also log
+var _origToast = toast;
+toast = function(type, msg){
+  _origToast(type, msg);
+  var ltype = type==='ok'?'ok':type==='fail'?'err':'info';
+  logEntry(ltype, msg);
+};
+
+/* show/hide Fetch Selected button based on selection */
+function updateFetchSelBtn(){
+  var btn = $('scrFetchSelBtn'); if(!btn) return;
+  btn.style.display = _symSelected.size > 0 ? '' : 'none';
+  btn.textContent = '\u26A1 Fetch Data for ' + _symSelected.size + ' Symbol' + (_symSelected.size===1?'':'s');
+}
+
+/* ── Fetch Selected Symbols handler ── */
+$('scrFetchSelBtn').addEventListener('click', function(){
+  if(!activeConfigId){ toast('fail','Save the configuration first before fetching.'); return; }
+  var syms = Array.from(_symSelected);
+  if(!syms.length){ toast('fail','No symbols selected.'); return; }
+
+  var btn = this;
+  btn.disabled = true;
+  logEntry('info', 'Starting fetch for ' + syms.length + ' custom symbol(s) in config #' + activeConfigId + '…');
+  if($('scrMessage')) $('scrMessage').textContent = 'Fetching ' + syms.length + ' symbol(s)…';
+  startFetchPoll();
+
+  // We need instrument tokens for each symbol. Load instruments for this config
+  // then match symbols and fetch token-by-token.
+  fetch('/scan/api/screener_config_instruments?config_id='+encodeURIComponent(activeConfigId), {credentials:'same-origin'})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(!d || !d.ok){
+        stopFetchPoll();
+        btn.disabled = false;
+        var errMsg = (d&&d.message) || 'Failed to load instruments list.';
+        logEntry('err', errMsg);
+        toast('fail', errMsg);
+        return;
+      }
+
+      var instruments = d.instruments || [];
+      // filter to selected symbols only
+      var toFetch = instruments.filter(function(r){
+        return syms.indexOf(r.tradingsymbol||'') >= 0 ||
+               syms.indexOf(r.symbol_name||'') >= 0;
+      });
+
+      if(!toFetch.length){
+        stopFetchPoll();
+        btn.disabled = false;
+        var msg = 'No matching instruments found for selected symbols. Check exchange/segment filters.';
+        logEntry('warn', msg);
+        toast('fail', msg);
+        return;
+      }
+
+      logEntry('info', 'Found ' + toFetch.length + ' instrument(s) to fetch.');
+      var done = 0, errs = 0;
+
+      function fetchNext(i){
+        if(i >= toFetch.length){
+          stopFetchPoll();
+          btn.disabled = false;
+          updateFetchSelBtn();
+          var summary = 'Fetch complete: ' + done + ' ok, ' + errs + ' error(s) out of ' + toFetch.length;
+          logEntry(errs > 0 ? 'warn' : 'ok', summary);
+          toast(errs > 0 ? 'fail' : 'ok', summary);
+          loadStatusAndConfigs(true);
+          return;
+        }
+        var r = toFetch[i];
+        var sym = r.tradingsymbol || r.symbol_name || String(r.instrument_token);
+        if($('scrMessage')) $('scrMessage').textContent = 'Fetching '+sym+' ('+( i+1)+'/'+toFetch.length+')…';
+
+        fetch('/scan/api/screener_fetch_token', {
+          method:'POST', credentials:'same-origin',
+          headers:{'Content-Type':'application/json','X-CSRF-Token':csrf()},
+          body: JSON.stringify({config_id: activeConfigId, instrument_token: r.instrument_token})
+        }).then(function(resp){ return resp.json(); })
+          .then(function(fd){
+            if(fd && fd.ok){
+              done++;
+              logEntry('ok', sym + ': fetched ' + ((fd.candles||fd.fetched||0)) + ' candle(s)');
+            } else {
+              errs++;
+              logEntry('err', sym + ': ' + ((fd&&fd.message)||'fetch failed'));
+            }
+            fetchNext(i+1);
+          })
+          .catch(function(ex){
+            errs++;
+            logEntry('err', sym + ': network error — ' + String(ex));
+            fetchNext(i+1);
+          });
+      }
+      fetchNext(0);
+    })
+    .catch(function(ex){
+      stopFetchPoll();
+      btn.disabled = false;
+      logEntry('err', 'Failed to load instruments: ' + String(ex));
+      toast('fail','Network error loading instruments.');
+    });
+});
+
+/* ══════════════════════════════════════════════
+   INSTRUMENTS MODAL
+══════════════════════════════════════════════ */
+var _instrAllRows = [];
+
+function escHtml(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* smart data status cell */
+function instrDataStatusCell(r, configId){
+  var html = '';
+
+  if(r.daily){
+    html += '<div><span class="sc-dpill ok">Daily: '+escHtml(r.daily.from)+' → '+escHtml(r.daily.to)+' ('+r.daily.count+' candles)</span></div>';
+  } else {
+    html += '<div style="display:flex;align-items:center;gap:5px;">' +
+      '<span class="sc-dpill missing">No daily data</span>' +
+      '<button class="sc-fetch-row-btn" type="button" ' +
+        'data-token="'+(r.instrument_token||'')+'" ' +
+        'data-symbol="'+escHtml(r.tradingsymbol||'')+'" ' +
+        'data-cfgid="'+(configId||0)+'" ' +
+        'title="Fetch daily OHLC for this instrument">Fetch</button>' +
+    '</div>';
+  }
+  if(r.minute){
+    html += '<div style="margin-top:2px;font-size:0.59rem;color:var(--sc-muted)">1-Min: '+escHtml(r.minute.from)+' → '+escHtml(r.minute.to)+' ('+r.minute.count+')</div>';
+  }
+  return html;
+}
+
+function renderInstrTable(rows){
+  var tbody = $('instrModalRows');
+  if(!tbody) return;
+  if(!rows || !rows.length){
+    tbody.innerHTML = '<tr><td colspan="4" class="sc-empty">No instruments matched this configuration.</td></tr>';
+    if($('instrModalCount')) $('instrModalCount').textContent = '0 instruments';
+    if($('instrFetchMissingBtn')) $('instrFetchMissingBtn').style.display = 'none';
+    return;
+  }
+  if($('instrModalCount')) $('instrModalCount').textContent = rows.length + ' instrument' + (rows.length===1?'':'s');
+
+  var missingCount = rows.filter(function(r){ return !r.daily; }).length;
+  var fmbtn = $('instrFetchMissingBtn');
+  if(fmbtn){
+    if(missingCount > 0){
+      fmbtn.style.display = '';
+      fmbtn.textContent = '\u26A1 Fetch Missing Data (' + missingCount + ')';
+    } else {
+      fmbtn.style.display = 'none';
+    }
+  }
+
+  var html = '';
+  rows.forEach(function(r){
+    html += '<tr>'+
+      '<td style="font-weight:600">'+escHtml(r.tradingsymbol||'')+'</td>'+
+      '<td>'+escHtml(r.exchange||'')+' / '+escHtml(r.instrument_type||'')+'</td>'+
+      '<td>'+escHtml(r.expiry||'—')+'</td>'+
+      '<td>'+instrDataStatusCell(r, _instrModalConfigId)+'</td>'+
+    '</tr>';
+  });
+  tbody.innerHTML = html;
+
+  // wire per-row fetch buttons
+  tbody.querySelectorAll('.sc-fetch-row-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var token = parseInt(this.dataset.token||'0', 10);
+      var cfgid = parseInt(this.dataset.cfgid||'0', 10);
+      var sym = this.dataset.symbol || String(token);
+      if(!token){ toast('fail','No instrument_token.'); return; }
+      this.disabled = true;
+      this.textContent = '...';
+      var self = this;
+      fetch('/scan/api/screener_fetch_token', {
+        method: 'POST', credentials: 'same-origin',
+        headers: {'Content-Type':'application/json','X-CSRF-Token': csrf()},
+        body: JSON.stringify({config_id: cfgid, instrument_token: token})
+      }).then(function(r){ return r.json(); }).then(function(d){
+        self.disabled = false;
+        if(d && d.ok){
+          toast('ok', 'Fetched ' + sym + ' — ' + (d.candles||0) + ' candles');
+          // reload modal to show updated OHLC availability
+          openInstrModal(_instrModalConfigId, $('instrModalTitle') ? $('instrModalTitle').textContent : '');
+        } else {
+          toast('fail', (d&&d.message)||'Fetch failed.');
+          self.textContent = 'Retry';
+          self.disabled = false;
+        }
+      }).catch(function(){
+        self.disabled = false; self.textContent = 'Retry';
+        toast('fail','Network error.');
+      });
+    });
+  });
+}
+
+function openInstrModal(configId, configName){
+  _instrModalConfigId = configId || 0;
+  var overlay = $('instrModalOverlay');
+  if(!overlay) return;
+  overlay.classList.add('open');
+  if($('instrModalTitle')) $('instrModalTitle').textContent = configName || 'Instruments';
+  if($('instrModalSub'))   $('instrModalSub').textContent  = 'Loading…';
+  if($('instrModalMeta'))  $('instrModalMeta').innerHTML   = '';
+  if($('instrModalRows'))  $('instrModalRows').innerHTML   = '<tr><td colspan="4" class="sc-empty">Loading…</td></tr>';
+  if($('instrModalCount')) $('instrModalCount').textContent = '';
+  if($('instrModalSearch')) $('instrModalSearch').value = '';
+  if($('instrFetchMissingBtn')) $('instrFetchMissingBtn').style.display = 'none';
+  _instrAllRows = [];
+
+  fetch('/scan/api/screener_config_instruments?config_id='+encodeURIComponent(configId||0), {credentials:'same-origin'})
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      if(!d || !d.ok){
+        if($('instrModalRows')) $('instrModalRows').innerHTML = '<tr><td colspan="4" class="sc-empty">'+(d&&d.message?escHtml(d.message):'Failed to load.')+'</td></tr>';
+        if($('instrModalSub')) $('instrModalSub').textContent = 'Error';
+        return;
+      }
+      var cfg = d.config || {};
+      if($('instrModalSub')) $('instrModalSub').textContent =
+        (cfg.exchange||'ALL')+' / '+(cfg.segment||'ALL')+' / '+(cfg.instrument_type||'ALL')+
+        ' · Range: '+(cfg.date_range||'—');
+
+      var meta = $('instrModalMeta');
+      if(meta){
+        meta.innerHTML =
+          '<div class="sc-modal-kv"><span class="k">From</span><span class="v">'+(cfg.from_ts||'—')+'</span></div>'+
+          '<div class="sc-modal-kv"><span class="k">To</span><span class="v">'+(cfg.to_ts||'—')+'</span></div>'+
+          '<div class="sc-modal-kv"><span class="k">Instruments</span><span class="v">'+d.total+'</span></div>'+
+          '<div class="sc-modal-kv"><span class="k">Date Range</span><span class="v">'+(cfg.date_range||'—')+'</span></div>';
+      }
+
+      _instrAllRows = d.instruments || [];
+      renderInstrTable(_instrAllRows);
+    })
+    .catch(function(){
+      if($('instrModalRows')) $('instrModalRows').innerHTML = '<tr><td colspan="4" class="sc-empty">Network error.</td></tr>';
+    });
+}
+
+function closeInstrModal(){
+  var overlay = $('instrModalOverlay');
+  if(overlay) overlay.classList.remove('open');
+  _instrAllRows = [];
+  _instrModalConfigId = 0;
+}
+
+/* Fetch Missing Data button (modal footer) */
+var _fetchMissingRunning = false;
+if($('instrFetchMissingBtn')){
+  $('instrFetchMissingBtn').addEventListener('click', function(){
+    if(_fetchMissingRunning) return;
+    var missing = _instrAllRows.filter(function(r){ return !r.daily && r.instrument_token; });
+    if(!missing.length){ toast('info','No missing instruments.'); return; }
+    _fetchMissingRunning = true;
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = 'Fetching 0/' + missing.length + '…';
+    var done = 0;
+    var cfgid = _instrModalConfigId;
+    function fetchNext(i){
+      if(i >= missing.length){
+        _fetchMissingRunning = false;
+        btn.disabled = false;
+        btn.style.display = 'none';
+        toast('ok', 'Fetched '+done+'/'+missing.length+' instruments.');
+        openInstrModal(cfgid, $('instrModalTitle') ? $('instrModalTitle').textContent : '');
+        return;
+      }
+      var r = missing[i];
+      fetch('/scan/api/screener_fetch_token', {
+        method:'POST', credentials:'same-origin',
+        headers:{'Content-Type':'application/json','X-CSRF-Token':csrf()},
+        body: JSON.stringify({config_id: cfgid, instrument_token: r.instrument_token})
+      }).then(function(resp){ return resp.json(); }).then(function(d){
+        if(d && d.ok) done++;
+        btn.textContent = 'Fetching '+(i+1)+'/'+missing.length+'…';
+        fetchNext(i+1);
+      }).catch(function(){ fetchNext(i+1); });
+    }
+    fetchNext(0);
+  });
+}
+
+/* search/filter */
+var _instrSearchTimer = null;
+var instrSearch = $('instrModalSearch');
+if(instrSearch){
+  instrSearch.addEventListener('input', function(){
+    clearTimeout(_instrSearchTimer);
+    _instrSearchTimer = setTimeout(function(){
+      var q = (instrSearch.value||'').trim().toLowerCase();
+      if(!q){ renderInstrTable(_instrAllRows); return; }
+      renderInstrTable(_instrAllRows.filter(function(r){
+        return (r.tradingsymbol||'').toLowerCase().indexOf(q) >= 0 ||
+               (r.symbol_name||'').toLowerCase().indexOf(q) >= 0 ||
+               (r.expiry||'').toLowerCase().indexOf(q) >= 0;
+      }));
+    }, 160);
+  });
+}
+
+/* close buttons */
+if($('instrModalCloseBtn'))    $('instrModalCloseBtn').addEventListener('click',    closeInstrModal);
+if($('instrModalCloseBtnFtr')) $('instrModalCloseBtnFtr').addEventListener('click', closeInstrModal);
+$('instrModalOverlay').addEventListener('click', function(e){ if(e.target === this) closeInstrModal(); });
+
+/* also wire Jinja-rendered Symbols + Delete buttons (initial page load) */
+document.querySelectorAll('.sc-cfg-item .sc-cfg-symbtn').forEach(function(btn){
+  btn.addEventListener('click', function(e){
+    e.stopPropagation();
+    openInstrModal(btn.dataset.configId, btn.closest('.sc-cfg-item').querySelector('.sc-cfg-nm').textContent);
+  });
+});
+document.querySelectorAll('.sc-cfg-item .sc-cfg-delbtn').forEach(function(btn){
+  btn.addEventListener('click', function(e){
+    e.stopPropagation();
+    deleteConfig(btn.dataset.configId, btn.dataset.configName);
+  });
+});
+
+/* ── init ── */
+fillForm({date_range:'1m'});
+loadStatusAndConfigs(false);
+loadRuns();
+})();
+</script>
+{% endblock %}

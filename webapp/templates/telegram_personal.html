@@ -1,0 +1,1050 @@
+{% extends "layout.html" %}
+{% block content %}
+<style>
+.tg-wrap { max-width: 1400px; margin: 0 auto; }
+.tg-head { display: flex; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: .75rem; }
+.tg-head h4 { margin: 0; font-weight: 700; }
+.tg-meta { color: var(--zpl-muted); font-size: .82rem; }
+.tg-tabs { display: flex; gap: .4rem; border-bottom: 1px solid var(--zpl-line); margin-bottom: .7rem; overflow-x: auto; }
+.tg-tab { border: 1px solid var(--zpl-line); border-bottom: none; background: var(--zpl-bg2); color: var(--zpl-ink); border-radius: 8px 8px 0 0; padding: .42rem .8rem; font-size: .82rem; cursor: pointer; }
+.tg-tab.active { background: var(--zpl-acc); color: #fff; border-color: var(--zpl-acc); }
+.tg-pane { display: none; border: 1px solid var(--zpl-line); border-radius: 0 10px 10px 10px; background: var(--zpl-surface); padding: .9rem; }
+.tg-pane.active { display: block; }
+.tg-grid { display: grid; gap: .65rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.tg-card { border: 1px solid var(--zpl-line); border-radius: 10px; background: var(--zpl-bg2); padding: .7rem; }
+.tg-label { font-size: .72rem; color: var(--zpl-muted); margin-bottom: .2rem; display: block; }
+.tg-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
+.tg-chat-list { max-height: 420px; overflow: auto; border: 1px solid var(--zpl-line); border-radius: 8px; }
+.tg-chat-row { display: flex; align-items: center; gap: .45rem; padding: .44rem .55rem; border-bottom: 1px solid var(--zpl-line); font-size: .82rem; }
+.tg-chat-row:last-child { border-bottom: none; }
+.tg-chat-type { font-size: .66rem; border: 1px solid var(--zpl-line); border-radius: 999px; padding: .05rem .36rem; color: var(--zpl-muted); }
+.tg-table-wrap { max-height: 520px; overflow: auto; border: 1px solid var(--zpl-line); border-radius: 8px; }
+.tg-table { width: 100%; border-collapse: collapse; font-size: .78rem; }
+.tg-table th, .tg-table td { border-bottom: 1px solid var(--zpl-line); padding: .35rem .45rem; vertical-align: top; }
+.tg-table th { position: sticky; top: 0; background: var(--zpl-bg2); z-index: 1; font-size: .71rem; text-transform: uppercase; letter-spacing: .04em; color: var(--zpl-muted); }
+.tg-small { font-size: .72rem; color: var(--zpl-muted); }
+.tg-inline { display: flex; flex-wrap: wrap; gap: .55rem; align-items: end; }
+.tg-log-pill { display: inline-block; font-size: .65rem; border-radius: 999px; padding: .08rem .42rem; font-weight: 700; }
+.tg-log-pill.info { background: #e0f2fe; color: #075985; }
+.tg-log-pill.warning { background: #fef3c7; color: #92400e; }
+.tg-log-pill.error { background: #fee2e2; color: #991b1b; }
+.tg-log-pill.success { background: #dcfce7; color: #166534; }
+.tg-logs-meta { margin-left: auto; }
+.tg-logs-head { display: flex; align-items: center; gap: .5rem; margin-bottom: .6rem; }
+.tg-progress { height: 8px; border-radius: 999px; background: #e5e7eb; overflow: hidden; width: 260px; display: inline-block; vertical-align: middle; }
+.tg-progress > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, #0ea5e9, #22c55e); transition: width .2s ease; }
+.tg-mode-block { border: 1px dashed var(--zpl-line); border-radius: 10px; padding: .7rem; background: rgba(148,163,184,.06); }
+.tg-mode-title { font-size: .74rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--zpl-muted); margin-bottom: .35rem; }
+.tg-thread { max-height: 560px; overflow: auto; border: 1px solid var(--zpl-line); border-radius: 10px; padding: .7rem; background: #f6f8fc; }
+.tg-msg-row { display: flex; margin: .35rem 0; }
+.tg-msg-bubble { max-width: 78%; border-radius: 12px; padding: .45rem .6rem; border: 1px solid #dbe3ef; background: #fff; font-size: .82rem; }
+.tg-msg-meta { font-size: .68rem; color: #64748b; margin-bottom: .2rem; }
+.tg-date-sep { text-align: center; margin: .55rem 0; }
+.tg-date-sep span { display: inline-block; background: #e2e8f0; color: #334155; border-radius: 999px; padding: .12rem .55rem; font-size: .68rem; font-weight: 600; }
+.tg-inline-img { display:block; max-width: 420px; width: 100%; height: auto; border-radius: 8px; border: 1px solid #dbe3ef; margin-top: .35rem; background: #e2e8f0; }
+</style>
+
+<div class="tg-wrap">
+  <div class="tg-head">
+    <div>
+      <h4>Telegram Personal (Telethon)</h4>
+      <div class="tg-meta">
+        Telethon: <strong>{{ 'ready' if telethon_ready else 'missing' }}</strong>
+        | Cached chats: <strong id="tgChatsCount">{{ chats_count }}</strong>
+        | Stored messages: <strong id="tgMsgCount">{{ message_count }}</strong>
+      </div>
+    </div>
+    <div class="tg-small" id="tgStatusText">{{ telethon_cfg.last_status or 'Ready.' }}</div>
+  </div>
+
+  <div class="tg-tabs">
+    <button class="tg-tab active" data-tg-tab="settings">Settings</button>
+    <button class="tg-tab" data-tg-tab="chats">Chats</button>
+    <button class="tg-tab" data-tg-tab="messages">Messages</button>
+    <button class="tg-tab" data-tg-tab="chatview">Chat View</button>
+    <button class="tg-tab" data-tg-tab="logs">Logs</button>
+    <button class="tg-tab" data-tg-tab="export">Export</button>
+  </div>
+
+  <div class="tg-pane active" id="tg-settings">
+    <div class="tg-inline" style="margin-bottom:.6rem">
+      <div>
+        <label class="tg-label">Settings Mode</label>
+        <select class="form-control form-control-sm" id="tgSettingsMode">
+          <option value="existing">Use Existing Account</option>
+          <option value="new">Add / Update Account</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="tg-mode-block" id="tgModeExisting" style="margin-bottom:.7rem">
+      <div class="tg-mode-title">Use Existing Account</div>
+      <div class="tg-grid">
+        <div class="tg-card">
+          <label class="tg-label">Saved Accounts</label>
+          <select class="form-control form-control-sm" id="tgAccountSelect">
+            {% for a in (telethon_accounts or []) %}
+            <option value="{{ a.account_id }}" {% if a.is_active %}selected{% endif %}>{{ a.account_name }}{% if a.last_user %} ({{ a.last_user }}){% endif %}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="tg-card">
+          <label class="tg-label">Actions</label>
+          <div class="tg-actions" style="margin-top:.2rem">
+            <button class="btn btn-sm btn-outline-secondary" id="tgLoadAccountBtn">Load Selected</button>
+            <button class="btn btn-sm btn-outline-danger" id="tgDeleteAccountBtn">Delete Selected</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tg-mode-block" id="tgModeNew" style="margin-bottom:.7rem">
+      <div class="tg-mode-title">Add / Update Account Profile</div>
+      <div class="tg-inline" style="margin-bottom:.55rem">
+        <div>
+          <label class="tg-label">Connection Intent</label>
+          <select class="form-control form-control-sm" id="tgConnMode">
+            <option value="api_only">API Validate Only (No OTP)</option>
+            <option value="full_connect">Full Connect (Phone + OTP)</option>
+          </select>
+        </div>
+      </div>
+    <div class="tg-grid">
+      <div class="tg-card">
+        <label class="tg-label">Account Profile Name</label>
+        <input class="form-control form-control-sm" id="tgAccountName" value="{{ telethon_cfg.account_name or '' }}" placeholder="e.g. Personal Main">
+      </div>
+      <div class="tg-card">
+        <label class="tg-label">API ID</label>
+        <input class="form-control form-control-sm" id="tgApiId" value="{{ telethon_cfg.api_id }}">
+      </div>
+      <div class="tg-card">
+        <label class="tg-label">API Hash</label>
+        <input class="form-control form-control-sm" id="tgApiHash" value="{{ telethon_cfg.api_hash }}">
+      </div>
+      <div class="tg-card" id="tgPhoneCard">
+        <label class="tg-label">Phone (+countrycode...)</label>
+        <input class="form-control form-control-sm" id="tgPhone" value="{{ telethon_cfg.phone }}">
+        <div class="tg-small" style="margin-top:.35rem">Needed only for full account login.</div>
+      </div>
+      <div class="tg-card">
+        <label class="tg-label">Connected User</label>
+        <div class="tg-small" id="tgConnectedUser">{{ telethon_cfg.last_user or 'Not connected' }}</div>
+      </div>
+      <div class="tg-card" id="tgOtpCard">
+        <label class="tg-label">OTP Code</label>
+        <input class="form-control form-control-sm" id="tgCode" placeholder="Enter login code">
+      </div>
+      <div class="tg-card" id="tg2faCard">
+        <label class="tg-label">2FA Password (optional)</label>
+        <input class="form-control form-control-sm" id="tgPassword" type="password" placeholder="Only if your account has 2FA">
+      </div>
+    </div>
+      <div class="tg-actions">
+      <button class="btn btn-sm btn-outline-primary" id="tgSaveSettingsBtn">Save Settings</button>
+      </div>
+    </div>
+
+    <div class="tg-mode-block">
+      <div class="tg-mode-title">Connection Modes</div>
+      <div class="tg-actions" style="margin-top:.2rem">
+      <button class="btn btn-sm btn-outline-info" id="tgValidateApiBtn">Validate API (No OTP)</button>
+      <button class="btn btn-sm btn-outline-warning" id="tgSendCodeBtn">Send Code</button>
+      <button class="btn btn-sm btn-success" id="tgVerifyBtn">Verify & Connect</button>
+      <button class="btn btn-sm btn-outline-danger" id="tgDisconnectBtn">Disconnect</button>
+      </div>
+      <div class="tg-small" style="margin-top:.45rem">
+        API ID + API Hash are always required by Telethon. Phone + OTP are required only for full account login.
+      </div>
+    </div>
+  </div>
+
+  <div class="tg-pane" id="tg-chats">
+    <div class="tg-inline" style="margin-bottom:.6rem">
+      <button class="btn btn-sm btn-outline-primary" id="tgRefreshChatsBtn">Refresh Chats/Groups</button>
+      <button class="btn btn-sm btn-outline-secondary" id="tgSelectAllChatsBtn">Select All</button>
+      <button class="btn btn-sm btn-outline-secondary" id="tgClearChatsBtn">Clear</button>
+      <span class="tg-small">Selected: <strong id="tgSelectedCount">0</strong></span>
+    </div>
+    <div class="tg-chat-list" id="tgChatList"></div>
+    <div class="tg-inline" style="margin-top:.7rem">
+      <div>
+        <label class="tg-label">From Date</label>
+        <input type="date" class="form-control form-control-sm" id="tgFetchFrom">
+      </div>
+      <div>
+        <label class="tg-label">To Date</label>
+        <input type="date" class="form-control form-control-sm" id="tgFetchTo">
+      </div>
+      <div>
+        <label class="tg-label">Max per chat (ignored for full history)</label>
+        <input type="number" class="form-control form-control-sm" id="tgFetchMax" value="5000" min="0">
+      </div>
+      <div class="form-check" style="padding-top:1.7rem">
+        <input class="form-check-input" type="checkbox" id="tgFullHistory">
+        <label class="form-check-label tg-small" for="tgFullHistory">Full history</label>
+      </div>
+      <button class="btn btn-sm btn-primary" id="tgFetchMessagesBtn">Fetch Messages</button>
+    </div>
+    <div class="tg-mode-block" style="margin-top:.8rem">
+      <div class="tg-mode-title">Continuous Sync (Server Auto Scan)</div>
+      <div class="tg-inline" style="margin-bottom:.55rem">
+        <div>
+          <label class="tg-label">Interval (minutes)</label>
+          <input type="number" class="form-control form-control-sm" id="tgWatchInterval" value="30" min="5" max="1440">
+        </div>
+        <button class="btn btn-sm btn-outline-primary" id="tgAddWatchBtn">Add Selected Chats to Auto Sync</button>
+        <button class="btn btn-sm btn-outline-secondary" id="tgRefreshWatchBtn">Refresh Auto Sync Jobs</button>
+      </div>
+      <div class="tg-table-wrap">
+        <table class="tg-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Chat</th>
+              <th>Interval</th>
+              <th>Next Run</th>
+              <th>Last Run</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="tgWatchBody">
+            <tr><td colspan="7" class="tg-small">No auto-sync jobs yet.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="tg-pane" id="tg-messages">
+    <div class="tg-inline" style="margin-bottom:.6rem">
+      <div>
+        <label class="tg-label">Chat ID (optional)</label>
+        <input class="form-control form-control-sm" id="tgFilterChatId" placeholder="e.g. -100123...">
+      </div>
+      <div>
+        <label class="tg-label">From Date</label>
+        <input type="date" class="form-control form-control-sm" id="tgFilterFrom">
+      </div>
+      <div>
+        <label class="tg-label">To Date</label>
+        <input type="date" class="form-control form-control-sm" id="tgFilterTo">
+      </div>
+      <div>
+        <label class="tg-label">Search text</label>
+        <input class="form-control form-control-sm" id="tgFilterQ" placeholder="message/sender/chat">
+      </div>
+      <div>
+        <label class="tg-label">Limit</label>
+        <input type="number" class="form-control form-control-sm" id="tgFilterLimit" value="500" min="50" max="5000">
+      </div>
+      <button class="btn btn-sm btn-outline-primary" id="tgLoadMessagesBtn">Load</button>
+      <button class="btn btn-sm btn-outline-secondary" id="tgResetMessagesBtn">Reset Filters</button>
+    </div>
+    <div class="tg-table-wrap">
+      <table class="tg-table">
+        <thead>
+          <tr>
+            <th>Date (IST)</th>
+            <th>Chat</th>
+            <th>Sender</th>
+            <th>Message / Media</th>
+          </tr>
+        </thead>
+        <tbody id="tgMessagesBody">
+          <tr><td colspan="4" class="tg-small">No data loaded.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="tg-pane" id="tg-chatview">
+    <div class="tg-inline" style="margin-bottom:.6rem">
+      <div style="min-width:280px">
+        <label class="tg-label">Chat</label>
+        <select class="form-control form-control-sm" id="tgThreadChat"></select>
+      </div>
+      <div>
+        <label class="tg-label">Limit</label>
+        <input type="number" class="form-control form-control-sm" id="tgThreadLimit" value="300" min="50" max="5000">
+      </div>
+      <div class="form-check" style="padding-top:1.7rem">
+        <input class="form-check-input" type="checkbox" id="tgThreadAutoScroll" checked>
+        <label class="form-check-label tg-small" for="tgThreadAutoScroll">Auto-scroll latest</label>
+      </div>
+      <button class="btn btn-sm btn-outline-primary" id="tgThreadLoadBtn">Load Thread</button>
+      <button class="btn btn-sm btn-outline-secondary" id="tgThreadJumpBtn">Jump Latest</button>
+    </div>
+    <div class="tg-small" style="margin-bottom:.45rem">Chat View auto-downloads image media (limited per load) so inline images can render.</div>
+    <div class="tg-thread" id="tgThreadBody">
+      <div class="tg-small">Select a chat and load thread.</div>
+    </div>
+  </div>
+
+  <div class="tg-pane" id="tg-logs">
+    <div class="tg-logs-head">
+      <button class="btn btn-sm btn-outline-primary" id="tgLoadLogsBtn">Refresh Logs</button>
+      <span class="tg-small">Private Telegram logs only • auto refresh every 5s on this tab</span>
+      <span class="tg-small tg-logs-meta" id="tgLogsMeta">-</span>
+    </div>
+    <div class="tg-table-wrap">
+      <table class="tg-table">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Level</th>
+            <th>Source</th>
+            <th>Message</th>
+            <th>Details</th>
+          </tr>
+        </thead>
+        <tbody id="tgLogsBody">
+          <tr><td colspan="5" class="tg-small">No logs loaded.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="tg-pane" id="tg-export">
+    <div class="tg-inline">
+      <div>
+        <label class="tg-label">Export Mode</label>
+        <select class="form-control form-control-sm" id="tgExportMode">
+          <option value="text">Text only (.txt in zip)</option>
+          <option value="full">Full (text + media files)</option>
+        </select>
+      </div>
+      <div>
+        <label class="tg-label">From Date</label>
+        <input type="date" class="form-control form-control-sm" id="tgExportFrom">
+      </div>
+      <div>
+        <label class="tg-label">To Date</label>
+        <input type="date" class="form-control form-control-sm" id="tgExportTo">
+      </div>
+      <div class="form-check" style="padding-top:1.7rem">
+        <input class="form-check-input" type="checkbox" id="tgExportAllChats">
+        <label class="form-check-label tg-small" for="tgExportAllChats">Export all cached chats</label>
+      </div>
+      <div class="form-check" style="padding-top:1.7rem">
+        <input class="form-check-input" type="checkbox" id="tgExportFormatting">
+        <label class="form-check-label tg-small" for="tgExportFormatting">Preserve Telegram formatting (HTML)</label>
+      </div>
+      <div class="form-check" style="padding-top:1.7rem">
+        <input class="form-check-input" type="checkbox" id="tgExportFullAvailable">
+        <label class="form-check-label tg-small" for="tgExportFullAvailable">Ignore date filter (full available)</label>
+      </div>
+      <button class="btn btn-sm btn-outline-primary" id="tgExportBtn">Export Text ZIP</button>
+      <div>
+        <label class="tg-label">Full DB Scope</label>
+        <select class="form-control form-control-sm" id="tgFullDbScope">
+          <option value="all_accounts">All accounts with saved data</option>
+          <option value="selected_accounts">Selected account(s)</option>
+          <option value="current_account">Current account only</option>
+        </select>
+      </div>
+      <div id="tgFullDbAccountsWrap" style="min-width:260px; display:none">
+        <label class="tg-label">Select Accounts (Any)</label>
+        <select class="form-control form-control-sm" id="tgFullDbAccounts" multiple size="4">
+          {% for a in (telethon_accounts or []) %}
+          <option value="{{ a.account_id }}">{{ a.account_name }}{% if a.last_user %} ({{ a.last_user }}){% endif %}</option>
+          {% endfor %}
+        </select>
+        <div class="tg-actions" style="margin-top:.35rem">
+          <button class="btn btn-sm btn-outline-secondary" id="tgFullDbSelectAllBtn" type="button">All</button>
+          <button class="btn btn-sm btn-outline-secondary" id="tgFullDbClearBtn" type="button">Clear</button>
+        </div>
+      </div>
+      <button class="btn btn-sm btn-outline-dark" id="tgExportFullDbBtn">Export Full DB Folders (Text + Media)</button>
+      <button class="btn btn-sm btn-outline-secondary" id="tgExportSourcesBtn">Refresh Available Data</button>
+      <a class="btn btn-sm btn-success" id="tgExportDownload" style="display:none" href="#" download>Download Last Export</a>
+    </div>
+    <div class="tg-small" style="margin-top:.6rem">If "Export all cached chats" is unchecked, selected chats from Chats tab are exported.</div>
+    <div class="tg-inline" style="margin-top:.45rem">
+      <div class="tg-progress"><i id="tgExportProgressBar"></i></div>
+      <span class="tg-small" id="tgExportProgressText">Idle</span>
+    </div>
+    <div class="tg-table-wrap" style="margin-top:.7rem">
+      <table class="tg-table">
+        <thead>
+          <tr>
+            <th>Use</th>
+            <th>Chat</th>
+            <th>Chat ID</th>
+            <th>Messages</th>
+            <th>Media</th>
+            <th>Date Range</th>
+          </tr>
+        </thead>
+        <tbody id="tgExportSourcesBody">
+          <tr><td colspan="6" class="tg-small">No export source data loaded.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+  const $ = (id) => document.getElementById(id);
+  const selectedChats = new Set();
+  let chatsCache = [];
+  let tgTabName = 'settings';
+  let tgLogsTimer = null;
+
+  function esc(v){ return String(v == null ? '' : v).replace(/</g,'&lt;'); }
+
+  function setFullDbScopeMode(){
+    const scope = ($('tgFullDbScope')?.value || 'all_accounts').toLowerCase();
+    $('tgFullDbAccountsWrap').style.display = (scope === 'selected_accounts') ? '' : 'none';
+  }
+
+  function renderFullDbAccounts(accounts){
+    const sel = $('tgFullDbAccounts');
+    if(!sel) return;
+    const old = Array.from(sel.selectedOptions || []).map(o => String(o.value || ''));
+    const rows = Array.isArray(accounts) ? accounts : [];
+    sel.innerHTML = rows.map(a => `<option value="${esc(a.account_id)}">${esc(a.account_name || '')}${a.last_user ? ' (' + esc(a.last_user) + ')' : ''}</option>`).join('');
+    Array.from(sel.options).forEach(o => { if(old.includes(String(o.value || ''))) o.selected = true; });
+  }
+
+  function setSettingsMode(){
+    const mode = ($('tgSettingsMode')?.value || 'existing').toLowerCase();
+    $('tgModeExisting').style.display = (mode === 'existing') ? '' : 'none';
+    $('tgModeNew').style.display = (mode === 'new') ? '' : 'none';
+  }
+
+  function setConnectionIntentMode(){
+    const mode = (($('tgConnMode')?.value || 'api_only') + '').toLowerCase();
+    const isFull = mode === 'full_connect';
+    $('tgPhoneCard').style.display = isFull ? '' : 'none';
+    $('tgOtpCard').style.display = isFull ? '' : 'none';
+    $('tg2faCard').style.display = isFull ? '' : 'none';
+    $('tgValidateApiBtn').style.display = isFull ? 'none' : '';
+    $('tgSendCodeBtn').style.display = isFull ? '' : 'none';
+    $('tgVerifyBtn').style.display = isFull ? '' : 'none';
+  }
+
+  function updateExportBtnLabel(){
+    const mode = ($('tgExportMode')?.value || 'text').toLowerCase();
+    const btn = $('tgExportBtn');
+    if(!btn) return;
+    btn.textContent = (mode === 'full') ? 'Export Full ZIP (Text + Media)' : 'Export Text ZIP';
+  }
+
+  function setStatus(msg, kind){
+    $('tgStatusText').textContent = msg || '';
+    if(window.zplSetStatusMessage){
+      window.zplSetStatusMessage(kind || 'Info', msg || '', 7000);
+    }
+  }
+  function api(url, opts){
+    const o = Object.assign({credentials:'same-origin'}, opts || {});
+    o.headers = Object.assign({}, o.headers || {}, {'X-CSRF-Token': csrf});
+    return fetch(url, o).then(r => r.json().catch(() => ({})));
+  }
+  function activeTab(name){
+    tgTabName = name || 'settings';
+    document.querySelectorAll('.tg-tab').forEach(b => b.classList.toggle('active', b.getAttribute('data-tg-tab') === name));
+    document.querySelectorAll('.tg-pane').forEach(p => p.classList.toggle('active', p.id === 'tg-' + name));
+    if(tgTabName === 'logs'){
+      loadLogs();
+      if(!tgLogsTimer){
+        tgLogsTimer = setInterval(function(){
+          if(tgTabName === 'logs') loadLogs();
+        }, 5000);
+      }
+    } else if(tgLogsTimer){
+      clearInterval(tgLogsTimer);
+      tgLogsTimer = null;
+    }
+  }
+  document.querySelectorAll('.tg-tab').forEach(btn => btn.addEventListener('click', () => activeTab(btn.getAttribute('data-tg-tab'))));
+  if($('tgSettingsMode')) $('tgSettingsMode').addEventListener('change', setSettingsMode);
+  if($('tgConnMode')) $('tgConnMode').addEventListener('change', setConnectionIntentMode);
+  if($('tgExportMode')) $('tgExportMode').addEventListener('change', updateExportBtnLabel);
+
+  function renderChats(rows){
+    chatsCache = rows || [];
+    $('tgChatsCount').textContent = String(chatsCache.length);
+    const wrap = $('tgChatList');
+    if(!rows || !rows.length){
+      wrap.innerHTML = '<div class="tg-chat-row tg-small">No chats. Click "Refresh Chats/Groups".</div>';
+      $('tgSelectedCount').textContent = '0';
+      return;
+    }
+    const html = rows.map(r => {
+      const checked = selectedChats.has(String(r.chat_id)) ? 'checked' : '';
+      const uname = r.username ? ('@' + r.username) : '';
+      return `<label class="tg-chat-row"><input type="checkbox" data-chat-id="${r.chat_id}" ${checked}>` +
+             `<span class="tg-chat-type">${r.chat_type || 'chat'}</span>` +
+             `<span><strong>${(r.title || '').replace(/</g,'&lt;')}</strong> <span class="tg-small">${uname} (${r.chat_id})</span></span></label>`;
+    }).join('');
+    wrap.innerHTML = html;
+    wrap.querySelectorAll('input[type="checkbox"][data-chat-id]').forEach(ch => {
+      ch.addEventListener('change', function(){
+        const id = String(this.getAttribute('data-chat-id'));
+        if(this.checked) selectedChats.add(id); else selectedChats.delete(id);
+        $('tgSelectedCount').textContent = String(selectedChats.size);
+      });
+    });
+    $('tgSelectedCount').textContent = String(selectedChats.size);
+    const sel = $('tgThreadChat');
+    if(sel){
+      const old = sel.value || '';
+      sel.innerHTML = (rows || []).map(r => `<option value="${esc(r.chat_id)}">${esc(r.title || r.chat_id)} (${esc(r.chat_id)})</option>`).join('');
+      if(old && Array.from(sel.options).some(o => o.value === old)) sel.value = old;
+    }
+  }
+
+  function loadChats(refresh){
+    api('/telegram_personal/api/chats' + (refresh ? '?refresh=1' : '')).then(d => {
+      if(!d.ok){ setStatus(d.message || 'Failed to load chats', 'Error'); return; }
+      renderChats(d.chats || []);
+      if(refresh) setStatus('Chats refreshed.', 'Success');
+    }).catch(e => setStatus('Chats error: ' + e, 'Error'));
+  }
+
+  function loadWatchJobs(){
+    api('/telegram_personal/api/watch_jobs').then(d => {
+      const body = $('tgWatchBody');
+      if(!d.ok){ body.innerHTML = '<tr><td colspan="7" class="tg-small">Failed to load jobs.</td></tr>'; return; }
+      const rows = d.rows || [];
+      if(!rows.length){
+        body.innerHTML = '<tr><td colspan="7" class="tg-small">No auto-sync jobs yet.</td></tr>';
+        return;
+      }
+      body.innerHTML = rows.map(r =>
+        `<tr>` +
+        `<td>${esc(r.id || '')}</td>` +
+        `<td><div>${esc(r.chat_title || '')}</div><div class="tg-small">${esc(r.chat_id || '')}</div></td>` +
+        `<td>${esc(r.interval_minutes || 30)}m</td>` +
+        `<td>${esc(r.next_run_at || '-')}</td>` +
+        `<td>${esc(r.last_run_at || '-')}</td>` +
+        `<td><div>${esc(r.last_status || '-')}</div>${r.last_error ? ('<div class=\"tg-small\" style=\"color:#b91c1c\">' + esc(r.last_error) + '</div>') : ''}</td>` +
+        `<td>` +
+          `<button class="btn btn-xs ${Number(r.enabled||0)?'btn-outline-warning':'btn-outline-success'} tgWatchToggleBtn" data-id="${esc(r.id)}" data-enabled="${Number(r.enabled||0)?'0':'1'}">${Number(r.enabled||0)?'Pause':'Resume'}</button> ` +
+          `<button class="btn btn-xs btn-outline-danger tgWatchDelBtn" data-id="${esc(r.id)}">Delete</button>` +
+        `</td>` +
+        `</tr>`
+      ).join('');
+      body.querySelectorAll('.tgWatchToggleBtn').forEach(btn => {
+        btn.addEventListener('click', function(){
+          api('/telegram_personal/api/watch_jobs/toggle', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({id: this.getAttribute('data-id'), enabled: this.getAttribute('data-enabled')})
+          }).then(d2 => {
+            setStatus(d2.message || (d2.ok ? 'Job updated' : 'Failed'), d2.ok ? 'Success' : 'Error');
+            loadWatchJobs();
+          }).catch(e => setStatus('Watch update failed: ' + e, 'Error'));
+        });
+      });
+      body.querySelectorAll('.tgWatchDelBtn').forEach(btn => {
+        btn.addEventListener('click', function(){
+          api('/telegram_personal/api/watch_jobs/delete', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({id: this.getAttribute('data-id')})
+          }).then(d2 => {
+            setStatus(d2.message || (d2.ok ? 'Job deleted' : 'Failed'), d2.ok ? 'Warning' : 'Error');
+            loadWatchJobs();
+          }).catch(e => setStatus('Watch delete failed: ' + e, 'Error'));
+        });
+      });
+    }).catch(() => {});
+  }
+
+  function loadMessages(ignoreFilters){
+    const noFilter = !!ignoreFilters;
+    const p = new URLSearchParams();
+    if(!noFilter && $('tgFilterChatId').value.trim()) p.set('chat_id', $('tgFilterChatId').value.trim());
+    if(!noFilter && $('tgFilterFrom').value) p.set('date_from', $('tgFilterFrom').value);
+    if(!noFilter && $('tgFilterTo').value) p.set('date_to', $('tgFilterTo').value);
+    if(!noFilter && $('tgFilterQ').value.trim()) p.set('q', $('tgFilterQ').value.trim());
+    p.set('limit', $('tgFilterLimit').value || '500');
+    api('/telegram_personal/api/messages?' + p.toString()).then(d => {
+      if(!d.ok){ setStatus(d.message || 'Failed to load messages', 'Error'); return; }
+      const body = $('tgMessagesBody');
+      const rows = d.rows || [];
+      if(!rows.length){
+        body.innerHTML = '<tr><td colspan="4" class="tg-small">No messages found for current filters. Click Reset Filters.</td></tr>';
+        return;
+      }
+      body.innerHTML = rows.map(r =>
+        `<tr><td>${(r.message_dt_ist || '').replace(/</g,'&lt;')}</td>` +
+        `<td><div>${(r.chat_title || '').replace(/</g,'&lt;')}</div><div class="tg-small">${r.chat_id}</div></td>` +
+        `<td>${((r.sender_name || r.sender_id || '').replace(/</g,'&lt;'))}</td>` +
+        `<td style="white-space:pre-wrap">${(r.message_text || '').replace(/</g,'&lt;')}` +
+        `${Number(r.has_media || 0) ? ('\\n[media type=' + esc(r.media_type || 'media') + (r.media_name ? (', name=' + esc(r.media_name)) : '') + (r.media_mime ? (', mime=' + esc(r.media_mime)) : '') + (Number(r.media_size||0) ? (', size=' + esc(r.media_size)) : '') + ']') : ''}` +
+        `${Number(r.has_media || 0) ? (Number(r.media_ready || 0) ? ('\\n<button class=\"btn btn-xs btn-outline-secondary tgMediaDlBtn\" data-chat-id=\"' + esc(r.chat_id || '') + '\" data-message-id=\"' + esc(r.message_id || '') + '\">Download Media</button> <button class=\"btn btn-xs btn-outline-warning tgMediaBtn\" data-chat-id=\"' + esc(r.chat_id || '') + '\" data-message-id=\"' + esc(r.message_id || '') + '\">Refetch</button>') : ('\\n<button class=\"btn btn-xs btn-outline-primary tgMediaBtn\" data-chat-id=\"' + esc(r.chat_id || '') + '\" data-message-id=\"' + esc(r.message_id || '') + '\">Fetch Media</button>')) : ''}` +
+        `</td></tr>`
+      ).join('');
+      setStatus(`Loaded ${rows.length} rows.`, 'Info');
+      body.querySelectorAll('.tgMediaBtn').forEach(btn => {
+        btn.addEventListener('click', function(){
+          const chatId = String(this.getAttribute('data-chat-id') || '');
+          const msgId = String(this.getAttribute('data-message-id') || '');
+          if(!chatId || !msgId) return;
+          this.disabled = true;
+          const oldTxt = this.textContent;
+          this.textContent = 'Loading...';
+          api('/telegram_personal/api/media/download', {
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({chat_id: chatId, message_id: msgId})
+          }).then(d => {
+            if(!d.ok){ setStatus(d.message || 'Media fetch failed', 'Error'); return; }
+            if(d.media_url){ window.open(d.media_url, '_blank'); }
+            setStatus('Media ready.', 'Success');
+            loadMessages();
+          }).catch(e => setStatus('Media fetch failed: ' + e, 'Error'))
+            .finally(() => { this.disabled = false; this.textContent = oldTxt; });
+        });
+      });
+      body.querySelectorAll('.tgMediaDlBtn').forEach(btn => {
+        btn.addEventListener('click', function(){
+          const chatId = String(this.getAttribute('data-chat-id') || '');
+          const msgId = String(this.getAttribute('data-message-id') || '');
+          if(!chatId || !msgId) return;
+          this.disabled = true;
+          const oldTxt = this.textContent;
+          this.textContent = 'Downloading...';
+          fetch('/telegram_personal/api/media/file', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {'Content-Type':'application/json', 'X-CSRF-Token': csrf},
+            body: JSON.stringify({chat_id: chatId, message_id: msgId, mode: 'download'})
+          }).then(async (resp) => {
+            if(!resp.ok){
+              let msg = 'Download failed';
+              try{ const j = await resp.json(); if(j && j.message) msg = j.message; }catch(_){}
+              throw new Error(msg);
+            }
+            const blob = await resp.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'telegram_media_' + chatId + '_' + msgId;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            setStatus('Media download started.', 'Success');
+          }).catch(e => setStatus('Media download failed: ' + e, 'Error'))
+            .finally(() => { this.disabled = false; this.textContent = oldTxt; });
+        });
+      });
+    }).catch(e => setStatus('Messages error: ' + e, 'Error'));
+  }
+
+  function loadThread(){
+    const cid = ($('tgThreadChat').value || '').trim();
+    if(!cid){ setStatus('Select a chat first.', 'Warning'); return; }
+    const lim = ($('tgThreadLimit').value || '300');
+    api('/telegram_personal/api/chat_thread?chat_id=' + encodeURIComponent(cid) + '&limit=' + encodeURIComponent(lim) + '&auto_media=1&auto_media_limit=20').then(d => {
+      if(!d.ok){ setStatus(d.message || 'Failed to load thread', 'Error'); return; }
+      const body = $('tgThreadBody');
+      const rows = d.rows || [];
+      if(!rows.length){
+        body.innerHTML = '<div class="tg-small">No messages for this chat yet.</div>';
+        return;
+      }
+      const palette = ['#1d4ed8','#047857','#7c2d12','#6d28d9','#0f766e','#b45309','#334155','#be123c','#0369a1'];
+      const senderColor = (name) => {
+        const s = String(name || '');
+        let h = 0;
+        for(let i=0;i<s.length;i++) h = ((h << 5) - h + s.charCodeAt(i)) | 0;
+        return palette[Math.abs(h) % palette.length];
+      };
+      let prevDate = '';
+      let out = '';
+      rows.forEach(r => {
+        const dt = String(r.message_dt_ist || '');
+        const dkey = dt.slice(0, 10);
+        if(dkey && dkey !== prevDate){
+          out += '<div class="tg-date-sep"><span>' + esc(dkey) + '</span></div>';
+          prevDate = dkey;
+        }
+        const sender = (r.sender_name || r.sender_id || 'Unknown');
+        const htmlRaw = String(r.message_html || '').trim();
+        const txt = htmlRaw ? htmlRaw : esc(r.message_text || '').replace(/\n/g, '<br>');
+        const mime = String(r.media_mime || '').toLowerCase();
+        const mname = String(r.media_name || '').toLowerCase();
+        const isImage = Number(r.has_media || 0) && Number(r.media_ready || 0) && (
+          String(r.media_type || '').toLowerCase() === 'photo' ||
+          mime.startsWith('image/') ||
+          mname.endsWith('.jpg') || mname.endsWith('.jpeg') || mname.endsWith('.png') || mname.endsWith('.gif') || mname.endsWith('.webp')
+        );
+        const mediaLine = Number(r.has_media || 0) ? ('<div class="tg-small" style="margin-top:.25rem;color:#0f766e">[media ' + esc(r.media_type || 'media') + (r.media_name ? (': ' + esc(r.media_name)) : '') + ']</div>') : '';
+        out += '<div class="tg-msg-row"><div class="tg-msg-bubble">' +
+          '<div class="tg-msg-meta">' + esc(r.message_dt_ist || '') + ' • <span style="font-weight:700;color:' + senderColor(sender) + '">' + esc(sender) + '</span></div>' +
+          '<div>' + txt + '</div>' + mediaLine +
+          (isImage ? ('<img class="tg-inline-img tgInlineMedia" data-chat-id="' + esc(r.chat_id || '') + '" data-message-id="' + esc(r.message_id || '') + '" alt="image">') : '') +
+          '</div></div>';
+      });
+      body.innerHTML = out;
+      const imgs = body.querySelectorAll('.tgInlineMedia');
+      imgs.forEach(img => {
+        const chatId = String(img.getAttribute('data-chat-id') || '');
+        const msgId = String(img.getAttribute('data-message-id') || '');
+        fetch('/telegram_personal/api/media/file', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {'Content-Type':'application/json', 'X-CSRF-Token': csrf},
+          body: JSON.stringify({chat_id: chatId, message_id: msgId, mode: 'open'})
+        }).then(async resp => {
+          if(!resp.ok) return;
+          const blob = await resp.blob();
+          const url = URL.createObjectURL(blob);
+          img.src = url;
+          img.addEventListener('load', () => { try { URL.revokeObjectURL(url); } catch(_e){} }, {once:true});
+        }).catch(() => {});
+      });
+      if($('tgThreadAutoScroll').checked){
+        body.scrollTop = body.scrollHeight;
+      }
+      setStatus('Thread loaded: ' + rows.length + ' messages.', 'Info');
+    }).catch(e => setStatus('Thread load failed: ' + e, 'Error'));
+  }
+
+  function loadLogs(){
+    api('/telegram_personal/api/logs?since_id=0&limit=200').then(d => {
+      if(!d.ok){ setStatus(d.message || 'Failed to load logs', 'Error'); return; }
+      const body = $('tgLogsBody');
+      const rows = d.logs || [];
+      $('tgLogsMeta').textContent = rows.length ? (`${rows.length} rows`) : 'No logs';
+      if(!rows.length){
+        body.innerHTML = '<tr><td colspan="5" class="tg-small">No Telegram logs yet.</td></tr>';
+        return;
+      }
+      body.innerHTML = rows.map(r => {
+        const lvl = String(r.level || 'INFO').toLowerCase();
+        const cls = lvl.includes('error') ? 'error' : lvl.includes('warn') ? 'warning' : lvl.includes('success') ? 'success' : 'info';
+        return `<tr><td>${esc(r.created_at || '')}</td>` +
+          `<td><span class="tg-log-pill ${cls}">${esc(r.level || '')}</span></td>` +
+          `<td>${esc((r.source || '').replace(/^telethon:/,''))}</td>` +
+          `<td>${esc(r.message || '')}</td>` +
+          `<td style="white-space:pre-wrap">${esc(r.traceback || '')}</td></tr>`;
+      }).join('');
+    }).catch(e => setStatus('Logs error: ' + e, 'Error'));
+  }
+
+  function refreshStatus(){
+    api('/telegram_personal/api/status').then(d => {
+      if(!d.ok) return;
+      $('tgStatusText').textContent = d.last_status || '';
+      $('tgConnectedUser').textContent = d.connected ? (d.last_user || 'Connected') : 'Not connected';
+      if(Array.isArray(d.accounts)){
+        const sel = $('tgAccountSelect');
+        const old = sel.value;
+        sel.innerHTML = d.accounts.map(a => `<option value="${esc(a.account_id)}" ${String(a.account_id) === String(d.account_id || old) ? 'selected' : ''}>${esc(a.account_name || '')}${a.last_user ? ' (' + esc(a.last_user) + ')' : ''}</option>`).join('');
+        renderFullDbAccounts(d.accounts);
+        if(d.account_name) $('tgAccountName').value = d.account_name;
+        if(d.phone != null) $('tgPhone').value = d.phone || '';
+      }
+    }).catch(() => {});
+  }
+
+  function loadExportSources(){
+    api('/telegram_personal/api/export_sources').then(d => {
+      const body = $('tgExportSourcesBody');
+      if(!d.ok){ body.innerHTML = '<tr><td colspan="6" class="tg-small">Failed to load export sources.</td></tr>'; return; }
+      const rows = d.rows || [];
+      if(!rows.length){
+        body.innerHTML = '<tr><td colspan="6" class="tg-small">No fetched message data yet.</td></tr>';
+        return;
+      }
+      body.innerHTML = rows.map(r => {
+        const cid = String(r.chat_id || '');
+        const checked = selectedChats.has(cid) ? 'checked' : '';
+        const dr = (r.min_date || '-') + ' to ' + (r.max_date || '-');
+        return `<tr>` +
+          `<td><input type="checkbox" data-export-chat-id="${esc(cid)}" ${checked}></td>` +
+          `<td>${esc(r.chat_title || '')}</td>` +
+          `<td>${esc(cid)}</td>` +
+          `<td>${esc(r.msg_count || 0)}</td>` +
+          `<td>${esc(r.media_count || 0)}</td>` +
+          `<td>${esc(dr)}</td>` +
+          `</tr>`;
+      }).join('');
+      body.querySelectorAll('input[data-export-chat-id]').forEach(ch => {
+        ch.addEventListener('change', function(){
+          const cid = String(this.getAttribute('data-export-chat-id') || '');
+          if(!cid) return;
+          if(this.checked) selectedChats.add(cid); else selectedChats.delete(cid);
+          $('tgSelectedCount').textContent = String(selectedChats.size);
+        });
+      });
+    }).catch(() => {});
+  }
+
+  async function downloadWithProgress(url, filename){
+    const res = await fetch(url, {credentials:'same-origin'});
+    if(!res.ok) throw new Error('Download failed: HTTP ' + res.status);
+    const total = Number(res.headers.get('Content-Length') || 0);
+    const reader = res.body ? res.body.getReader() : null;
+    if(!reader){
+      const blob = await res.blob();
+      const a = document.createElement('a');
+      const u = URL.createObjectURL(blob);
+      a.href = u; a.download = filename || 'telegram_export.zip'; a.click();
+      URL.revokeObjectURL(u);
+      return;
+    }
+    let received = 0;
+    const chunks = [];
+    const bar = $('tgExportProgressBar');
+    const txt = $('tgExportProgressText');
+    while(true){
+      const {done, value} = await reader.read();
+      if(done) break;
+      chunks.push(value);
+      received += value.length;
+      if(total > 0){
+        const pct = Math.max(1, Math.min(100, Math.round((received / total) * 100)));
+        bar.style.width = pct + '%';
+        txt.textContent = 'Downloading... ' + pct + '%';
+      } else {
+        bar.style.width = '60%';
+        txt.textContent = 'Downloading... ' + Math.round(received / 1024) + ' KB';
+      }
+    }
+    const blob = new Blob(chunks, {type: 'application/zip'});
+    const a = document.createElement('a');
+    const u = URL.createObjectURL(blob);
+    a.href = u;
+    a.download = filename || 'telegram_export.zip';
+    a.click();
+    URL.revokeObjectURL(u);
+    bar.style.width = '100%';
+    txt.textContent = 'Download complete';
+  }
+
+  $('tgSaveSettingsBtn').addEventListener('click', function(){
+    api('/telegram_personal/api/settings', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({account_name: $('tgAccountName').value, api_id: $('tgApiId').value, api_hash: $('tgApiHash').value, phone: $('tgPhone').value})
+    }).then(d => { setStatus(d.message || (d.ok ? 'Saved' : 'Failed'), d.ok ? 'Success' : 'Error'); refreshStatus(); })
+      .catch(e => setStatus('Save failed: ' + e, 'Error'));
+  });
+  $('tgLoadAccountBtn').addEventListener('click', function(){
+    const id = $('tgAccountSelect').value || '';
+    if(!id){ setStatus('Select an account first.', 'Warning'); return; }
+    api('/telegram_personal/api/accounts/activate', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({account_id: id})
+    }).then(d => {
+      setStatus(d.message || (d.ok ? 'Account loaded' : 'Failed'), d.ok ? 'Info' : 'Error');
+      refreshStatus();
+    }).catch(e => setStatus('Load account failed: ' + e, 'Error'));
+  });
+  $('tgDeleteAccountBtn').addEventListener('click', function(){
+    const id = $('tgAccountSelect').value || '';
+    if(!id){ setStatus('Select an account first.', 'Warning'); return; }
+    if(!confirm('Delete selected account profile?')) return;
+    api('/telegram_personal/api/accounts/delete', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({account_id: id})
+    }).then(d => {
+      setStatus(d.message || (d.ok ? 'Deleted' : 'Failed'), d.ok ? 'Warning' : 'Error');
+      refreshStatus();
+    }).catch(e => setStatus('Delete failed: ' + e, 'Error'));
+  });
+  $('tgValidateApiBtn').addEventListener('click', function(){
+    api('/telegram_personal/api/validate_app', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'})
+      .then(d => { setStatus(d.message || (d.ok ? 'Validated' : 'Failed'), d.ok ? 'Success' : 'Error'); refreshStatus(); })
+      .catch(e => setStatus('API validate failed: ' + e, 'Error'));
+  });
+  $('tgSendCodeBtn').addEventListener('click', function(){
+    api('/telegram_personal/api/send_code', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'})
+      .then(d => { setStatus(d.message || (d.ok ? 'Code sent' : 'Failed'), d.ok ? 'Success' : 'Error'); refreshStatus(); })
+      .catch(e => setStatus('Send code failed: ' + e, 'Error'));
+  });
+  $('tgVerifyBtn').addEventListener('click', function(){
+    api('/telegram_personal/api/verify_code', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({code: $('tgCode').value, password: $('tgPassword').value})
+    }).then(d => {
+      setStatus(d.message || (d.ok ? 'Connected' : 'Failed'), d.ok ? 'Success' : 'Error');
+      if(d.ok) $('tgConnectedUser').textContent = d.message.replace('Connected as ', '').replace(/\.$/, '');
+      refreshStatus();
+    }).catch(e => setStatus('Verify failed: ' + e, 'Error'));
+  });
+  $('tgDisconnectBtn').addEventListener('click', function(){
+    api('/telegram_personal/api/disconnect', {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'})
+      .then(d => { setStatus(d.message || (d.ok ? 'Disconnected' : 'Failed'), d.ok ? 'Warning' : 'Error'); refreshStatus(); })
+      .catch(e => setStatus('Disconnect failed: ' + e, 'Error'));
+  });
+  $('tgRefreshChatsBtn').addEventListener('click', function(){ loadChats(true); });
+  $('tgSelectAllChatsBtn').addEventListener('click', function(){ chatsCache.forEach(c => selectedChats.add(String(c.chat_id))); renderChats(chatsCache); });
+  $('tgClearChatsBtn').addEventListener('click', function(){ selectedChats.clear(); renderChats(chatsCache); });
+  $('tgFetchMessagesBtn').addEventListener('click', async function(){
+    const ids = Array.from(selectedChats);
+    if(!ids.length){ setStatus('Select at least one chat/group.', 'Warning'); return; }
+    const btn = this;
+    btn.disabled = true;
+    const oldText = btn.textContent;
+    btn.textContent = 'Fetching...';
+    const payloadBase = {
+      date_from: $('tgFetchFrom').value || '',
+      date_to: $('tgFetchTo').value || '',
+      full_history: $('tgFullHistory').checked ? '1' : '0',
+      max_per_chat: $('tgFetchMax').value || '5000'
+    };
+    let okCount = 0;
+    let failCount = 0;
+    let totalInserted = 0;
+    const total = ids.length;
+    try{
+      for(let i=0;i<ids.length;i++){
+        const cid = ids[i];
+        setStatus(`Fetching ${i+1}/${total} for chat ${cid}...`, 'Info');
+        const d = await api('/telegram_personal/api/fetch_messages', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify(Object.assign({}, payloadBase, {chat_ids:[cid]}))
+        });
+        if(d && d.ok){
+          okCount += 1;
+          totalInserted += Number(d.inserted || 0);
+          setStatus(`Fetched ${i+1}/${total} (ok). Inserted so far: ${totalInserted}`, 'Info');
+        }else{
+          failCount += 1;
+          setStatus(`Fetch ${i+1}/${total} failed for ${cid}: ${(d && d.message) ? d.message : 'unknown error'}`, 'Error');
+        }
+      }
+      setStatus(`Fetch completed. Chats ok: ${okCount}/${total}, failed: ${failCount}, inserted: ${totalInserted}.`, failCount ? 'Warning' : 'Success');
+      $('tgFilterChatId').value = '';
+      $('tgFilterFrom').value = '';
+      $('tgFilterTo').value = '';
+      $('tgFilterQ').value = '';
+      loadMessages(true);
+    }catch(e){
+      setStatus('Fetch failed: ' + e, 'Error');
+    }finally{
+      btn.disabled = false;
+      btn.textContent = oldText;
+    }
+  });
+  $('tgAddWatchBtn').addEventListener('click', function(){
+    const ids = Array.from(selectedChats);
+    if(!ids.length){ setStatus('Select chats first.', 'Warning'); return; }
+    api('/telegram_personal/api/watch_jobs/save', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({chat_ids: ids, interval_minutes: $('tgWatchInterval').value || '30', enabled: '1'})
+    }).then(d => {
+      setStatus(d.message || (d.ok ? 'Auto-sync jobs saved' : 'Failed'), d.ok ? 'Success' : 'Error');
+      if(d.ok) loadWatchJobs();
+    }).catch(e => setStatus('Auto-sync save failed: ' + e, 'Error'));
+  });
+  $('tgRefreshWatchBtn').addEventListener('click', loadWatchJobs);
+  $('tgLoadMessagesBtn').addEventListener('click', loadMessages);
+  $('tgThreadLoadBtn').addEventListener('click', loadThread);
+  $('tgThreadJumpBtn').addEventListener('click', function(){
+    const body = $('tgThreadBody');
+    body.scrollTop = body.scrollHeight;
+  });
+  $('tgResetMessagesBtn').addEventListener('click', function(){
+    $('tgFilterChatId').value = '';
+    $('tgFilterFrom').value = '';
+    $('tgFilterTo').value = '';
+    $('tgFilterQ').value = '';
+    loadMessages(true);
+  });
+  $('tgLoadLogsBtn').addEventListener('click', function(){ loadLogs(); });
+  $('tgExportSourcesBtn').addEventListener('click', loadExportSources);
+  $('tgFullDbScope').addEventListener('change', setFullDbScopeMode);
+  $('tgFullDbSelectAllBtn').addEventListener('click', function(){
+    const sel = $('tgFullDbAccounts');
+    Array.from(sel.options || []).forEach(o => { o.selected = true; });
+  });
+  $('tgFullDbClearBtn').addEventListener('click', function(){
+    const sel = $('tgFullDbAccounts');
+    Array.from(sel.options || []).forEach(o => { o.selected = false; });
+  });
+  $('tgExportBtn').addEventListener('click', function(){
+    const mode = $('tgExportMode').value || 'text';
+    const fullAvailable = $('tgExportFullAvailable').checked;
+    const fromDate = fullAvailable ? '' : ($('tgExportFrom').value || '');
+    const toDate = fullAvailable ? '' : ($('tgExportTo').value || '');
+    const payload = {
+      chat_ids: $('tgExportAllChats').checked ? [] : Array.from(selectedChats),
+      date_from: fromDate,
+      date_to: toDate,
+      include_media: mode === 'full' ? '1' : '0',
+      include_formatting: $('tgExportFormatting').checked ? '1' : '0'
+    };
+    $('tgExportProgressBar').style.width = '0%';
+    $('tgExportProgressText').textContent = 'Preparing export...';
+    api('/telegram_personal/api/export_text', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    }).then(async d => {
+      setStatus(d.message || (d.ok ? 'Export ready' : 'Export failed'), d.ok ? 'Success' : 'Error');
+      if(d.ok && d.download_url){
+        const a = $('tgExportDownload');
+        a.href = d.download_url;
+        a.style.display = '';
+        try{
+          await downloadWithProgress(d.download_url, d.filename || 'telegram_export.zip');
+        }catch(err){
+          $('tgExportProgressText').textContent = 'Download failed';
+          setStatus('Export download failed: ' + err, 'Error');
+        }
+      }
+    }).catch(e => setStatus('Export failed: ' + e, 'Error'));
+  });
+  $('tgExportFullDbBtn').addEventListener('click', function(){
+    const scope = $('tgFullDbScope').value || 'all_accounts';
+    const selected = Array.from(($('tgFullDbAccounts')?.selectedOptions || [])).map(o => String(o.value || '')).filter(Boolean);
+    const payload = {
+      scope: scope,
+      account_ids: selected,
+      include_media: '1',
+      include_formatting: $('tgExportFormatting').checked ? '1' : '0',
+      auto_fetch_missing_media: '1'
+    };
+    $('tgExportProgressBar').style.width = '0%';
+    $('tgExportProgressText').textContent = 'Preparing full database export...';
+    api('/telegram_personal/api/export_full_database', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(payload)
+    }).then(async d => {
+      setStatus(d.message || (d.ok ? 'Full database export ready' : 'Full database export failed'), d.ok ? 'Success' : 'Error');
+      if(d.ok && d.download_url){
+        const a = $('tgExportDownload');
+        a.href = d.download_url;
+        a.style.display = '';
+        try{
+          await downloadWithProgress(d.download_url, d.filename || 'telegram_full_database.zip');
+        }catch(err){
+          $('tgExportProgressText').textContent = 'Download failed';
+          setStatus('Full database download failed: ' + err, 'Error');
+        }
+      }
+    }).catch(e => setStatus('Full database export failed: ' + e, 'Error'));
+  });
+
+  loadChats(false);
+  loadWatchJobs();
+  loadMessages();
+  loadLogs();
+  loadExportSources();
+  refreshStatus();
+  setSettingsMode();
+  setConnectionIntentMode();
+  setFullDbScopeMode();
+  updateExportBtnLabel();
+})();
+</script>
+{% endblock %}

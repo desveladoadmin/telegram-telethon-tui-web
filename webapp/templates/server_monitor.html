@@ -1,0 +1,203 @@
+{%- extends "layout.html" -%}
+{% block content %}
+<style>
+    .sm-shell{--ink:#183042;--muted:#667a8c;--line:#d9e4ec;--card:#fff;--acc:#0f6fda;color:var(--zpl-ink)}
+    .sm-kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.65rem;margin-bottom:.8rem}
+    .sm-card{background:var(--card);border:1px solid var(--zpl-line);border-radius:14px;box-shadow:0 6px 18px rgba(17,46,77,.05)}
+    .sm-kpi{padding:.85rem 1rem}
+    .sm-kpi-label{font-size:.67rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--zpl-muted);margin-bottom:.3rem}
+    .sm-kpi-value{font-size:1.5rem;font-weight:800;line-height:1}
+    .sm-kpi-meta{margin-top:.3rem;font-size:.75rem;color:var(--zpl-muted)}
+    .sm-kpi-bar{height:4px;border-radius:99px;background:#e5eef7;margin-top:.5rem;overflow:hidden}
+    .sm-kpi-bar-fill{height:100%;border-radius:99px;background:var(--zpl-acc);transition:width .4s}
+    .sm-kpi-bar-fill.warn{background:#f59e0b}.sm-kpi-bar-fill.danger{background:#dc3545}
+    .sm-live{display:inline-flex;align-items:center;gap:.4rem;padding:.32rem .7rem;border-radius:999px;border:1px solid #cfe1f4;background:#fff;font-size:.73rem;font-weight:700;color:var(--zpl-ink)}
+    .sm-live.ok{border-color:#b7e1c6;color:#0b6b3a;background:#f4fcf7}
+    .sm-live-dot{width:7px;height:7px;border-radius:50%;background:#198754;animation:sm-pulse 1.4s infinite}
+    @keyframes sm-pulse{0%,100%{opacity:1}50%{opacity:.35}}
+    .sm-panel{padding:.9rem 1rem}
+    .sm-panel-head{display:flex;justify-content:space-between;align-items:center;gap:.65rem;flex-wrap:wrap;margin-bottom:.75rem}
+    .sm-panel-title{margin:0;font-size:.85rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+    .sm-chart-box{height:220px}
+    .sm-proc-toolbar{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-bottom:.35rem}
+    .sm-search{flex:1;min-width:180px;max-width:320px;padding:.3rem .65rem;border:1px solid var(--zpl-line);border-radius:8px;font-size:.78rem;outline:none;background:#fff}
+    .sm-search:focus{border-color:var(--zpl-acc)}
+    .sm-count{font-size:.72rem;color:var(--zpl-muted);margin-left:.25rem}
+    .sm-sort-info{font-size:.72rem;color:var(--zpl-muted)}
+    .sm-note{font-size:.73rem;color:var(--zpl-muted)}
+    .sm-tbl-wrap{border:1px solid var(--zpl-line);border-radius:12px;overflow:hidden}
+    .sm-tbl-wrap .table{margin:0;table-layout:fixed}
+    .sm-tbl-wrap .table thead th{position:sticky;top:0;background:#f2f7fd;z-index:1;font-size:.67rem;text-transform:uppercase;letter-spacing:.07em;color:#4d6a82;cursor:pointer;user-select:none;white-space:nowrap;padding:.55rem}
+    .sm-tbl-wrap .table thead th:hover{background:#e6f0fa;color:#0f6fda}
+    .sm-tbl-wrap .table td{font-size:.77rem;vertical-align:middle;padding:.38rem .55rem}
+    .sm-tbl-wrap .table tbody tr:hover{background:#f7fbff}
+    .sm-cmd{font-family:monospace;font-size:.7rem;max-width:400px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#2e4d68}
+    .sm-state{display:inline-flex;align-items:center;padding:.16rem .42rem;border-radius:999px;background:#edf4fa;color:#48657f;font-size:.67rem;font-weight:700}
+    .sm-state.R{background:#e6f7ee;color:#0b6b3a}.sm-state.S{background:#edf4fa;color:#335c78}
+    .sm-state.D{background:#fff3e0;color:#b45309}.sm-state.Z{background:#fde8e8;color:#b91c1c}
+    .sm-kind{display:inline-flex;align-items:center;padding:.16rem .42rem;border-radius:999px;font-size:.66rem;font-weight:700}
+    .sm-kind.app{background:#e8f1ff;color:#0f4fb8}
+    .sm-kind.db{background:#e9f8ee;color:#116c3d}
+    .sm-kind.ai{background:#fff4e5;color:#b45309}
+    .sm-kind.platform{background:#f4ebff;color:#6d28d9}
+    .sm-kind.rootsvc{background:#fff1f2;color:#be123c}
+    .sm-kind.system{background:#eef2f7;color:#526277}
+    .sm-bar{display:inline-block;width:48px;height:6px;border-radius:99px;background:#e5eef7;vertical-align:middle;margin-left:4px;overflow:hidden}
+    .sm-bar-fill{display:block;height:100%;border-radius:99px;background:var(--zpl-acc);transition:width .3s}
+    .sm-bar-fill.hi{background:#f59e0b}.sm-bar-fill.xhi{background:#dc3545}
+    .sm-empty{padding:1.4rem;text-align:center;color:var(--zpl-muted);font-size:.82rem}
+    @media(max-width:991.98px){.sm-chart-box{height:180px}.sm-cmd{max-width:180px}}
+</style>
+<div class="sm-shell zpl-page">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h4 style="margin:0;font-weight:700">Server Monitor</h4>
+      <p style="margin:.2rem 0 0;color:var(--zpl-muted);font-size:.84rem">Live task-manager view for all processes. Default sort is RAM so the biggest consumers show first. Timestamps in IST. Auto-refresh 3 s.</p>
+    </div>
+    <div class="d-flex gap-2 align-items-center flex-wrap">
+      <div class="sm-live" id="smLiveBadge"><span class="sm-live-dot"></span> Connecting...</div>
+      <a class="btn btn-outline-secondary btn-sm" href="{{ url_for('server_file_manager') }}">File Manager</a>
+    </div>
+  </div>
+
+  <section class="sm-kpi-grid">
+    <div class="sm-card sm-kpi"><div class="sm-kpi-label">CPU Usage</div><div class="sm-kpi-value" id="smCpuValue">--%</div><div class="sm-kpi-meta" id="smLoadMeta">Load avg: --</div><div class="sm-kpi-bar"><div class="sm-kpi-bar-fill" id="smCpuBar" style="width:0%"></div></div></div>
+    <div class="sm-card sm-kpi"><div class="sm-kpi-label">Memory</div><div class="sm-kpi-value" id="smMemValue">--%</div><div class="sm-kpi-meta" id="smMemMeta">-- / --</div><div class="sm-kpi-bar"><div class="sm-kpi-bar-fill" id="smMemBar" style="width:0%"></div></div></div>
+    <div class="sm-card sm-kpi"><div class="sm-kpi-label">Disk</div><div class="sm-kpi-value" id="smDiskValue">--%</div><div class="sm-kpi-meta" id="smDiskMeta">-- / --</div><div class="sm-kpi-bar"><div class="sm-kpi-bar-fill" id="smDiskBar" style="width:0%"></div></div></div>
+    <div class="sm-card sm-kpi"><div class="sm-kpi-label">Uptime</div><div class="sm-kpi-value" id="smUptimeValue" style="font-size:1.05rem;line-height:1.2">--</div><div class="sm-kpi-meta" id="smHostMeta">Host: --</div></div>
+    <div class="sm-card sm-kpi"><div class="sm-kpi-label">Processes</div><div class="sm-kpi-value" id="smProcCount">--</div><div class="sm-kpi-meta">Total running</div></div>
+  </section>
+
+  <div class="mb-3"><section class="sm-card sm-panel">
+    <div class="sm-panel-head"><h5 class="sm-panel-title">CPU and Memory Trend</h5><div class="small text-muted">Last 30 samples · 3 s</div></div>
+    <div class="sm-chart-box"><canvas id="smCpuChart"></canvas></div>
+  </section></div>
+
+  <section class="sm-card sm-panel">
+    <div class="sm-panel-head">
+      <h5 class="sm-panel-title">All Processes <span class="sm-count" id="smVisibleCount"></span></h5>
+      <div class="sm-proc-toolbar">
+        <input type="text" id="smSearch" class="sm-search" placeholder="Filter by name, user, PID, service...">
+        <span class="sm-sort-info" id="smSortInfo">Sorted by RAM ▼</span>
+        <button class="btn btn-outline-secondary btn-sm" id="smPauseBtn" style="font-size:.72rem;padding:.25rem .55rem">Pause</button>
+      </div>
+      <div class="sm-note">Type labels separate ZPL App, database, AI, platform services, and generic root/system processes.</div>
+    </div>
+    <div class="sm-tbl-wrap"><div class="table-responsive" style="max-height:65vh;overflow:auto">
+      <table class="table table-sm" id="smProcTable">
+        <thead><tr>
+          <th style="width:58px" data-col="pid">PID</th>
+          <th style="width:80px" data-col="user">User</th>
+          <th style="width:88px" data-col="kind_rank">Type</th>
+          <th style="width:90px" data-col="cpu_percent">CPU %</th>
+          <th style="width:90px" data-col="mem_percent">Mem %</th>
+          <th style="width:80px" data-col="rss_kb">RAM</th>
+          <th style="width:60px" data-col="state">State</th>
+          <th style="width:85px" data-col="etime">Uptime</th>
+          <th data-col="args">Command</th>
+        </tr></thead>
+        <tbody id="smProcessBody"><tr><td colspan="9" class="sm-empty">Waiting for first snapshot...</td></tr></tbody>
+      </table>
+    </div></div>
+  </section>
+</div>
+<script>
+(function(){
+'use strict';
+var labels=[],cpuS=[],memS=[],rows=[],paused=false,sCol='rss_kb',sAsc=false,fTxt='',chart=null;
+function el(id){return document.getElementById(id);}
+var eCpu=el('smCpuValue'),eCpuBar=el('smCpuBar'),eLoad=el('smLoadMeta');
+var eMem=el('smMemValue'),eMemBar=el('smMemBar'),eMemM=el('smMemMeta');
+var eDisk=el('smDiskValue'),eDiskBar=el('smDiskBar'),eDiskM=el('smDiskMeta');
+var eUp=el('smUptimeValue'),eHost=el('smHostMeta'),eBadge=el('smLiveBadge');
+var eCnt=el('smProcCount'),eBody=el('smProcessBody'),eVis=el('smVisibleCount');
+var eSrch=el('smSearch'),eSInfo=el('smSortInfo'),ePause=el('smPauseBtn');
+function fb(b){var n=Number(b||0);if(!n)return'--';var u=['B','KB','MB','GB','TB'],i=0;while(n>=1024&&i<u.length-1){n/=1024;i++;}return(i===0?n.toFixed(0):n.toFixed(1))+' '+u[i];}
+function fkb(k){return fb(Number(k||0)*1024);}
+function bc(p){return p>=85?' xhi':p>=60?' hi':'';}
+function sBar(el,p){el.style.width=Math.min(100,p).toFixed(1)+'%';el.className='sm-kpi-bar-fill'+(p>=85?' danger':p>=60?' warn':'');}
+function classifyProcess(r){
+  var args=String(r.args||r.command||'').toLowerCase();
+  var user=String(r.user||'').toLowerCase();
+  if(args.indexOf('/var/www/zplapp')!==-1||args.indexOf('gunicorn')!==-1||args.indexOf('zerodha_pg_stream_worker')!==-1)return['app','ZPL App',1];
+  if(user==='postgres'||args.indexOf('postgres')!==-1)return['db','Database',2];
+  if(args.indexOf('ollama')!==-1)return['ai','AI',3];
+  if(args.indexOf('rustdesk')!==-1||args.indexOf('pm2')!==-1||args.indexOf('openclaw')!==-1||args.indexOf('/root/rustdesk-dashboard')!==-1)return['platform','Platform',4];
+  if(user==='root')return['rootsvc','Root Svc',5];
+  return['system','System',6];
+}
+try{
+  chart=new Chart(el('smCpuChart'),{
+    type:'line',
+    data:{labels:labels,datasets:[
+      {label:'CPU %',data:cpuS,borderColor:'#0f6fda',backgroundColor:'rgba(15,111,218,.10)',borderWidth:2,tension:.3,fill:true,pointRadius:0},
+      {label:'Mem %',data:memS,borderColor:'#198754',backgroundColor:'rgba(25,135,84,.06)',borderWidth:2,tension:.3,fill:false,pointRadius:0}
+    ]},
+    options:{
+      responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+      scales:{
+        y:{beginAtZero:true,max:100,ticks:{callback:function(v){return v+'%';},font:{size:10}}},
+        x:{ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:8,font:{size:10}}}
+      },
+      plugins:{legend:{labels:{boxWidth:12,usePointStyle:true,pointStyle:'line',font:{size:11}}}}
+    }
+  });
+}catch(e){el('smCpuChart').parentNode.innerHTML='<div class="sm-empty">Chart.js unavailable.</div>';}
+document.querySelectorAll('#smProcTable thead th[data-col]').forEach(function(th){
+  th.addEventListener('click',function(){
+    var c=this.getAttribute('data-col');
+    if(sCol===c){sAsc=!sAsc;}else{sCol=c;sAsc=(c==='pid'||c==='user'||c==='args'||c==='kind_rank');}
+    eSInfo.textContent='Sorted by '+(c==='rss_kb'?'RAM':c==='mem_percent'?'Mem %':c==='cpu_percent'?'CPU %':c==='kind_rank'?'Type':c)+(sAsc?' ▲':' ▼');
+    render();
+  });
+});
+eSrch.addEventListener('input',function(){fTxt=this.value.toLowerCase();render();});
+ePause.addEventListener('click',function(){paused=!paused;this.textContent=paused?'Resume':'Pause';this.classList.toggle('btn-warning',paused);this.classList.toggle('btn-outline-secondary',!paused);});
+function sc(s){if(!s)return'';var f=s[0].toUpperCase();return(f==='R'||f==='S'||f==='D'||f==='Z')?f:'';}
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function render(){
+  var vis=rows;
+  if(fTxt){vis=rows.filter(function(r){return String(r.pid).indexOf(fTxt)!==-1||(r.user||'').toLowerCase().indexOf(fTxt)!==-1||(r.args||'').toLowerCase().indexOf(fTxt)!==-1||(r.command||'').toLowerCase().indexOf(fTxt)!==-1||(r.kind||'').toLowerCase().indexOf(fTxt)!==-1;});}
+  vis=vis.slice().sort(function(a,b){var av=a[sCol],bv=b[sCol];if(typeof av==='number'&&typeof bv==='number')return sAsc?av-bv:bv-av;return sAsc?String(av||'').localeCompare(String(bv||'')):String(bv||'').localeCompare(String(av||''));});
+  eVis.textContent='('+vis.length+' shown)';
+  if(!vis.length){eBody.innerHTML='<tr><td colspan="9" class="sm-empty">No match.</td></tr>';return;}
+  eBody.innerHTML=vis.map(function(r){
+    var cpu=Number(r.cpu_percent||0),mem=Number(r.mem_percent||0),s=sc(r.state),cmd=esc(r.args||r.command||'-'),kind=classifyProcess(r);
+    return'<tr>'+
+      '<td style="font-family:monospace;font-size:.72rem">'+r.pid+'</td>'+
+      '<td style="font-size:.73rem">'+esc(r.user||'')+'</td>'+
+      '<td><span class="sm-kind '+kind[0]+'">'+kind[1]+'</span></td>'+
+      '<td><b>'+cpu.toFixed(1)+'%</b><span class="sm-bar"><span class="sm-bar-fill'+bc(cpu)+'" style="width:'+Math.min(100,cpu).toFixed(1)+'%"></span></span></td>'+
+      '<td>'+mem.toFixed(1)+'%<span class="sm-bar"><span class="sm-bar-fill'+bc(mem)+'" style="width:'+Math.min(100,mem).toFixed(1)+'%"></span></span></td>'+
+      '<td style="font-size:.73rem">'+fkb(r.rss_kb)+'</td>'+
+      '<td><span class="sm-state '+s+'">'+esc(r.state||'-')+'</span></td>'+
+      '<td style="font-size:.71rem;color:var(--zpl-muted)">'+esc(r.etime||'-')+'</td>'+
+      '<td><div class="sm-cmd" title="'+cmd+'">'+cmd+'</div></td>'+
+      '</tr>';
+  }).join('');
+  document.querySelectorAll('#smProcTable thead th[data-col]').forEach(function(th){th.classList.remove('sort-asc','sort-desc');if(th.getAttribute('data-col')===sCol)th.classList.add(sAsc?'sort-asc':'sort-desc');});
+}
+function apply(snap){
+  var cpu=Number(snap.cpu_percent||0),mem=snap.memory||{},disk=snap.disk||{},mp=Number(mem.percent||0),dp=Number(disk.percent||0);
+  eCpu.textContent=cpu.toFixed(1)+'%';sBar(eCpuBar,cpu);
+  eLoad.textContent='Load avg: '+((snap.loadavg||[]).join(' / ')||'--');
+  eMem.textContent=mp.toFixed(1)+'%';sBar(eMemBar,mp);
+  eMemM.textContent=mem.used_bytes?fb(mem.used_bytes)+' / '+fb(mem.total_bytes):'-- / --';
+  eDisk.textContent=dp.toFixed(1)+'%';sBar(eDiskBar,dp);
+  eDiskM.textContent=disk.used_bytes?fb(disk.used_bytes)+' / '+fb(disk.total_bytes):'-- / --';
+  eUp.textContent=snap.uptime||'--';eHost.textContent='Host: '+(snap.hostname||snap.platform||'--');
+  var procs=(snap.processes||[]).map(function(r){var kind=classifyProcess(r);r.kind=kind[1];r.kind_rank=kind[2];return r;});
+  eCnt.textContent=procs.length;rows=procs;render();
+  var ts=(snap.captured_at||'').slice(11,19)||'--';
+  labels.push(ts);cpuS.push(cpu);memS.push(mp);
+  while(labels.length>30){labels.shift();cpuS.shift();memS.shift();}
+  if(chart)chart.update();
+  eBadge.innerHTML='<span class="sm-live-dot"></span> Live IST · '+(snap.captured_at||'--');
+  eBadge.classList.add('ok');
+}
+function offline(m){eBadge.innerHTML=m||'Disconnected';eBadge.classList.remove('ok');}
+function poll(){if(paused)return;fetch('{{ url_for("server_monitor_api") }}',{credentials:'same-origin'}).then(function(r){return r.ok?r.json():Promise.reject('http_'+r.status);}).then(function(j){if(!j||!j.ok||!j.snapshot)throw new Error('bad');apply(j.snapshot);}).catch(function(){offline('Disconnected');});}
+poll();setInterval(poll,3000);
+})();
+</script>
+{% endblock %}
