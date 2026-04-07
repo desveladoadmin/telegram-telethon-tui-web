@@ -64,6 +64,13 @@ def _show_help() -> None:
     console.print(Panel(help_text, border_style="blue", box=box.ROUNDED))
 
 
+def _show_result_status(ok: bool, message: str) -> None:
+    title = "Completed" if ok else "Action Error"
+    style = "green" if ok else "red"
+    console.print(Panel(message, title=title, border_style=style, box=box.ROUNDED))
+    _show_help()
+
+
 def _render_login_modes() -> str:
     t = Table(box=box.SIMPLE_HEAVY, show_header=True, header_style="bold cyan")
     t.add_column("Mode")
@@ -301,21 +308,28 @@ async def run() -> None:
         _show_help()
         while True:
             choice = _menu()
-            if choice == "1":
-                await cmd_list_dialogs(client)
-            elif choice == "2":
-                await cmd_preview_messages(client)
-            elif choice == "3":
-                await cmd_fetch_export(client)
-            elif choice == "4":
-                await cmd_show_user(client)
-            elif choice == "5":
-                await client.disconnect()
-                console.print("[yellow]Switching account/login mode...[/yellow]")
-                client = await login_flow()
-                _show_help()
-            elif choice == "6":
+            if choice == "6":
                 break
+            try:
+                if choice == "1":
+                    await cmd_list_dialogs(client)
+                    _show_result_status(True, "Chat list loaded. Select next option.")
+                elif choice == "2":
+                    await cmd_preview_messages(client)
+                    _show_result_status(True, "Message preview loaded. Select next option.")
+                elif choice == "3":
+                    await cmd_fetch_export(client)
+                    _show_result_status(True, "Export command finished. Select next option.")
+                elif choice == "4":
+                    await cmd_show_user(client)
+                    _show_result_status(True, "Session info shown. Select next option.")
+                elif choice == "5":
+                    await client.disconnect()
+                    console.print("[yellow]Switching account/login mode...[/yellow]")
+                    client = await login_flow()
+                    _show_result_status(True, "Login mode switched. Select next option.")
+            except Exception as exc:
+                _show_result_status(False, f"{type(exc).__name__}: {exc}")
     finally:
         await client.disconnect()
 
