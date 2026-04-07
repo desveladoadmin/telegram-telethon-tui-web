@@ -36,12 +36,19 @@ pip install -r requirements.txt
 python telegram_tui.py
 ```
 
-The TUI can:
+The TUI now includes:
 
-- login using API ID/API Hash (+ phone/OTP flow)
-- list dialogs/chats
-- fetch messages by chat id or username
-- export messages to text files
+- terminal-styled interactive UI with rich panels/tables
+- login mode selector:
+  - saved session mode
+  - phone OTP full login mode
+  - pasted StringSession mode
+  - clear local saved session mode
+- message preview before export
+- guided "next actions" help panel after each action
+- account switch/login-mode switch without restarting
+
+Exports are written to `tui/exports`.
 
 ## Environment template
 

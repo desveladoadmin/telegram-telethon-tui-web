@@ -40,3 +40,6 @@ webapp/gunicorn.ctl
 Thumbs.db
 .vscode/
 .idea/
+
+tui/.telegram_session.txt
+tui/exports/
